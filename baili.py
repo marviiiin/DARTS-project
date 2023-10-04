@@ -33,6 +33,11 @@ num_of_lanes = 4
 east_features_filename = original_filename + '_Near_features'
 west_features_filename = original_filename + '_Far_features'
 
+print('Making middle files folder...\n')
+middleFilePath = middleFilePath + original_filename + "\\"
+os.makedirs(middleFilePath, exist_ok=True)
+
+
 # 1. get coordinates using yolov4 algorithm
 import os
 
@@ -119,7 +124,6 @@ video_path = path + 'videos/' + original_filename + '.mp4'
 cap = cv.VideoCapture(video_path)
 
 trajectories = []
-trajectories_fixed = []
 
 data_east_count = []
 data_east_v_median = []
@@ -138,7 +142,11 @@ total_count = []
 avg_median_speed = []
 
 
-input("going to show the processed video...")
+middleFilePath = middleFilePath + 'detectInterval_' + str(detect_interval) + '-trajLen_' + str(trajectory_len) + '\\'
+print("Improving middle folder: %s" % middleFilePath)
+os.makedirs(middleFilePath, exist_ok=True)
+
+print("going to show the processed video...\n\n")
 import matplotlib.pyplot as plt
 
 while(1):
@@ -292,7 +300,7 @@ while(1):
 
 
         # Update interval - When to update and detect new features
-        if frame_idx % detect_interval == 0:
+        if (frame_idx % detect_interval == 0):
             if frame_idx in df.index: # if there are objects detected
 
                 bb_potential = df.loc[frame_idx].to_numpy()
@@ -342,19 +350,22 @@ while(1):
 
         if ((frame_idx-detect_interval) % trajectory_len == 0) and ((frame_idx-detect_interval)>0):
             trajectories_df = pd.DataFrame(trajectories)
-            trajectories_df.to_csv(middleFilePath + "trajectories_df_%d.csv" % (frame_idx-detect_interval))
+            trajectories_df.to_csv(middleFilePath + "trajectories_%d_%d.csv" % (trajectory_len, frame_idx-detect_interval))
             # Begin to draw pictures
-            plt.figure()
+            plt.figure(figsize=((640+speed_background*detect_interval)/100, 5.12))
             for trajectory in trajectories:
                 x = []
                 y = []
+                count = 0
                 for point in trajectory:
-                    x.append(point[0])
+                    x.append(point[0]+speed_background*count)
                     y.append(point[1])
+                    count+=1
                 plt.plot(x, y)
-            plt.xlim([0, 640])
+            plt.xlim([0, 640+speed_background*detect_interval])
             plt.ylim([0, 512])
-            plt.savefig(middleFilePath + "trajectories_df_%d.png" % (frame_idx-detect_interval), dpi=300)
+            plt.axis('off')
+            plt.savefig(middleFilePath + "trajectories_%d_%d.png" % (trajectory_len, frame_idx-detect_interval), dpi=300)
             plt.show()
             
         # frame_idx += 1
@@ -364,6 +375,7 @@ while(1):
 
         # Show Results
         # img = cv.resize(img, None, fx=0.5, fy=0.5)
+        ## This is used to show the processed video
         cv.imshow('Optical Flow', img) #comment it if dont want to see the frame o/p
         ## cv2.imshow('Mask', mask)
 
@@ -371,7 +383,23 @@ while(1):
             break
     else:
         trajectories_df = pd.DataFrame(trajectories)
-        trajectories_df.to_csv(middleFilePath+'trajectories_df_last.csv')
+        trajectories_df.to_csv(middleFilePath+'trajectories_%d_last.csv' % (trajectory_len))
+        # Begin to draw pictures
+        plt.figure(figsize=((640+speed_background*len(trajectories[0]))/100, 5.12))
+        for trajectory in trajectories:
+            x = []
+            y = []
+            count = 0
+            for point in trajectory:
+                x.append(point[0]+speed_background*count)
+                y.append(point[1])
+                count+=1
+            plt.plot(x, y)
+        plt.xlim([0, 640+speed_background*len(trajectories[0])])
+        plt.ylim([0, 512])
+        plt.axis('off')
+        plt.savefig(middleFilePath + "trajectories_%d_residue.png" % (trajectory_len), dpi=300)
+        plt.show()
         print("end of video")
         break
 
@@ -381,8 +409,6 @@ cv.destroyAllWindows()
 # end of trajectory detection
 sys.exit(0)
 
-
-## Begin to draw the trajectories lines.
 
 
 
