@@ -358,11 +358,17 @@ while(1):
                 y = []
                 count = 0
                 for point in trajectory:
-                    x.append(point[0]+speed_background*count)
+                    if background_direction == "left":
+                        x.append(point[0]+speed_background*count)
+                    else:
+                        x.append(point[0]-speed_background*count)
                     y.append(point[1])
                     count+=1
                 plt.plot(x, y)
-            plt.xlim([0, 640+speed_background*detect_interval])
+            if background_direction == "left":
+                plt.xlim([0, 640+speed_background*detect_interval])
+            else:
+                plt.xlim([-speed_background*detect_interval, 640])
             plt.ylim([0, 512])
             plt.axis('off')
             plt.savefig(middleFilePath + "trajectories_%d_%d.png" % (trajectory_len, frame_idx-detect_interval), dpi=300)
