@@ -4,6 +4,7 @@ ehthumbs.db
 Desktop.ini
 
 *.pth
+*.zip
 
 .ipynb_checkpoints
 .vscode
