@@ -38,11 +38,19 @@ background_direction = 'left' #set as right or left
 # path = 'C:/Users/keerthana/Desktop/yoloV4/RGB_model_phase3_higher_resolution/darknet/test_videos/SVM/'
 path = 'C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/baili/'
 videoFolder = path + background_direction + '/'
-trajectory_len = 75 # 30     25 Frames / second in the video
+trajectory_len = 125 # 30     25 Frames / second in the video
+slidingWindow_frame = 25
+video_frame = 25
 detect_interval = 5
 
+# The detailed information of each video. Pointing out the time period representing the incident in the each video.
+incidentTimePeriod = {'': ()}
+positiveIdx = 0
+negativeIdx = 0
+
 videoFiles = os.listdir(videoFolder)
-# videoFiles = ['5_31_22_Road_Ranger_3.mp4', '8_24_22_I_75_incidentUpstream3_C.MP4', '9_19_22_Bearss_Ave_I_275_S_Ramp1_C.MP4', 'Dual_Controller_Test_3_8_23_I_4_ramp_to_I_75_N1.MP4']
+trainVideoFiles = ['left/2_14_23_I_75_exit_265_1_C.mp4']
+testVideoFiles = []
 if('.DS_Store' in videoFiles):
     videoFiles.remove('.DS_Store')
 
@@ -382,7 +390,7 @@ for original_filename in videoFiles:
                                 if ii >= len(trajectories):
                                     trajectories.append([(x+w/2, y+h/2)])
     
-            if ((frame_idx-detect_interval) % trajectory_len == 0) and ((frame_idx-detect_interval)>0):
+            if ((frame_idx-detect_interval) % slidingWindow_frame == 0) and ((frame_idx-detect_interval) >= trajectory_len):
                 trajectories_df = pd.DataFrame(trajectories)
                 trajectories_df.to_csv(middleFilePathCSV + "trajectories_%d_%d.csv" % (trajectory_len, frame_idx-detect_interval))
                 # Begin to draw pictures
@@ -392,14 +400,21 @@ for original_filename in videoFiles:
                     x = []
                     y = []
                     count = 0
-                    for point in trajectory:
+                    if len(trajectory) >=2:
                         if background_direction == "left":
-                            x.append(point[0]+speed_background*count)
-                        else:
-                            x.append(point[0]-speed_background*count)
-                        y.append(point[1])
-                        count+=1
-                    plt.plot(x, y, color='black', linewidth=4)
+                            if trajectory[-1][0] - trajectory[0][0] + abs(speed_background) * (len(trajectory)-1) < 0:  # west
+                                break
+                        if background_direction == "right":
+                            if trajectory[-1][0] - trajectory[0][0] - abs(speed_background) * (len(trajectory)-1) < 0:  # west
+                                break
+                        for point in trajectory:
+                                if background_direction == "left":
+                                    x.append(point[0]+speed_background*count)
+                                else:
+                                    x.append(point[0]-speed_background*count)
+                                y.append(point[1])
+                                count+=1
+                        plt.plot(x, y, color='black', linewidth=4)
                 if background_direction == "left":
                     plt.xlim([0, 640+speed_background*detect_interval])
                 else:
@@ -431,35 +446,37 @@ for original_filename in videoFiles:
     
             # if cv.waitKey(1) & 0xFF == ord('q'): #change 0 to 1
             #     break
-        else:
-            trajectories_df = pd.DataFrame(trajectories)
-            trajectories_df.to_csv(middleFilePathCSV+'trajectories_%d_last.csv' % (trajectory_len))
-            # Begin to draw pictures
-            # plt.figure(figsize=((640+speed_background*len(trajectories[0]))/100, 5.12))
-            plt.figure(figsize=(4, 4))
-            for trajectory in trajectories:
-                x = []
-                y = []
-                count = 0
-                for point in trajectory:
-                    x.append(point[0]+speed_background*count)
-                    y.append(point[1])
-                    count+=1
-                plt.plot(x, y, color='black', linewidth=4)
-            plt.xlim([0, 640+speed_background*detect_interval])
-            plt.ylim([0, 512])
-            plt.axis('off')
-            plt.savefig(middleFilePathFIG + "trajectories_%d_residue.png" % (trajectory_len), dpi=14)
-            plt.show()
-            figprops = dict(figsize=(4,4), dpi=14)
-            fig1 = p.figure(**figprops)
-            #fig1 = p.figure()
-            #ax1 = fig.add_subplot(111)
-            adjustprops = dict()
-            image=Image.open(middleFilePathFIG + "trajectories_%d_residue.png" % (trajectory_len)).convert("L")
-            arr=np.asarray(image)
-            p.figimage(arr,cmap=cm.Greys)
-            p.savefig(middleFilePathGRAY + "trajectories_%d_residue_grayed.png" % (trajectory_len))
+        
+        # # Below is used to get the residual part of the trajectories, but there is no need to do it now because the residual part will be no longer than slidingWindow_frame/video_frame seconds.
+        # else:
+        #     trajectories_df = pd.DataFrame(trajectories)
+        #     trajectories_df.to_csv(middleFilePathCSV+'trajectories_%d_%d_residue.csv' % (trajectory_len, frame_idx-detect_interval))
+        #     # Begin to draw pictures
+        #     # plt.figure(figsize=((640+speed_background*len(trajectories[0]))/100, 5.12))
+        #     plt.figure(figsize=(4, 4))
+        #     for trajectory in trajectories:
+        #         x = []
+        #         y = []
+        #         count = 0
+        #         for point in trajectory:
+        #             x.append(point[0]+speed_background*count)
+        #             y.append(point[1])
+        #             count+=1
+        #         plt.plot(x, y, color='black', linewidth=4)
+        #     plt.xlim([0, 640+speed_background*detect_interval])
+        #     plt.ylim([0, 512])
+        #     plt.axis('off')
+        #     plt.savefig(middleFilePathFIG + "trajectories_%d_%d_residue.png" % (trajectory_len, frame_idx-detect_interval), dpi=14)
+        #     plt.show()
+        #     figprops = dict(figsize=(4,4), dpi=14)
+        #     fig1 = p.figure(**figprops)
+        #     #fig1 = p.figure()
+        #     #ax1 = fig.add_subplot(111)
+        #     adjustprops = dict()
+        #     image=Image.open(middleFilePathFIG + "trajectories_%d_%d_residue.png" % (trajectory_len, frame_idx-detect_interval)).convert("L")
+        #     arr=np.asarray(image)
+        #     p.figimage(arr,cmap=cm.Greys)
+        #     p.savefig(middleFilePathGRAY + "trajectories_%d_%d_residue_grayed.png" % (trajectory_len, frame_idx-detect_interval))
             print("end of video")
             break
     
