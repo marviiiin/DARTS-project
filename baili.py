@@ -42,7 +42,7 @@ os.chdir("C:/yoloV4/thermal_90_degrees_phase1/darknet/")
 path = 'C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/baili/'
 videoFolder = 'C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/baili_aggregates/'
 
-trajectory_len = 250 # 30     25 Frames / second in the video
+trajectory_len = 125 # 30     25 Frames / second in the video
 video_frame = 25
 slidingWindow_frame = video_frame    # 25 /25 = 1 second
 
@@ -607,6 +607,7 @@ for key, value in videoFiles.items():
         cap.release()
         cv.destroyAllWindows()
         # end of trajectory detection
+        processingCount += 1
         print('Finnished! Going to sleep for 3 seconds!\n\n')
         time.sleep(3)
     
