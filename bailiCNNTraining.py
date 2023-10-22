@@ -1,0 +1,174 @@
+import os, sys
+import time
+import torch
+from torch.autograd import Variable
+from torchvision import transforms
+from torch.utils.data import Dataset, DataLoader
+from PIL import Image
+import matplotlib.pyplot as plt
+import numpy as np
+device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+# from skimage import io
+# import torchvision.datasets.mnist as mnist
+
+root=os.getcwd() + '\\bailiRes\\dataset\\'
+figSavePath = os.getcwd() + '\\bailiRes\\CNNFigs\\'
+os.makedirs(figSavePath, exist_ok=True)
+print('The root path is: %s' % root)
+datasetPaths = ['slidingWin_25_trajectoryLen_75', 'slidingWin_25_trajectoryLen_125',
+                 'slidingWin_25_trajectoryLen_250', 'slidingWin_25_trajectoryLen_375']
+
+class Net(torch.nn.Module):
+    def __init__(self):
+        super(Net, self).__init__()
+        self.conv1 = torch.nn.Sequential(
+            torch.nn.Conv2d(3, 32, 3, 1, 1),
+            torch.nn.ReLU(),
+            torch.nn.MaxPool2d(2))
+        self.conv2 = torch.nn.Sequential(
+            torch.nn.Conv2d(32, 64, 3, 1, 1),
+            torch.nn.ReLU(),
+            torch.nn.MaxPool2d(2)
+        )
+        self.conv3 = torch.nn.Sequential(
+            torch.nn.Conv2d(64, 64, 3, 1, 1),
+            torch.nn.ReLU(),
+            torch.nn.MaxPool2d(2)
+        )
+        self.dense = torch.nn.Sequential(
+            torch.nn.Linear(64 * 7 * 7, 128),
+            torch.nn.ReLU(),
+            torch.nn.Linear(128, 2)
+        )
+
+    def forward(self, x):
+        conv1_out = self.conv1(x)
+        conv2_out = self.conv2(conv1_out)
+        conv3_out = self.conv3(conv2_out)
+        res = conv3_out.view(conv3_out.size(0), -1)
+        out = self.dense(res)
+        return out
+
+
+
+for myPath in datasetPaths:
+    print('Processing dataset: %s\n' % myPath)
+    myRoot = root + myPath + '\\'
+    # -----------------ready the dataset--------------------------
+    def default_loader(path):
+        return Image.open(path).convert('RGB')
+    class MyDataset(Dataset):
+        def __init__(self, txt, transform=None, target_transform=None, loader=default_loader):
+            fh = open(txt, 'r', encoding='utf-8-sig')
+            imgs = []
+            for line in fh:
+                line = line.strip('\n')
+                line = line.rstrip()
+                words = line.split(',')
+    #             print(txt.split('.')[0]+'/'+words[0],int(words[1]))
+                # imgs.append((txt.split('.')[0]+'/'+words[0],int(words[1])))
+                imgs.append((words[0],int(words[1])))
+            self.imgs = imgs
+            self.transform = transform
+            self.target_transform = target_transform
+            self.loader = loader
+
+        def __getitem__(self, index):
+            fn, label = self.imgs[index]
+            img = self.loader(fn)
+            if self.transform is not None:
+                img = self.transform(img)
+            return img,label
+
+        def __len__(self):
+            return len(self.imgs)
+
+    train_data=MyDataset(txt=myRoot+'train.csv', transform=transforms.ToTensor())
+    test_data=MyDataset(txt=myRoot+'test.csv', transform=transforms.ToTensor())
+    train_loader = DataLoader(dataset=train_data, batch_size=64, shuffle=True)
+    test_loader = DataLoader(dataset=test_data, batch_size=64)
+
+    model = Net().to(device)
+    print(model)
+    
+    optimizer = torch.optim.Adam(model.parameters())
+    loss_func = torch.nn.CrossEntropyLoss()
+    epochNum = 20
+
+    train_loss_list = []
+    test_loss_list = []
+    train_acc_list = []
+    test_acc_list = []
+
+    for epoch in range(epochNum):
+        print('epoch {}'.format(epoch + 1))
+        # training-----------------------------
+        train_loss = 0.
+        train_acc = 0.
+        for batch_x, batch_y in train_loader:
+            batch_x, batch_y = Variable(batch_x).to(device), Variable(batch_y).to(device)
+            out = model(batch_x)
+            loss = loss_func(out, batch_y)
+            train_loss += loss.data.item()
+            pred = torch.max(out, 1)[1]
+            train_correct = (pred == batch_y).sum()
+            train_acc += train_correct.data.item()
+            optimizer.zero_grad()
+            loss.backward()
+            optimizer.step()
+        train_loss_list.append(train_loss / (len(train_data)))
+        train_acc_list.append(train_acc / (len(train_data)))
+        print('Train Loss: {:.6f}, Acc: {:.6f}'.format(train_loss / (len(
+            train_data)), train_acc / (len(train_data))))
+
+        # evaluation--------------------------------
+        model.eval()
+        eval_loss = 0.
+        eval_acc = 0.
+        for batch_x, batch_y in test_loader:
+            with torch.no_grad():
+                batch_x, batch_y = Variable(batch_x).to(device), Variable(batch_y).to(device)
+                out = model(batch_x)
+                loss = loss_func(out, batch_y)
+                eval_loss += loss.data.item()
+                pred = torch.max(out, 1)[1]
+                num_correct = (pred == batch_y).sum()
+                eval_acc += num_correct.data.item()
+        test_loss_list.append(eval_loss / (len(test_data)))
+        test_acc_list.append(eval_acc / (len(test_data)))
+        print('Test Loss: {:.6f}, Acc: {:.6f}'.format(eval_loss / (len(
+            test_data)), eval_acc / (len(test_data))))
+
+
+    # Begin to plot figures
+    plt.figure()
+    plt.plot(train_loss_list, 'o-', color='steelblue', label='train')
+    plt.plot(test_loss_list, 'o-', color='orange', label='loss')
+    plt.xticks(np.linspace(0, epochNum, epochNum+1))
+    plt.xlabel('Epoch')
+    # plt.xlim([0, epochNum+1])
+    plt.legend()
+    plt.title('Loss of ' + myPath)
+    plt.savefig(figSavePath+myPath+'_loss.png', dpi=200)
+    plt.show()
+
+    plt.figure()
+    plt.plot(train_acc_list, 'o-', color='steelblue', label='train')
+    plt.plot(test_acc_list, 'o-', color='orange', label='loss')
+    plt.xticks(np.linspace(0, epochNum, epochNum+1))
+    plt.xlabel('Epoch')
+    # plt.xlim([0, epochNum+1])
+    plt.yticks(np.linspace(0.5, 1, 11))
+    plt.legend()
+    plt.title('Accuracy of ' + myPath)
+    plt.savefig(figSavePath+myPath+'_acc.png', dpi=200)
+    plt.show()
+    
+    print('Processed dataset: %s\n' % myPath)
+    time.sleep(3)
+
+
+
+
+
+
