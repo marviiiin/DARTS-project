@@ -29,8 +29,11 @@ print("Current file path is: %s" % filePath)
 print("Middlle file path is: %s" % middleFilePathOri)
 os.makedirs(middleFilePathOri, exist_ok=True)
 os.makedirs(datasetFilePathOri, exist_ok=True)
+# Prevent to run the darknet executable file for multiple times and save time.
+darknetFlag = False
+darknetResPath = filePath + "bailiRes\\darknetRes\\"
 
-startTime = datetime.now();
+# startTime = datetime.now();
 
 # change current path to the path of the yolo model being used to detect coordinates
 # os.chdir("C:/yoloV4/RGB_model_phase3_higher_resolution/darknet/")
@@ -42,7 +45,7 @@ os.chdir("C:/yoloV4/thermal_90_degrees_phase1/darknet/")
 path = 'C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/baili/'
 videoFolder = 'C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/baili_aggregates/'
 
-trajectory_len = 125 # 30     25 Frames / second in the video
+trajectory_len = 375 # 30     25 Frames / second in the video
 video_frame = 25
 slidingWindow_frame = video_frame    # 25 /25 = 1 second
 
@@ -179,55 +182,56 @@ for key, value in videoFiles.items():
         # new_path = path + 'videos/'
         # for file in os.listdir(new_path):
             # if original_filename in file: 
-        command = "darknet.exe detector demo data/obj.data cfg/yolov4-custom.cfg backup/yolov4-custom_final.weights "+ video_path + " -ext_output > " + middleFilePath + original_coordinates_filename + ".txt"
-        final_command = 'cmd /c ' + command
-        # print(file)
-        print(final_command)
-        os.system(str(final_command))
-        
-        # Give the command some time to finish
-        time.sleep(3)
-        print('Darknet is finished!\n')
-        
-        # 2. convert those original coordinates to the format we want
-        
-        # inFile  = open(path + "original_cord/" + original_coordinates_filename + '.txt', 'r');
-        # outFile = open(path + "formatted_cord/" + formatted_coordinates_filename + '.txt', 'w');
-        # input("\nPlease check the original coordinates file. If there is a 'Stream closed' follow a 'vheicles: ', just delete it. \n")
-        
-        inFile  = open(middleFilePath + original_coordinates_filename + '.txt', 'r');
-        outFile = open(middleFilePath + formatted_coordinates_filename + '.txt', 'w');
-        
-        frame = 0;
-        counter = 0;
-        outFile.write('frame,x,y,width,height' + "\n")
-        for line in inFile:
-            if line[0] == 'F':
-                frame += 1
+        if darknetFlag:
+            command = "darknet.exe detector demo data/obj.data cfg/yolov4-custom.cfg backup/yolov4-custom_final.weights "+ video_path + " -ext_output > " + middleFilePath + original_coordinates_filename + ".txt"
+            final_command = 'cmd /c ' + command
+            # print(file)
+            print(final_command)
+            os.system(str(final_command))
             
-            if line[0:8] == "vehicle:":
-                # print(line)
-                # print('\n')
-                tempStr = line.split('%')[0]
-                tempNum = int(tempStr.split(' ')[1])
-                # print("tempNum is: %d" % tempNum)
-                # sys.exit(0)
+            # Give the command some time to finish
+            time.sleep(3)
+            print('Darknet is finished!\n')
+            
+            # 2. convert those original coordinates to the format we want
+            
+            # inFile  = open(path + "original_cord/" + original_coordinates_filename + '.txt', 'r');
+            # outFile = open(path + "formatted_cord/" + formatted_coordinates_filename + '.txt', 'w');
+            # input("\nPlease check the original coordinates file. If there is a 'Stream closed' follow a 'vheicles: ', just delete it. \n")
+            
+            inFile  = open(middleFilePath + original_coordinates_filename + '.txt', 'r');
+            outFile = open(middleFilePath + formatted_coordinates_filename + '.txt', 'w');
+            
+            frame = 0;
+            counter = 0;
+            outFile.write('frame,x,y,width,height' + "\n")
+            for line in inFile:
+                if line[0] == 'F':
+                    frame += 1
                 
-                if(tempNum>=90):
-                    result1 = re.search('left_x:(.*?)top_y:', line)
-                    result2 = re.search('top_y:(.*?)width:', line)
-                    result3 = re.search('width:(.*?)height:', line)
-                    result4 = line[(line.index("height:")+7):len(line)-2]
-                
-                    newLine =str(frame) + ", " + str(int(result1.group(1))) + ", " + str(int(result2.group(1))) + ", " + str(int(result3.group(1))) + ", " + str(int(result4)) + "\n"
-                    outFile.write(newLine)
-                    counter += 1
-        
-        
-        #close file
-        outFile.close()
-        inFile.close()
-        print(counter)
+                if line[0:8] == "vehicle:":
+                    # print(line)
+                    # print('\n')
+                    tempStr = line.split('%')[0]
+                    tempNum = int(tempStr.split(' ')[1])
+                    # print("tempNum is: %d" % tempNum)
+                    # sys.exit(0)
+                    
+                    if(tempNum>=90):
+                        result1 = re.search('left_x:(.*?)top_y:', line)
+                        result2 = re.search('top_y:(.*?)width:', line)
+                        result3 = re.search('width:(.*?)height:', line)
+                        result4 = line[(line.index("height:")+7):len(line)-2]
+                    
+                        newLine =str(frame) + ", " + str(int(result1.group(1))) + ", " + str(int(result2.group(1))) + ", " + str(int(result3.group(1))) + ", " + str(int(result4)) + "\n"
+                        outFile.write(newLine)
+                        counter += 1
+            
+            
+            #close file
+            outFile.close()
+            inFile.close()
+            print(counter)
         
         # # Copy both input and output files to the 'bailiRes' folder
         # copy(path + "original_cord/" + original_coordinates_filename + '.txt', middleFilePath)
@@ -237,7 +241,11 @@ for key, value in videoFiles.items():
         # 3. retrieve spatial temporal fatures of the trajectories
         
         # read data
-        file_path = middleFilePath + formatted_coordinates_filename + '.txt'
+        if darknetFlag:
+            file_path = middleFilePath + formatted_coordinates_filename + '.txt'
+        else:
+            file_path = darknetResPath + original_filename_split + '\\' + formatted_coordinates_filename + '.txt'
+        
         df = pd.read_csv(file_path)
         
         df.isnull().sum()
@@ -609,7 +617,7 @@ for key, value in videoFiles.items():
         # end of trajectory detection
         processingCount += 1
         print('Finnished! Going to sleep for 3 seconds!\n\n')
-        time.sleep(3)
+        time.sleep(2)
     
     print('Saving the Final Table!\n')
     txtResDf.to_csv(datasetFilePathOri + key + '.csv', index=False)
