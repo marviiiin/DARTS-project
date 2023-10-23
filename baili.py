@@ -45,7 +45,7 @@ os.chdir("C:/yoloV4/thermal_90_degrees_phase1/darknet/")
 path = 'C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/baili/'
 videoFolder = 'C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/baili_aggregates/'
 
-trajectory_len = 250 # 30     25 Frames / second in the video
+trajectory_len = 75 # 30     25 Frames / second in the video
 video_frame = 25
 slidingWindow_frame = video_frame    # 25 /25 = 1 second
 
@@ -104,23 +104,27 @@ noIncidentVideos = ['left-2_14_23_I_75_exit_265_5.mp4', 'left-5_31_22_Road_Range
 
 trainVideos = ['left-2_14_23_I_75_exit_265_1_C.MP4', 'right-2_14_23_I_75_exit_265_4.MP4',
                     'right-4_20_22_Road_Ranger_Incident_2_1_C.MP4', 'right-4_20_22_Road_Ranger_Incident_2_2_C.MP4', 
-                    'left-4_26_23_I_4_at_MLK2.MP4', 'left-4_26_23_I_4_at_MLK4.MP4', 
+                    'left-4_26_23_I_4_at_MLK2.MP4', 
                     'left-4_26_23_I_4_at_MLK6.MP4', 'right-8_24_22_I_75_incidentUpstream1_C.MP4', 
                     'left-8_24_22_I_75_incidentUpstream3_C.MP4', 'left-9_19_22_Bearss_Ave_I_275_S_Ramp1_C.MP4', 
-                    'left-2_14_23_I_75_exit_265_3_C.MP4', 'left-4_20_22_Road_Ranger_Incident_2_3.MP4', 
+                    'left-2_14_23_I_75_exit_265_3_C.MP4', 
                     'left-4_20_22_Road_Ranger_Incident_2_4.MP4', 'left-4_26_23_I_4_at_MLK8.MP4', 
-                    'right-4_26_23_I_4_at_MLK9.MP4', 'left-4_26_23_I_4_at_MLK10.MP4', 
-                    'left-4_26_23_I_4_at_MLK12.MP4', 'right-8_24_22_I_75_incidentDownstream1.MP4',
+                    'left-4_26_23_I_4_at_MLK10.MP4', 
+                    'left-4_26_23_I_4_at_MLK12.MP4', 'right-8_24_22_I_75_incidentDownstream1.MP4', 
+                    'right-8_24_22_I_75_incidentUpstream4.MP4', 'right-8_24_22_I_75_incidentUpstream5.MP4', 
+                    'left-9_19_22_Bearss_Ave_I_275_S_Ramp2.MP4',
+                    # No-incident Videos
                     'left-2_14_23_I_75_exit_265_5.mp4', 'left-5_31_22_Road_Ranger_3.MP4',
-                    'left-Dual_Controller_Test_3_8_23_I_4_ramp_to_I_75_N1.MP4', 'left-Dual_Controller_Test_3_8_23_I_75_N1.MP4',
-                    'left-Uncongested_conditions_videos1.MP4', 'right-2_14_23_I_75_exit_265_2.MP4',
-                    'right-2_14_23_I_75_exit_265_6.MP4', 'right-4_26_23_I_4_at_MLK1.MP4',
-                    'right-4_26_23_I_4_at_MLK3.MP4', 'right-4_26_23_I_4_at_MLK5.MP4']
+                     'left-Dual_Controller_Test_3_8_23_I_4_ramp_to_I_75_N1.MP4', 'left-Dual_Controller_Test_3_8_23_I_75_N1.MP4',
+                     'left-Uncongested_conditions_videos1.MP4', 'right-2_14_23_I_75_exit_265_2.MP4',
+                     'right-2_14_23_I_75_exit_265_6.MP4', 'right-4_26_23_I_4_at_MLK1.MP4',
+                     'right-4_26_23_I_4_at_MLK5.MP4', 
+                     'right-Congested_conditions_Videos.MP4'
+                     ]
 
-testVideos = ['right-8_24_22_I_75_incidentUpstream4.MP4', 'right-8_24_22_I_75_incidentUpstream5.MP4', 
-                'left-9_19_22_Bearss_Ave_I_275_S_Ramp2.MP4',
-                'right-4_26_23_I_4_at_MLK7.MP4', 'right-Congested_conditions_Videos.MP4',
-                'right-Dual_Controller_Test_3_8_23_I_4_ramp_to_I_75_N2.MP4']
+testVideos = ['right-4_26_23_I_4_at_MLK9.MP4', 'left-4_26_23_I_4_at_MLK4.MP4', 'left-4_20_22_Road_Ranger_Incident_2_3.MP4', 
+              # No-incident Videos
+              'right-4_26_23_I_4_at_MLK3.MP4', 'right-Dual_Controller_Test_3_8_23_I_4_ramp_to_I_75_N2.MP4', 'right-4_26_23_I_4_at_MLK7.MP4']
 
 videoFiles = {'train': trainVideos, 'test': testVideos}
 # trainIdx = 0

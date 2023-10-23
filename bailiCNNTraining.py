@@ -1,5 +1,6 @@
 import os, sys
 import time
+import math
 import torch
 from torch.autograd import Variable
 from torchvision import transforms
@@ -16,7 +17,9 @@ figSavePath = os.getcwd() + '\\bailiRes\\CNNFigs\\'
 os.makedirs(figSavePath, exist_ok=True)
 print('The root path is: %s' % root)
 datasetPaths = ['slidingWin_25_trajectoryLen_75', 'slidingWin_25_trajectoryLen_125',
-                 'slidingWin_25_trajectoryLen_250', 'slidingWin_25_trajectoryLen_375']
+                  'slidingWin_25_trajectoryLen_250', 'slidingWin_25_trajectoryLen_375',
+                  'slidingWin_25_trajectoryLen_500']
+# datasetPaths = ['slidingWin_25_trajectoryLen_75']
 
 class Net(torch.nn.Module):
     def __init__(self):
@@ -37,6 +40,7 @@ class Net(torch.nn.Module):
         )
         self.dense = torch.nn.Sequential(
             torch.nn.Linear(64 * 7 * 7, 128),
+            # torch.nn.Linear(64 * 14 * 14, 128),
             torch.nn.ReLU(),
             torch.nn.Linear(128, 2)
         )
@@ -44,6 +48,7 @@ class Net(torch.nn.Module):
     def forward(self, x):
         conv1_out = self.conv1(x)
         conv2_out = self.conv2(conv1_out)
+        # res = conv2_out.view(conv2_out.size(0), -1)
         conv3_out = self.conv3(conv2_out)
         res = conv3_out.view(conv3_out.size(0), -1)
         out = self.dense(res)
@@ -91,9 +96,11 @@ for myPath in datasetPaths:
     model = Net().to(device)
     print(model)
     
-    optimizer = torch.optim.Adam(model.parameters())
+    optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
     loss_func = torch.nn.CrossEntropyLoss()
-    epochNum = 20
+    epochNum = 36
+    patience=100
+    n_patience = 0
 
     train_loss_list = []
     test_loss_list = []
@@ -103,6 +110,7 @@ for myPath in datasetPaths:
     for epoch in range(epochNum):
         print('epoch {}'.format(epoch + 1))
         # training-----------------------------
+        model.train()
         train_loss = 0.
         train_acc = 0.
         for batch_x, batch_y in train_loader:
@@ -138,13 +146,24 @@ for myPath in datasetPaths:
         test_acc_list.append(eval_acc / (len(test_data)))
         print('Test Loss: {:.6f}, Acc: {:.6f}'.format(eval_loss / (len(
             test_data)), eval_acc / (len(test_data))))
+        
+        # Early stop!
+        ## te_loss数据类型为list，存储每个epoch后的testset loss
+        if (eval_loss / (len(test_data))) > np.min(test_loss_list):
+              n_patience += 1
+        else:
+              n_patience = 0
+        
+        if n_patience >= patience:
+            print("The model didn't improve for %i rounds, break it!" % patience)
+            break
 
 
     # Begin to plot figures
     plt.figure()
     plt.plot(train_loss_list, 'o-', color='steelblue', label='train')
-    plt.plot(test_loss_list, 'o-', color='orange', label='loss')
-    plt.xticks(np.linspace(0, epochNum, epochNum+1))
+    plt.plot(test_loss_list, 'o-', color='orange', label='test')
+    plt.xticks(np.linspace(0, epochNum, math.ceil((epochNum+1)/2)))
     plt.xlabel('Epoch')
     # plt.xlim([0, epochNum+1])
     plt.legend()
@@ -154,8 +173,8 @@ for myPath in datasetPaths:
 
     plt.figure()
     plt.plot(train_acc_list, 'o-', color='steelblue', label='train')
-    plt.plot(test_acc_list, 'o-', color='orange', label='loss')
-    plt.xticks(np.linspace(0, epochNum, epochNum+1))
+    plt.plot(test_acc_list, 'o-', color='orange', label='test')
+    plt.xticks(np.linspace(0, epochNum, math.ceil((epochNum+1)/2)))
     plt.xlabel('Epoch')
     # plt.xlim([0, epochNum+1])
     plt.yticks(np.linspace(0.5, 1, 11))
