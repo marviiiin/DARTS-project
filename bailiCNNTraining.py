@@ -98,8 +98,8 @@ for myPath in datasetPaths:
     
     optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
     loss_func = torch.nn.CrossEntropyLoss()
-    epochNum = 36
-    patience=100
+    epochNum = 30
+    patience=3
     n_patience = 0
 
     train_loss_list = []
@@ -147,15 +147,25 @@ for myPath in datasetPaths:
         print('Test Loss: {:.6f}, Acc: {:.6f}'.format(eval_loss / (len(
             test_data)), eval_acc / (len(test_data))))
         
-        # Early stop!
-        ## te_loss数据类型为list，存储每个epoch后的testset loss
-        if (eval_loss / (len(test_data))) > np.min(test_loss_list):
-              n_patience += 1
-        else:
-              n_patience = 0
+        # # Early stop!
+        # ## te_loss数据类型为list，存储每个epoch后的testset loss
+        # if (eval_loss / (len(test_data))) > np.min(test_loss_list):
+        #       n_patience += 1
+        # else:
+        #       n_patience = 0
         
+        # if n_patience >= patience:
+        #     print("The model didn't improve for %i rounds, break it!" % patience)
+        #     break
+        
+        # An other early stopping!
+        n_patience = 0
+        if((len(test_loss_list)+1)>=patience):
+            for earlyNum in range(patience):
+                if (test_loss_list[len(test_loss_list)-1-earlyNum] - test_loss_list[len(test_loss_list)-2-earlyNum]) >= 0:
+                    n_patience += 1
         if n_patience >= patience:
-            print("The model didn't improve for %i rounds, break it!" % patience)
+            print("The model's loss keeps increase for %i rounds, break it!" % patience)
             break
 
 
