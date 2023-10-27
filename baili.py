@@ -75,10 +75,16 @@ incidentTimePeriodWITHDirection = {'left-2_14_23_I_75_exit_265_1_C.MP4': (0, 999
                        'right-4_26_23_I_4_at_MLK9.MP4': (0, 999), 'left-4_26_23_I_4_at_MLK10.MP4': (0, 999), 
                        'left-4_26_23_I_4_at_MLK12.MP4': (0, 30), 'right-8_24_22_I_75_incidentDownstream1.MP4': (0, 999), 
                        'right-8_24_22_I_75_incidentUpstream4.MP4': (0, 999), 'right-8_24_22_I_75_incidentUpstream5.MP4': (0, 999), 
-                       'left-9_19_22_Bearss_Ave_I_275_S_Ramp2.MP4': (0, 999), 'right-9_19_22_Bearss_Ave_I_275_S_Ramp4.MP4': (0, 999)}
+                       'left-9_19_22_Bearss_Ave_I_275_S_Ramp2.MP4': (0, 999), 'right-9_19_22_Bearss_Ave_I_275_S_Ramp4.MP4': (0, 999),
+                        'left-upstream_300_West_10_IRX(1).MP4': (0, 999), 'left-upstream_300_West_10_IRX(2).MP4': (0, 999), 
+                        'left-upstream_300_West_10_IRX(3).MP4': (0, 999), 'left-upstream_300_West_10_IRX.MP4': (0, 999), 
+                        'right-upstream_300_East_10_(3).MP4': (0, 999), 'right-upstream_300_East_10_IRX(1).MP4': (0, 999), 
+                        'right-upstream_300_East_10_IRX(2).MP4': (0, 90), 'right-upstream_300_East_10_IRX.MP4': (0, 45)}
+
+videoStartTime = {}
 
 
-incideneVideos = ['left-2_14_23_I_75_exit_265_1_C.MP4', 'right-2_14_23_I_75_exit_265_4.MP4',
+incidentVideos = ['left-2_14_23_I_75_exit_265_1_C.MP4', 'right-2_14_23_I_75_exit_265_4.MP4',
                     'right-4_20_22_Road_Ranger_Incident_2_1_C.MP4', 'right-4_20_22_Road_Ranger_Incident_2_2_C.MP4', 
                     'left-4_26_23_I_4_at_MLK2.MP4', 'left-4_26_23_I_4_at_MLK4.MP4', 
                     'left-4_26_23_I_4_at_MLK6.MP4', 'right-8_24_22_I_75_incidentUpstream1_C.MP4', 
@@ -119,6 +125,14 @@ testVideos = ['right-8_24_22_I_75_incidentUpstream4.MP4', 'right-8_24_22_I_75_in
               'right-4_26_23_I_4_at_MLK7.MP4', 'right-Congested_conditions_Videos.MP4',
               'right-Dual_Controller_Test_3_8_23_I_4_ramp_to_I_75_N2.MP4']
 
+validationVideos = ['left-downstream_300_West_10_IRX(1).MP4', 'left-downstream_300_West_10_IRX(2).MP4', 
+                    'left-downstream_300_West_10_IRX(3).MP4', 'left-downstream_300_West_10_IRX.MP4', 
+                    'left-upstream_300_West_10_IRX(1).MP4', 'left-upstream_300_West_10_IRX(2).MP4', 
+                    'left-upstream_300_West_10_IRX(3).MP4', 'left-upstream_300_West_10_IRX.MP4', 
+                    'right-downstream_300_East_10_IRX(1).MP4', 'right-downstream_300_East_10_IRX(2).MP4', 
+                    'right-downstream_300_East_10_IRX(3).MP4', 'right-downstream_300_East_10_IRX.MP4', 
+                    'right-upstream_300_East_10_(3).MP4', 'right-upstream_300_East_10_IRX(1).MP4', 
+                    'right-upstream_300_East_10_IRX(2).MP4', 'right-upstream_300_East_10_IRX.MP4']
 
 ##### Selected videos
 # trainVideos = ['left-2_14_23_I_75_exit_265_1_C.MP4', 'right-2_14_23_I_75_exit_265_4.MP4',
@@ -145,16 +159,10 @@ testVideos = ['right-8_24_22_I_75_incidentUpstream4.MP4', 'right-8_24_22_I_75_in
 #               # No-incident Videos
 #               'right-4_26_23_I_4_at_MLK3.MP4', 'right-Dual_Controller_Test_3_8_23_I_4_ramp_to_I_75_N2.MP4', 'right-4_26_23_I_4_at_MLK7.MP4']
 
-videoFiles = {'train': trainVideos, 'test': testVideos}
-# trainIdx = 0
-# testIdx = 0
+videoFiles = {'train': trainVideos, 'test': testVideos, 'validation': validationVideos}
 
-
-# figSavePath = datasetFilePath + 'figs\\'
-# os.makedirs(figSavePath, exist_ok=True)
-# txtSavePath = datasetFilePath + 'txt\\'
-# os.makedirs(txtSavePath, exist_ok=True)
-
+# videoFiles = {'validation': ['right-upstream_300_East_10_IRX.MP4']}
+# trajectory_len_list = [75]
 
 # videoFiles = os.listdir(videoFolder)
 # if('.DS_Store' in videoFiles):
@@ -272,7 +280,7 @@ for trajectory_len in trajectory_len_list:
             if darknetFlag:
                 file_path = middleFilePath + formatted_coordinates_filename + '.txt'
             else:
-                file_path = darknetResPath + original_filename_split + '\\' + formatted_coordinates_filename + '.txt'
+                file_path = darknetResPath + formatted_coordinates_filename + '.txt'
             
             df = pd.read_csv(file_path)
             
@@ -530,45 +538,53 @@ for trajectory_len in trajectory_len_list:
                     # This part begins to create the trajectories and corresponding trajectory figures.
                     if ((frame_idx-detect_interval) % slidingWindow_frame == 0) and ((frame_idx-detect_interval) >= trajectory_len):
                         # If no cars in this time period, no need to draw
-                        if (len(trajectories) > 0):
-                            # Determine whether this time step locates in the incident happending period.
-                            if (original_filename in incidentTimePeriodWITHDirection):
-                                if (math.floor((frame_idx-detect_interval-trajectory_len) / video_frame) >= incidentTimePeriodWITHDirection[original_filename][1]) and \
-                                (math.floor((frame_idx-detect_interval) / video_frame) <= incidentTimePeriodWITHDirection[original_filename][0]):
-                                    incidentFlag = 0
-                                else:
-                                    incidentFlag = 1
-                            else:
+                        
+                        # Determine whether this time step locates in the incident happending period.
+                        if (original_filename in incidentTimePeriodWITHDirection):
+                            if (math.floor((frame_idx-detect_interval-trajectory_len) / video_frame) > incidentTimePeriodWITHDirection[original_filename][1]) or \
+                            (math.floor((frame_idx-detect_interval) / video_frame) < incidentTimePeriodWITHDirection[original_filename][0]):
                                 incidentFlag = 0
+                            else:
+                                incidentFlag = 1
+                        else:
+                            incidentFlag = 0
+                        # print("incidentFlag of %d s is %d" % (math.floor((frame_idx-detect_interval) / video_frame), incidentFlag))
+                        # print("The section is: %d to %d" % (incidentTimePeriodWITHDirection[original_filename][0], incidentTimePeriodWITHDirection[original_filename][1]))
+                    
+                        trajectories_df = pd.DataFrame(trajectories)
+                        trajectories_df.to_csv(middleFilePathCSV + "trajectories_%d_%d_figNum_%d.csv" % (trajectory_len, frame_idx-detect_interval, figIdx))
+                        # Begin to draw the figure
+                        # plt.figure(figsize=((640+speed_background*detect_interval)/100, 5.12))
+                        selectedTrajectories = []
+                        for trajectory in trajectories:
+                            x = []
+                            y = []
+                            count = 0
+                            if len(trajectory) >=2:
+                                # Drop the trajectories with the car moving from right to left, that move to west
+                                if (background_direction == "left") and (trajectory[-1][0] - trajectory[0][0] + abs(speed_background) * (len(trajectory)-1) < 0):
+                                    continue
+                                if (background_direction == "right") and (trajectory[-1][0] - trajectory[0][0] - abs(speed_background) * (len(trajectory)-1) < 0):
+                                    continue
+                                # Compensate the drone's movement
+                                for point in trajectory:
+                                    if background_direction == "left":
+                                        x.append(point[0]+speed_background*count)
+                                    else:
+                                        x.append(point[0]-speed_background*count)
+                                    y.append(point[1])
+                                    count+=1
+                            if(len(x)>0):
+                                selectedTrajectories.append([x, y])
+                        if(len(selectedTrajectories)>0):
                             saveFigName = middleFilePathFIG + "trajectories_%d_%d_incident_%d_figNum_%d.png" % (trajectory_len, frame_idx-detect_interval, incidentFlag, figIdx)
                             saveFigNameGray = middleFilePathGRAY + "trajectories_%d_%d_incident_%d_figNum_%d_grayed.png" % (trajectory_len, frame_idx-detect_interval, incidentFlag, figIdx)
                             saveDatasetName = datasetFilePath + str(figIdx) + '.png'
                             txtResDf.loc[figIdx, 'path'] = saveDatasetName
                             txtResDf.loc[figIdx, 'incidentFlag'] = incidentFlag
-                            trajectories_df = pd.DataFrame(trajectories)
-                            trajectories_df.to_csv(middleFilePathCSV + "trajectories_%d_%d_figNum_%d.csv" % (trajectory_len, frame_idx-detect_interval, figIdx))
-                            # Begin to draw the figure
-                            # plt.figure(figsize=((640+speed_background*detect_interval)/100, 5.12))
                             plt.figure(figsize=(4, 4))
-                            for trajectory in trajectories:
-                                x = []
-                                y = []
-                                count = 0
-                                if len(trajectory) >=2:
-                                    # Drop the trajectories with the car moving from right to left, that move to west
-                                    if (background_direction == "left") and (trajectory[-1][0] - trajectory[0][0] + abs(speed_background) * (len(trajectory)-1) < 0):
-                                        continue
-                                    if (background_direction == "right") and (trajectory[-1][0] - trajectory[0][0] - abs(speed_background) * (len(trajectory)-1) < 0):
-                                        continue
-                                    # Compensate the drone's movement
-                                    for point in trajectory:
-                                        if background_direction == "left":
-                                            x.append(point[0]+speed_background*count)
-                                        else:
-                                            x.append(point[0]-speed_background*count)
-                                        y.append(point[1])
-                                        count+=1
-                                    plt.plot(x, y, color='black', linewidth=4)
+                            for drawTrajectory in selectedTrajectories:
+                                plt.plot(drawTrajectory[0], drawTrajectory[1], color='black', linewidth=4)
                             # Scale the generated figure
                             if background_direction == "left":
                                 plt.xlim([0, 640+speed_background*detect_interval])
@@ -645,7 +661,7 @@ for trajectory_len in trajectory_len_list:
             # end of trajectory detection
             processingCount += 1
             print('Finnished! Going to sleep for 3 seconds!\n\n')
-            time.sleep(2)
+            # time.sleep(1)
         
         print('Saving the Final Table!\n')
         txtResDf.to_csv(datasetFilePathOri + key + '.csv', index=False, header=False)

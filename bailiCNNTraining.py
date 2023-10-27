@@ -2,23 +2,43 @@ import os, sys
 import time
 import math
 import torch
+import random
 from torch.autograd import Variable
 from torchvision import transforms
 from torch.utils.data import Dataset, DataLoader
 from PIL import Image
 import matplotlib.pyplot as plt
+from matplotlib.ticker import MaxNLocator
 import numpy as np
 device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
 # from skimage import io
 # import torchvision.datasets.mnist as mnist
 
+def setup_seed(seed):
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)
+    np.random.seed(seed)
+    random.seed(seed)
+    torch.backends.cudnn.deterministic = True
+    
+setup_seed(99)
+
 root=os.getcwd() + '\\bailiRes\\dataset\\'
 figSavePath = os.getcwd() + '\\bailiRes\\CNNFigs\\'
 os.makedirs(figSavePath, exist_ok=True)
-print('The root path is: %s' % root)
 datasetPaths = ['slidingWin_25_trajectoryLen_75', 'slidingWin_25_trajectoryLen_125',
                   'slidingWin_25_trajectoryLen_250', 'slidingWin_25_trajectoryLen_375',
                   'slidingWin_25_trajectoryLen_500']
+
+# validationFlag = False
+
+# if not validationFlag:
+#     root = root + 'confidence70\\'
+# else:
+#     root = root + 'validation\\'
+
+# print('The root path is: %s' % root)
+
 # datasetPaths = ['slidingWin_25_trajectoryLen_75']
 
 class Net(torch.nn.Module):
@@ -54,44 +74,46 @@ class Net(torch.nn.Module):
         out = self.dense(res)
         return out
 
+# -----------------ready the dataset--------------------------
+def default_loader(path):
+    return Image.open(path).convert('RGB')
+class MyDataset(Dataset):
+    def __init__(self, txt, transform=None, target_transform=None, loader=default_loader):
+        fh = open(txt, 'r', encoding='utf-8-sig')
+        imgs = []
+        for line in fh:
+            line = line.strip('\n')
+            line = line.rstrip()
+            words = line.split(',')
+#             print(txt.split('.')[0]+'/'+words[0],int(words[1]))
+            # imgs.append((txt.split('.')[0]+'/'+words[0],int(words[1])))
+            imgs.append((words[0],int(words[1])))
+        self.imgs = imgs
+        self.transform = transform
+        self.target_transform = target_transform
+        self.loader = loader
+
+    def __getitem__(self, index):
+        fn, label = self.imgs[index]
+        img = self.loader(fn)
+        if self.transform is not None:
+            img = self.transform(img)
+        return img,label
+
+    def __len__(self):
+        return len(self.imgs)
 
 
 for myPath in datasetPaths:
     print('Processing dataset: %s\n' % myPath)
     myRoot = root + myPath + '\\'
-    # -----------------ready the dataset--------------------------
-    def default_loader(path):
-        return Image.open(path).convert('RGB')
-    class MyDataset(Dataset):
-        def __init__(self, txt, transform=None, target_transform=None, loader=default_loader):
-            fh = open(txt, 'r', encoding='utf-8-sig')
-            imgs = []
-            for line in fh:
-                line = line.strip('\n')
-                line = line.rstrip()
-                words = line.split(',')
-    #             print(txt.split('.')[0]+'/'+words[0],int(words[1]))
-                # imgs.append((txt.split('.')[0]+'/'+words[0],int(words[1])))
-                imgs.append((words[0],int(words[1])))
-            self.imgs = imgs
-            self.transform = transform
-            self.target_transform = target_transform
-            self.loader = loader
-
-        def __getitem__(self, index):
-            fn, label = self.imgs[index]
-            img = self.loader(fn)
-            if self.transform is not None:
-                img = self.transform(img)
-            return img,label
-
-        def __len__(self):
-            return len(self.imgs)
 
     train_data=MyDataset(txt=myRoot+'train.csv', transform=transforms.ToTensor())
     test_data=MyDataset(txt=myRoot+'test.csv', transform=transforms.ToTensor())
     train_loader = DataLoader(dataset=train_data, batch_size=64, shuffle=True)
     test_loader = DataLoader(dataset=test_data, batch_size=64)
+    validation_data=MyDataset(txt=myRoot+'validation.csv', transform=transforms.ToTensor())
+    validation_loader = DataLoader(dataset=validation_data, batch_size=64)
 
     model = Net().to(device)
     print(model)
@@ -99,13 +121,15 @@ for myPath in datasetPaths:
     optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
     loss_func = torch.nn.CrossEntropyLoss()
     epochNum = 30
-    patience=3
+    patience=30
     n_patience = 0
 
     train_loss_list = []
     test_loss_list = []
     train_acc_list = []
     test_acc_list = []
+    validation_loss_list = []
+    validation_acc_list = []
 
     for epoch in range(epochNum):
         print('epoch {}'.format(epoch + 1))
@@ -129,7 +153,7 @@ for myPath in datasetPaths:
         print('Train Loss: {:.6f}, Acc: {:.6f}'.format(train_loss / (len(
             train_data)), train_acc / (len(train_data))))
 
-        # evaluation--------------------------------
+        # Test evaluation--------------------------------
         model.eval()
         eval_loss = 0.
         eval_acc = 0.
@@ -147,35 +171,47 @@ for myPath in datasetPaths:
         print('Test Loss: {:.6f}, Acc: {:.6f}'.format(eval_loss / (len(
             test_data)), eval_acc / (len(test_data))))
         
+        # Validation evaluation--------------------------------
+        model.eval()
+        eval_loss = 0.
+        eval_acc = 0.
+        for batch_x, batch_y in validation_loader:
+            with torch.no_grad():
+                batch_x, batch_y = Variable(batch_x).to(device), Variable(batch_y).to(device)
+                out = model(batch_x)
+                loss = loss_func(out, batch_y)
+                eval_loss += loss.data.item()
+                pred = torch.max(out, 1)[1]
+                num_correct = (pred == batch_y).sum()
+                eval_acc += num_correct.data.item()
+        validation_loss_list.append(eval_loss / (len(validation_data)))
+        validation_acc_list.append(eval_acc / (len(validation_data)))
+        print('Validation Loss: {:.6f}, Acc: {:.6f}'.format(eval_loss / (len(
+            validation_data)), eval_acc / (len(validation_data))))
+        
+        
         # # Early stop!
         # ## te_loss数据类型为list，存储每个epoch后的testset loss
         # if (eval_loss / (len(test_data))) > np.min(test_loss_list):
         #       n_patience += 1
         # else:
         #       n_patience = 0
+        #       torch.save(model, root+myPath+'.pth')
         
         # if n_patience >= patience:
         #     print("The model didn't improve for %i rounds, break it!" % patience)
         #     break
-        
-        # An other early stopping!
-        n_patience = 0
-        if((len(test_loss_list)+1)>=patience):
-            for earlyNum in range(patience):
-                if (test_loss_list[len(test_loss_list)-1-earlyNum] - test_loss_list[len(test_loss_list)-2-earlyNum]) >= 0:
-                    n_patience += 1
-        if n_patience >= patience:
-            print("The model's loss keeps increase for %i rounds, break it!" % patience)
-            break
 
-
+    torch.save(model, root+myPath+'.pth')
     # Begin to plot figures
     plt.figure()
     plt.plot(train_loss_list, 'o-', color='steelblue', label='train')
     plt.plot(test_loss_list, 'o-', color='orange', label='test')
-    plt.xticks(np.linspace(0, epochNum, math.ceil((epochNum+1)/2)))
+    plt.plot(validation_loss_list, 'o-', color='red', label='validation')
+    epochMax = math.ceil(epoch*1.3)
+    # plt.xticks(np.linspace(0, epochNum, math.ceil((epochNum+1)/2)))
     plt.xlabel('Epoch')
-    # plt.xlim([0, epochNum+1])
+    plt.xlim([-0.5, epochMax])
     plt.legend()
     plt.title('Loss of ' + myPath)
     plt.savefig(figSavePath+myPath+'_loss.png', dpi=200)
@@ -184,9 +220,10 @@ for myPath in datasetPaths:
     plt.figure()
     plt.plot(train_acc_list, 'o-', color='steelblue', label='train')
     plt.plot(test_acc_list, 'o-', color='orange', label='test')
-    plt.xticks(np.linspace(0, epochNum, math.ceil((epochNum+1)/2)))
+    plt.plot(validation_acc_list, 'o-', color='red', label='validation')
+    # plt.xticks(np.linspace(0, epochNum, math.ceil((epochNum+1)/2)))
     plt.xlabel('Epoch')
-    # plt.xlim([0, epochNum+1])
+    plt.xlim([-0.5, epochMax])
     plt.yticks(np.linspace(0.5, 1, 11))
     plt.legend()
     plt.title('Accuracy of ' + myPath)
@@ -195,9 +232,5 @@ for myPath in datasetPaths:
     
     print('Processed dataset: %s\n' % myPath)
     time.sleep(3)
-
-
-
-
 
 
