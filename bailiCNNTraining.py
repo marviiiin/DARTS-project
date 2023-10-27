@@ -26,9 +26,9 @@ setup_seed(99)
 root=os.getcwd() + '\\bailiRes\\dataset\\'
 figSavePath = os.getcwd() + '\\bailiRes\\CNNFigs\\'
 os.makedirs(figSavePath, exist_ok=True)
-datasetPaths = ['slidingWin_25_trajectoryLen_75', 'slidingWin_25_trajectoryLen_125',
-                  'slidingWin_25_trajectoryLen_250', 'slidingWin_25_trajectoryLen_375',
-                  'slidingWin_25_trajectoryLen_500']
+datasetPaths = ['slidingWin_25_trajectoryLen_75', 'slidingWin_25_trajectoryLen_125']
+                #   'slidingWin_25_trajectoryLen_250', 'slidingWin_25_trajectoryLen_375',
+                #   'slidingWin_25_trajectoryLen_500']
 
 # validationFlag = False
 
@@ -231,6 +231,6 @@ for myPath in datasetPaths:
     plt.show()
     
     print('Processed dataset: %s\n' % myPath)
-    time.sleep(3)
+    # time.sleep(3)
 
 
