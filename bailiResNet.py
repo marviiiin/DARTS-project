@@ -12,10 +12,11 @@ import matplotlib.pyplot as plt
 from mpl_toolkits.axes_grid1 import ImageGrid
 # from openTSNE import TSNE              # 用于降维可视化分类结果
 import pandas as pd
-import seaborn as sns
+# import seaborn as sns
 from PIL import Image
 from torch.utils.data import Dataset, DataLoader
 import os, sys
+from torchvision import transforms
 
 from tqdm import tqdm
 import random
@@ -24,7 +25,7 @@ import time
 import math
 
 # Setting seeds
-seed = 2022
+seed = 1117
 random.seed(seed)  # 配置Python random库的随机种子
 np.random.seed(seed)  # 配置Numpy库的随机种子
 torch.manual_seed(seed)  # 配置torch的随机种子
@@ -32,6 +33,9 @@ torch.cuda.manual_seed(seed)  # 配置单个GPU上的种子
 torch.cuda.manual_seed_all(seed)  # 配置所有GPU上的种子
 torch.backends.cudnn.benchmark = False  # 禁用自动选择最佳方法
 torch.backends.cudnn.deterministic = True  # 只使用决定性的算法
+
+root = os.getcwd() + '/bailiRes/dataset/'
+
 
 # Preparing dataset and dataloader
 # -----------------ready the dataset--------------------------
@@ -80,10 +84,12 @@ train_tf = tf.Compose([
     tf.Normalize((0.485, 0.456, 0.406), (0.229, 0.224, 0.225)),
 ])
 
-myRoot = os.getcwd() + '/../bailiRes/dataset/'
+
+
+myRoot = root + '/slidingWin_25_trajectoryLen_125/'
 # 重新初始化数据集
 train_set = MyDataset(txt=myRoot+'train.csv', transform=train_tf)
-test_set = MyDataset(txt=myRoot+'test.csv', transform=simple_tf)
+test_set = MyDataset(txt=myRoot+'validation.csv', transform=simple_tf)
 
 
 
@@ -93,6 +99,7 @@ if packaging.version.parse(torchvision.__version__) < packaging.version.parse("0
     new_version = False
 else:
     new_version = True
+# new_version = False
 print(f"torchvision version: {torchvision.__version__}")
 
 def build_model():
@@ -102,7 +109,8 @@ def build_model():
     else:
         model = torchvision.models.resnet50(pretrained=True)
     # 替换模型全连接层
-    model.fc = nn.Linear(2048, 10)
+    in_features = model.fc.in_features  #取出全连接层的输入特征维度
+    model.fc = nn.Linear(in_features, 2)
     nn.init.xavier_uniform_(model.fc.weight)
     return model
 model = build_model()
@@ -223,7 +231,7 @@ def train(model, dataloaders, optimizer, scheduler, **kwargs):
             # log
             loss_list.append(l.detach().cpu().item())
             acc_list.append(acc.detach().cpu().item())
-            if (local_step % 100 == 0 and local_step != 0) or local_step == len(train_loader) - 1:
+            if (local_step % 10 == 0 and local_step != 0) or local_step == len(train_loader) - 1:
                 print("Epoch {}/{} | Step {}/{} | loss:{:.5f} accuracy: {:.4f} time: {:.1f}s".format(
                     epoch, kwargs['max_epochs'], local_step, len(train_loader),
                     sum(loss_list)/len(loss_list), sum(acc_list)/len(acc_list),
@@ -258,9 +266,9 @@ def train(model, dataloaders, optimizer, scheduler, **kwargs):
         
 
 ## Set up hyperparameters
-batch_size = 64
+batch_size = 32
 device = torch.device('cuda')
-max_epochs = 20
+max_epochs = 50
 lr = 5e-6
 weight_decay = 0.05
 num_warmup_steps = 3 * math.ceil(len(train_set) / batch_size)
@@ -270,7 +278,7 @@ filter_bias_and_bn = True
 optim_name = 'adam'
 log_lr = True
 only_train_fc = False
-logger_name = "ResNet-50_v1"
+logger_name = "tensorboardRecord/ResNet-50_v1-newVersionWeights-train_tf_bs32"
 
 
 ## tensorboard visualization
@@ -291,31 +299,31 @@ train(model, (train_dataloader, test_dataloader), optimizer, scheduler,
 
 
 
-## Visualization of the classified results
-# 先设置模型
-model.fc = nn.Identity()
-model.eval()
+# ## Visualization of the classified results
+# # 先设置模型
+# model.fc = nn.Identity()
+# model.eval()
 
-# 然后构建输入数据
-test_dataloader = torch.utils.data.DataLoader(test_set, batch_size=batch_size, shuffle=False)
+# # 然后构建输入数据
+# test_dataloader = torch.utils.data.DataLoader(test_set, batch_size=batch_size, shuffle=False)
 
-features, labels = [], []
-with torch.no_grad():
-    for x, y in tqdm(test_dataloader):
-        x = x.to(torch.device('cuda'))
-        labels.append(y)  # N
-        feature = model(x)  # N, 2048
-        features.append(feature)
-features = torch.cat(features, dim=0).squeeze().cpu().numpy()  # 10000, 2048
-labels = torch.cat(labels, dim=0).numpy()  # 100000
-# 可能比较耗时
-embed = TSNE(n_jobs=4).fit(features)  # N, 2
-pd_embed = pd.DataFrame(embed)
-pd_embed.insert(loc=2, column='label', value=labels)
-pd_embed['label'] = pd_embed['label'].apply(lambda x: idx_to_class[int(x)])
+# features, labels = [], []
+# with torch.no_grad():
+#     for x, y in tqdm(test_dataloader):
+#         x = x.to(torch.device('cuda'))
+#         labels.append(y)  # N
+#         feature = model(x)  # N, 2048
+#         features.append(feature)
+# features = torch.cat(features, dim=0).squeeze().cpu().numpy()  # 10000, 2048
+# labels = torch.cat(labels, dim=0).numpy()  # 100000
+# # 可能比较耗时
+# embed = TSNE(n_jobs=4).fit(features)  # N, 2
+# pd_embed = pd.DataFrame(embed)
+# pd_embed.insert(loc=2, column='label', value=labels)
+# pd_embed['label'] = pd_embed['label'].apply(lambda x: idx_to_class[int(x)])
 
-sns.set_context({'figure.figsize':[15, 10]})
-sns.scatterplot(x=0, y=1, hue="label", data=pd_embed, palette=sns.color_palette("tab10"))
+# sns.set_context({'figure.figsize':[15, 10]})
+# sns.scatterplot(x=0, y=1, hue="label", data=pd_embed, palette=sns.color_palette("tab10"))
 
 
 

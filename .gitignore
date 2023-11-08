@@ -12,3 +12,6 @@ Desktop.ini
 bailiRes
 bailiCNNTraining
 runs
+tensorboardRecord
+baili/data
+baili/ResNet*

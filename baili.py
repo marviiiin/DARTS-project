@@ -51,6 +51,7 @@ slidingWindow_frame = video_frame    # 25 /25 = 1 second
 trajectory_len_list = [video_frame*3, video_frame*5, video_frame*10, video_frame*15, video_frame*20] # 30     25 Frames / second in the video
 
 detect_interval = 5
+grayfigFlag = False
 
 # The detailed information of each video. Pointing out the time period representing the incident in the each video. The unit in the tunple is Second.
 incidentTimePeriod = {'2_14_23_I_75_exit_265_1_C.MP4': (0, 999), '2_14_23_I_75_exit_265_4.MP4': (30, 999),
@@ -140,8 +141,8 @@ trainVideos = ['left-2_14_23_I_75_exit_265_1_C.MP4', 'right-2_14_23_I_75_exit_26
                     'left-downstream_300_West_10_IRX(1).MP4', 'left-downstream_300_West_10_IRX(2).MP4',
                     'left-upstream_300_West_10_IRX(1).MP4', 'left-upstream_300_West_10_IRX(2).MP4', 
                     'right-downstream_300_East_10_IRX(1).MP4', 'right-downstream_300_East_10_IRX(2).MP4',
-                    'right-upstream_300_East_10_(3).MP4', 'right-upstream_300_East_10_IRX(1).MP4',
-                    'right-9_19_22_Bearss_Ave_I_275_S_Ramp4.MP4']
+                    'right-upstream_300_East_10_(3).MP4', 'right-upstream_300_East_10_IRX(1).MP4']
+                    # 'right-9_19_22_Bearss_Ave_I_275_S_Ramp4.MP4']
 
 testVideos = ['right-8_24_22_I_75_incidentUpstream4.MP4', 'right-8_24_22_I_75_incidentUpstream5.MP4',
               'left-9_19_22_Bearss_Ave_I_275_S_Ramp2.MP4',
@@ -400,114 +401,6 @@ for trajectory_len in trajectory_len_list:
                 
                             trajectories = new_trajectories
                 
-                            # # count cars in different direction
-                            # """ if backfround moving left: + |background v|; if right: - |background v|"""
-                            # count_east, count_west = 0, 0
-                            # for traj in trajectories:
-                            #     #print(traj)
-                            #     if len(traj) >=2:
-                            #         if background_direction == "left":
-                            #             if traj[-1][0] - traj[0][0] + abs(speed_background) * (len(traj)-1) > 0:
-                            #                 count_east +=1
-                            #             if traj[-1][0] - traj[0][0] + abs(speed_background) * (len(traj)-1) < 0:
-                            #                 count_west +=1
-                            #         if background_direction == "right":
-                            #             if traj[-1][0] - traj[0][0] - abs(speed_background) * (len(traj)-1) > 0:
-                            #                 count_east +=1
-                            #             if traj[-1][0] - traj[0][0] - abs(speed_background) * (len(traj)-1) < 0:
-                            #                 count_west +=1
-                
-                
-                
-                            # #print(count_east)
-                            # # Draw all the trajectories
-                            # cv.polylines(img, [np.int32(trajectory) for trajectory in trajectories], \
-                            #             False, (200, 255, 0), 2)
-                
-                            # cv.putText(img, 'total count: %d' % len(trajectories), (20, 50), \
-                            #             cv.FONT_HERSHEY_PLAIN, 3, (0,255,0), 3)
-                            # cv.putText(img, 'west count: %d' % count_west, (20, 90), \
-                            #             cv.FONT_HERSHEY_PLAIN, 3, (0,255,0), 3)
-                            # cv.putText(img, 'east count: %d' % count_east, (20, 130), \
-                            #             cv.FONT_HERSHEY_PLAIN, 3, (0,255,0), 3)
-                
-                
-                
-                
-                        # # speed calculation (pixel/frame)
-                        # if (frame_idx-delaySeconds*video_frame) % 10 == 0:
-                        #     v_east, v_west = [], []
-                        #     for traj in trajectories:
-                        #         if len(traj) >=2:
-                        #             if background_direction == "left":
-                        #                 if traj[-1][0] - traj[0][0] + abs(speed_background) * (len(traj)-1)> 0:  # east
-                        #                     v_east.append(math.dist(traj[0], traj[-1])/(len(traj)-1))
-                        #                 if traj[-1][0] - traj[0][0] + abs(speed_background) * (len(traj)-1)< 0:  # west
-                        #                     v_west.append(math.dist(traj[0], traj[-1])/(len(traj)-1))
-                        #             if background_direction == "right":
-                        #                 if traj[-1][0] - traj[0][0] - abs(speed_background) * (len(traj)-1)> 0:  # east
-                        #                     v_east.append(math.dist(traj[0], traj[-1])/(len(traj)-1))
-                        #                 if traj[-1][0] - traj[0][0] - abs(speed_background) * (len(traj)-1)< 0:  # west
-                        #                     v_west.append(math.dist(traj[0], traj[-1])/(len(traj)-1))
-                
-                        #     if v_east:
-                        #         v_east_median = statistics.median(v_east)
-                        #         v_east_max, v_east_min = max(v_east), min(v_east)
-                        #         if len(v_east)>1:
-                        #             v_east_sd = statistics.stdev(v_east)
-                        #         else:
-                        #             v_east_sd = 0
-                
-                
-                        #     if v_west:
-                        #         v_west_median = statistics.median(v_west)
-                        #         v_west_max = max(v_west)
-                        #         v_west_min = min(v_west)
-                        #         if len(v_west)>1:
-                        #             v_west_sd = statistics.stdev(v_west)
-                        #         else:
-                        #             v_west_sd = 0
-                
-                
-                        #     # data saved
-                        #     if trajectories:
-                        #         if v_east:    
-                        #             data_east_count.append((frame_idx, count_east))
-                        #             data_east_v_median.append((frame_idx, v_east_median))
-                        #             data_east_v_max.append((frame_idx, v_east_max))
-                        #             data_east_v_sd.append((frame_idx, v_east_sd))
-                        #         if v_west:   
-                        #             data_west_count.append((frame_idx, count_west))
-                        #             data_west_v_median.append((frame_idx, v_west_median))
-                        #             data_west_v_max.append((frame_idx, v_west_max))
-                        #             data_west_v_sd.append((frame_idx, v_west_sd))
-                
-                
-                        # # plot
-                        # if v_east:
-                
-                        #     cv.putText(img, 'East median V: %.1f' % v_east_median, (420, 50), \
-                        #         cv.FONT_HERSHEY_PLAIN, 3, (0,255,0), 3)
-                        #     cv.putText(img, 'East max V: %.1f' % v_east_max, (420, 90), \
-                        #         cv.FONT_HERSHEY_PLAIN, 3, (0,255,0), 3)
-                        #     cv.putText(img, 'East min V: %.1f' % v_east_min, (420, 130), \
-                        #         cv.FONT_HERSHEY_PLAIN, 3, (0,255,0), 3)
-                        #     cv.putText(img, 'East stdev V: %.1f' % v_east_sd, (420, 170), \
-                        #         cv.FONT_HERSHEY_PLAIN, 3, (0,255,0), 3)
-                
-                        # if v_west:
-                
-                        #     cv.putText(img, 'West median V: %.1f' % v_west_median, (950, 50), \
-                        #         cv.FONT_HERSHEY_PLAIN, 3, (0,255,0), 3)
-                        #     cv.putText(img, 'West max V: %.1f' % v_west_max, (950, 90), \
-                        #         cv.FONT_HERSHEY_PLAIN, 3, (0,255,0), 3)
-                        #     cv.putText(img, 'West min V: %.1f' % v_west_min, (950, 130), \
-                        #         cv.FONT_HERSHEY_PLAIN, 3, (0,255,0), 3)
-                        #     cv.putText(img, 'Wast stdev V: %.1f' % v_west_sd, (950, 170), \
-                        #         cv.FONT_HERSHEY_PLAIN, 3, (0,255,0), 3)
-                
-                
-                
                 
                         # Update interval - When to update and detect new features
                         if ((frame_idx-delaySeconds*video_frame) % detect_interval == 0):
@@ -606,9 +499,10 @@ for trajectory_len in trajectory_len_list:
                                 saveDatasetName = datasetFilePath + str(figIdx) + '.png'
                                 txtResDf.loc[figIdx, 'path'] = saveDatasetName
                                 txtResDf.loc[figIdx, 'incidentFlag'] = incidentFlag
-                                fig = plt.figure(figsize=(4, 4))
+                                fig = plt.figure(figsize=(7, 7))
                                 for drawTrajectory in selectedTrajectories:
-                                    plt.plot(drawTrajectory[0], drawTrajectory[1], color='black', linewidth=4)
+                                    # plt.plot(drawTrajectory[0], drawTrajectory[1], color='black', linewidth=4)
+                                    plt.plot(drawTrajectory[0], drawTrajectory[1], linewidth=4)
                                 # Scale the generated figure
                                 if background_direction == "left":
                                     plt.xlim([0, 640+speed_background*detect_interval])
@@ -616,22 +510,25 @@ for trajectory_len in trajectory_len_list:
                                     plt.xlim([-speed_background*detect_interval, 640])
                                 plt.ylim([0, 512])
                                 plt.axis('off')
-                                plt.savefig(saveFigName, dpi=14)
+                                plt.savefig(saveFigName, dpi=32)
+                                if not grayfigFlag:
+                                    plt.savefig(saveDatasetName, dpi=32)
                                 plt.close(fig)
                                 # plt.show()
-                                # Convert the figure to grayed figure
-                                figprops = dict(figsize=(4,4), dpi=14)
-                                fig1 = p.figure(**figprops)
-                                #fig1 = p.figure()
-                                #ax1 = fig.add_subplot(111)
-                                adjustprops = dict()
-                                image=Image.open(saveFigName).convert("L")
-                                arr=np.asarray(image)
-                                image.close()
-                                p.figimage(arr,cmap=cm.Greys)
-                                p.savefig(saveFigNameGray)
-                                p.savefig(saveDatasetName)
-                                plt.close(fig1)
+                                if grayfigFlag:
+                                    # Convert the figure to grayed figure
+                                    figprops = dict(figsize=(4,4), dpi=14)
+                                    fig1 = p.figure(**figprops)
+                                    #fig1 = p.figure()
+                                    #ax1 = fig.add_subplot(111)
+                                    adjustprops = dict()
+                                    image=Image.open(saveFigName).convert("L")
+                                    arr=np.asarray(image)
+                                    image.close()
+                                    p.figimage(arr,cmap=cm.Greys)
+                                    p.savefig(saveFigNameGray)
+                                    p.savefig(saveDatasetName)
+                                    plt.close(fig1)
                                 # Increase the count of whole figures
                                 figIdx += 1
                         

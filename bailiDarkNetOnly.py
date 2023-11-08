@@ -25,6 +25,7 @@ os.makedirs(darknetResPath, exist_ok=True)
 # change current path to the path of the yolo model being used to detect coordinates
 # os.chdir("C:/yoloV4/RGB_model_phase3_higher_resolution/darknet/")
 os.chdir("C:/yoloV4/thermal_90_degrees_phase1/darknet/")
+print('Now the direction is: %s' % os.getcwd())
 
 # background_direction = 'left' #set as right or left
 # parameters
@@ -67,8 +68,8 @@ validationVideos = ['left-downstream_300_West_10_IRX(1).MP4', 'left-downstream_3
 
 
 # videoFiles = incidentVideos + noIncidentVideos
-# videoFiles = ['left-4_26_23_I_4_at_MLK12.MP4']
-videoFiles = validationVideos
+videoFiles = ['right-9_19_22_Bearss_Ave_I_275_S_Ramp4.MP4']
+# videoFiles = validationVideos
 
 # videoFiles = os.listdir(videoFolder)
 # if('.DS_Store' in videoFiles):

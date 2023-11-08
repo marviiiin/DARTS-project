@@ -21,14 +21,15 @@ def setup_seed(seed):
     random.seed(seed)
     torch.backends.cudnn.deterministic = True
     
-setup_seed(99)
+setup_seed(199)
 
 root=os.getcwd() + '\\bailiRes\\dataset\\'
 figSavePath = os.getcwd() + '\\bailiRes\\CNNFigs\\'
 os.makedirs(figSavePath, exist_ok=True)
-datasetPaths = ['slidingWin_25_trajectoryLen_75', 'slidingWin_25_trajectoryLen_125']
-                #   'slidingWin_25_trajectoryLen_250', 'slidingWin_25_trajectoryLen_375',
-                #   'slidingWin_25_trajectoryLen_500']
+# datasetPaths = ['slidingWin_25_trajectoryLen_75', 'slidingWin_25_trajectoryLen_125',
+#                   'slidingWin_25_trajectoryLen_250', 'slidingWin_25_trajectoryLen_375',
+#                   'slidingWin_25_trajectoryLen_500']
+datasetPaths = ['slidingWin_25_trajectoryLen_125']
 
 # validationFlag = False
 
@@ -59,7 +60,8 @@ class Net(torch.nn.Module):
             torch.nn.MaxPool2d(2)
         )
         self.dense = torch.nn.Sequential(
-            torch.nn.Linear(64 * 7 * 7, 128),
+            torch.nn.Linear(64 * 28 * 28, 128),
+            # torch.nn.Linear(64 * 7 * 7, 128),
             # torch.nn.Linear(64 * 14 * 14, 128),
             torch.nn.ReLU(),
             torch.nn.Linear(128, 2)
