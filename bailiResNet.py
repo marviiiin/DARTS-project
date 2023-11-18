@@ -24,6 +24,10 @@ import re
 import time
 import math
 
+# Used to set the name of tensorboard files.
+from datetime import datetime
+TIMESTAMP = "{0:%Y-%m-%dT%H-%M-%S/}".format(datetime.now())
+
 # Setting seeds
 seed = 1117
 random.seed(seed)  # 配置Python random库的随机种子
@@ -278,7 +282,8 @@ filter_bias_and_bn = True
 optim_name = 'adam'
 log_lr = True
 only_train_fc = False
-logger_name = "tensorboardRecord/ResNet-50_v1-newVersionWeights-train_tf_bs32"
+resnetLayer = 50
+logger_name = "tensorboardRecord/ResNet_" + str(resnetLayer) + '-batchSize_' + str(batch_size) + TIMESTAMP
 
 
 ## tensorboard visualization
