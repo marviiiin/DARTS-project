@@ -68,7 +68,8 @@ validationVideos = ['left-downstream_300_West_10_IRX(1).MP4', 'left-downstream_3
 
 
 # videoFiles = incidentVideos + noIncidentVideos
-videoFiles = ['right-9_19_22_Bearss_Ave_I_275_S_Ramp4.MP4']
+# videoFiles = ['right-9_19_22_Bearss_Ave_I_275_S_Ramp4.MP4']
+videoFiles = ['left-downstream_300_West_10_IRX(1).MP4']
 # videoFiles = validationVideos
 
 # videoFiles = os.listdir(videoFolder)
@@ -124,8 +125,8 @@ for original_filename in videoFiles:
     inFile  = open(darknetResPath + original_coordinates_filename + '.txt', 'r');
     outFile = open(darknetResPath + formatted_coordinates_filename + '.txt', 'w');
     
-    frame = 0;
-    counter = 0;
+    frame = 0
+    counter = 0
     nextLineFlag = False
     outFile.write('frame,x,y,width,height' + "\n")
     for line in inFile:
