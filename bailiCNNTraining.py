@@ -5,6 +5,7 @@ import torch
 import random
 from torch.autograd import Variable
 from torchvision import transforms
+import torchvision
 from torch.utils.data import Dataset, DataLoader
 from PIL import Image
 import matplotlib.pyplot as plt
@@ -26,10 +27,10 @@ setup_seed(199)
 root=os.getcwd() + '\\bailiRes\\dataset\\'
 figSavePath = os.getcwd() + '\\bailiRes\\CNNFigs\\'
 os.makedirs(figSavePath, exist_ok=True)
-# datasetPaths = ['slidingWin_25_trajectoryLen_75', 'slidingWin_25_trajectoryLen_125',
-#                   'slidingWin_25_trajectoryLen_250', 'slidingWin_25_trajectoryLen_375',
-#                   'slidingWin_25_trajectoryLen_500']
-datasetPaths = ['slidingWin_25_trajectoryLen_125']
+datasetPaths = ['slidingWin_25_trajectoryLen_75', 'slidingWin_25_trajectoryLen_125',
+                  'slidingWin_25_trajectoryLen_250', 'slidingWin_25_trajectoryLen_375',
+                  'slidingWin_25_trajectoryLen_500']
+# datasetPaths = ['slidingWin_25_trajectoryLen_125']
 
 # validationFlag = False
 
@@ -41,6 +42,23 @@ datasetPaths = ['slidingWin_25_trajectoryLen_125']
 # print('The root path is: %s' % root)
 
 # datasetPaths = ['slidingWin_25_trajectoryLen_75']
+
+# # 数据预处理和扩充
+# simple_tf = transforms.Compose([
+#     transforms.PILToTensor(),
+#     transforms.ConvertImageDtype(torch.float),
+#     transforms.Resize((224, 224), interpolation=torchvision.transforms.InterpolationMode.BICUBIC),
+#     transforms.Normalize((0.485, 0.456, 0.406), (0.229, 0.224, 0.225)),
+# ])
+
+# train_tf = transforms.Compose([
+#     transforms.PILToTensor(),
+#     transforms.ConvertImageDtype(torch.float),
+#     transforms.RandomHorizontalFlip(),
+#     transforms.Resize((224, 224), interpolation=torchvision.transforms.InterpolationMode.BICUBIC),
+#     transforms.RandomErasing(),
+#     transforms.Normalize((0.485, 0.456, 0.406), (0.229, 0.224, 0.225)),
+# ])
 
 class Net(torch.nn.Module):
     def __init__(self):
@@ -60,10 +78,13 @@ class Net(torch.nn.Module):
             torch.nn.MaxPool2d(2)
         )
         self.dense = torch.nn.Sequential(
-            torch.nn.Linear(64 * 28 * 28, 128),
-            # torch.nn.Linear(64 * 7 * 7, 128),
-            # torch.nn.Linear(64 * 14 * 14, 128),
+            # torch.nn.Linear(64 * 28 * 28, 1024),
+            torch.nn.Linear(64 * 7 * 7, 1024),
             torch.nn.ReLU(),
+            torch.nn.Dropout(0.5),
+            torch.nn.Linear(1024, 128),
+            torch.nn.ReLU(),
+            torch.nn.Dropout(0.5),
             torch.nn.Linear(128, 2)
         )
 
@@ -107,11 +128,14 @@ class MyDataset(Dataset):
 
 
 for myPath in datasetPaths:
-    print('Processing dataset: %s\n' % myPath)
+    # print('Processing dataset: %s\n' % myPath)
     myRoot = root + myPath + '\\'
+    print('Processing dataset: %s\n' % myRoot)
 
     train_data=MyDataset(txt=myRoot+'train.csv', transform=transforms.ToTensor())
     test_data=MyDataset(txt=myRoot+'test.csv', transform=transforms.ToTensor())
+    # train_data=MyDataset(txt=myRoot+'train.csv', transform=simple_tf)
+    # test_data=MyDataset(txt=myRoot+'test.csv', transform=simple_tf)
     train_loader = DataLoader(dataset=train_data, batch_size=64, shuffle=True)
     test_loader = DataLoader(dataset=test_data, batch_size=64)
     validation_data=MyDataset(txt=myRoot+'validation.csv', transform=transforms.ToTensor())
@@ -123,7 +147,7 @@ for myPath in datasetPaths:
     optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
     loss_func = torch.nn.CrossEntropyLoss()
     epochNum = 30
-    patience=30
+    patience=5
     n_patience = 0
 
     train_loss_list = []
@@ -140,6 +164,7 @@ for myPath in datasetPaths:
         train_loss = 0.
         train_acc = 0.
         for batch_x, batch_y in train_loader:
+            # print(batch_x.shape, batch_y.shape)
             batch_x, batch_y = Variable(batch_x).to(device), Variable(batch_y).to(device)
             out = model(batch_x)
             loss = loss_func(out, batch_y)
@@ -175,36 +200,40 @@ for myPath in datasetPaths:
         
         # Validation evaluation--------------------------------
         model.eval()
-        eval_loss = 0.
-        eval_acc = 0.
+        vali_loss = 0.
+        vali_acc = 0.
         for batch_x, batch_y in validation_loader:
             with torch.no_grad():
                 batch_x, batch_y = Variable(batch_x).to(device), Variable(batch_y).to(device)
                 out = model(batch_x)
                 loss = loss_func(out, batch_y)
-                eval_loss += loss.data.item()
+                vali_loss += loss.data.item()
                 pred = torch.max(out, 1)[1]
                 num_correct = (pred == batch_y).sum()
-                eval_acc += num_correct.data.item()
-        validation_loss_list.append(eval_loss / (len(validation_data)))
-        validation_acc_list.append(eval_acc / (len(validation_data)))
-        print('Validation Loss: {:.6f}, Acc: {:.6f}'.format(eval_loss / (len(
-            validation_data)), eval_acc / (len(validation_data))))
+                vali_acc += num_correct.data.item()
+        validation_loss_list.append(vali_loss / (len(validation_data)))
+        validation_acc_list.append(vali_acc / (len(validation_data)))
+        print('Validation Loss: {:.6f}, Acc: {:.6f}'.format(vali_loss / (len(
+            validation_data)), vali_acc / (len(validation_data))))
         
         
-        # # Early stop!
-        # ## te_loss数据类型为list，存储每个epoch后的testset loss
-        # if (eval_loss / (len(test_data))) > np.min(test_loss_list):
-        #       n_patience += 1
-        # else:
-        #       n_patience = 0
-        #       torch.save(model, root+myPath+'.pth')
+        # Early stop!
+        ## te_loss数据类型为list，存储每个epoch后的testset loss
+        if (eval_loss / (len(test_data))) > np.min(test_loss_list):
+              n_patience += 1
+        else:
+              n_patience = 0
+              model_scripted = torch.jit.script(model) # Export to TorchScript
+              model_scripted.save(root+myPath+'.pt') # Save
+              # torch.save(model, root+myPath+'.pth')
         
-        # if n_patience >= patience:
-        #     print("The model didn't improve for %i rounds, break it!" % patience)
-        #     break
+        if n_patience >= patience:
+            print("The model didn't improve for %i rounds, break it!" % patience)
+            break
 
-    torch.save(model, root+myPath+'.pth')
+    # model_scripted = torch.jit.script(model) # Export to TorchScript
+    # model_scripted.save(root+myPath+'.pt') # Save
+    # torch.save(model, root+myPath+'.pth')
     # Begin to plot figures
     plt.figure()
     plt.plot(train_loss_list, 'o-', color='steelblue', label='train')
