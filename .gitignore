@@ -8,6 +8,7 @@ Desktop.ini
 
 .ipynb_checkpoints
 .vscode
+__pycache__
 
 bailiRes
 bailiCNNTraining
