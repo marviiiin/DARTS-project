@@ -3,6 +3,7 @@ import os, sys
 from datetime import datetime
 import re
 import cv2 as cv
+import struct
 import time
 import numpy as np
 import math
@@ -29,6 +30,26 @@ def setup_seed(seed):
     np.random.seed(seed)
     random.seed(seed)
     torch.backends.cudnn.deterministic = True
+
+# Get the video duration time
+def get_video_duration(filename):
+  cap = cv.VideoCapture(filename)
+  if cap.isOpened():
+    rate = cap.get(5)
+    frame_num =cap.get(7)
+    duration = frame_num/rate
+    return duration
+  return -1
+
+# def get_video_duration(video_file):
+#     with open(video_file,'rb') as fp:
+#         data = fp.read()
+    
+#     index = data.find(b'mvhd') + 4
+#     time_scale = struct.unpack('>I', data[index+13:index+13+4])
+#     durations  = struct.unpack('>I', data[index+13+4:index+13+4+4])
+#     duration = durations[0] / time_scale[0]
+#     return duration
 
 def default_loader(path):
     return Image.open(path).convert('RGB')
@@ -151,6 +172,7 @@ videoStartSkip = {}
 video_width = 640
 video_height = 512
 grayfigFlag = False
+speed_background = 2.40 # pixels/frame at 10mph
 
 
 
@@ -185,9 +207,12 @@ while(1):
             # original_filename = '2_14_23_I_75_exit_265_3_C'
             original_coordinates_filename = original_filename_split + '_original'
             formatted_coordinates_filename = original_filename_split + '_formatted'
-            speed_background = 2.40 # pixels/frame at 10mph
+            # speed_background = 2.40 # pixels/frame at 10mph
             
             video_path = videoFolder + original_filename
+            videoDuration = get_video_duration(video_path)
+            # print('video time is: '+ str(videoDuration))
+            # sys.exit(0)
             
             # 1. get coordinates using yolov4 algorithm
             command = darknetFileFolder + "darknet.exe detector demo data/obj.data cfg/yolov4-custom.cfg backup/yolov4-custom_final.weights "+ video_path + " -ext_output > " + darknetResPath + original_coordinates_filename + ".txt"
@@ -212,7 +237,7 @@ while(1):
             outFile = open(darknetResPath + formatted_coordinates_filename + '.txt', 'w')
             
             frame = 0
-            counter = 0
+            # counter = 0
             nextLineFlag = False
             outFile.write('frame,x,y,width,height' + "\n")
             for line in inFile:
@@ -240,7 +265,7 @@ while(1):
                     
                         newLine =str(frame) + ", " + str(int(result1.group(1))) + ", " + str(int(result2.group(1))) + ", " + str(int(result3.group(1))) + ", " + str(int(result4)) + "\n"
                         outFile.write(newLine)
-                        counter += 1
+                        # counter += 1
                         
                         if nextLineFlag:
                             nextLineFlag = False
@@ -248,7 +273,8 @@ while(1):
             #close file
             outFile.close()
             inFile.close()
-            print('Converted file format with vechile records of: %d' % counter)
+            # print('Converted file format with vechile records of: %d' % counter)
+            print('Converted file format with vechile records')
             darknetTime = time.perf_counter()
             
             ######################################################################## Generate trajectories Figure ##############################################################################
@@ -512,7 +538,7 @@ while(1):
             # img, label = testset.__getitem__(0)
             # print(img, label)
             # print(testset.__len__())
-            testloader = DataLoader(dataset=testset, batch_size=8, shuffle=False)
+            testloader = DataLoader(dataset=testset, batch_size=64, shuffle=False)
 
             # model.eval()                                # set model to evalutation mode
             preds = []
@@ -537,12 +563,27 @@ while(1):
             modelTime = time.perf_counter()
 
             print('*'*10 + '   Time elasped   ' + '*'*10)
-            print('darknet: %.2f seconds' % (darknetTime - startTime))
-            print('trajectoriesGenerating: %.2f seconds' % (trajectoryTime - darknetTime))
-            print('machineLearningModel: %.2f seconds' % (modelTime - trajectoryTime))
+            darknetDuration = round((darknetTime - startTime), 2)
+            trajectoriesDuration = round((trajectoryTime - darknetTime), 2)
+            machineLearningDuration = round((modelTime - trajectoryTime), 2)
+            totalProcessingDuration = darknetDuration+trajectoriesDuration+machineLearningDuration
+            print('darknet: %.2f seconds' % (darknetDuration))
+            print('trajectoriesGenerating: %.2f seconds' % (trajectoriesDuration))
+            print('machineLearningModel: %.2f seconds' % (machineLearningDuration))
             print('#'*20 + '   Done   ' + '#'*20)
 
-            sys.exit(0)
+            ################################################ Save processing time ################################################
+            processTimePath = modelResFolder + 'processTimeRecord.csv'
+            if(not os.path.isfile(processTimePath)):
+                with open(processTimePath, 'w', newline='', encoding='utf-8') as fp:
+                    writer = csv.writer(fp)
+                    writer.writerow(['videoName', 'darknetTime (s)', 'trajectoriesTime (s)', 'machineLearningTime (s)', 'TotalProcessingTime (s)', 'videoDuration (s)', 'processingDuration/videoDuration', 'darknetPercentage', 'trajectoriesPercentage', 'machingLearningPercentage'])
+            with open(processTimePath, 'a', newline='', encoding='utf-8') as fp:
+                writer = csv.writer(fp)
+                writer.writerow([original_filename_split, darknetDuration, trajectoriesDuration, machineLearningDuration, totalProcessingDuration, videoDuration, round((totalProcessingDuration/videoDuration), 2), round(darknetDuration/videoDuration*100, 2), round(trajectoriesDuration/videoDuration*100, 2), round(machineLearningDuration/videoDuration*100, 2)])
+            print('#'*20 + '   Writing Duration to File Done   ' + '#'*20)
+
+            # sys.exit(0)
 
 
     else:
