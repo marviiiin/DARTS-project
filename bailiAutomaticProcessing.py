@@ -198,6 +198,7 @@ while(1):
         print("Detected %d video(s)...Processing..." % len(videoFiles))
         # Process video in the folder one by one
         for original_filename in videoFiles:
+            TIMESTAMP = "{0:%Y-%m-%dT%H-%M-%S/}".format(datetime.now())
             startTime = time.perf_counter()
             # darknet processing
             print('#'*20 + original_filename + '#'*20)
@@ -556,9 +557,9 @@ while(1):
             print('Saving results to {}'.format(modelPredFile))
             with open(modelPredFile, 'w', newline='', encoding='utf-8') as fp:
                 writer = csv.writer(fp)
-                writer.writerow(['id', 'tested_positive'])
+                writer.writerow(['second of video', 'incidentDetected?'])
                 for i, p in enumerate(preds):
-                    writer.writerow([i, p])
+                    writer.writerow([i+trajectory_len/video_frame, p])
             # shutil.move(datasetFilePathPre + original_filename_split, datasetFilePathPreProcessed + original_filename_split)
             modelTime = time.perf_counter()
 
@@ -577,10 +578,10 @@ while(1):
             if(not os.path.isfile(processTimePath)):
                 with open(processTimePath, 'w', newline='', encoding='utf-8') as fp:
                     writer = csv.writer(fp)
-                    writer.writerow(['videoName', 'darknetTime (s)', 'trajectoriesTime (s)', 'machineLearningTime (s)', 'TotalProcessingTime (s)', 'videoDuration (s)', 'processingDuration/videoDuration', 'darknetPercentage', 'trajectoriesPercentage', 'machingLearningPercentage'])
+                    writer.writerow(['ProcessingDatetime', 'videoName', 'darknetTime (s)', 'trajectoriesTime (s)', 'machineLearningTime (s)', 'TotalProcessingTime (s)', 'videoDuration (s)', 'processingDuration/videoDuration', 'darknetPercentage', 'trajectoriesPercentage', 'machingLearningPercentage'])
             with open(processTimePath, 'a', newline='', encoding='utf-8') as fp:
                 writer = csv.writer(fp)
-                writer.writerow([original_filename_split, darknetDuration, trajectoriesDuration, machineLearningDuration, totalProcessingDuration, videoDuration, round((totalProcessingDuration/videoDuration), 2), round(darknetDuration/videoDuration*100, 2), round(trajectoriesDuration/videoDuration*100, 2), round(machineLearningDuration/videoDuration*100, 2)])
+                writer.writerow([TIMESTAMP, original_filename_split, darknetDuration, trajectoriesDuration, machineLearningDuration, totalProcessingDuration, videoDuration, round((totalProcessingDuration/videoDuration), 2), round(darknetDuration/videoDuration*100, 2), round(trajectoriesDuration/videoDuration*100, 2), round(machineLearningDuration/videoDuration*100, 2)])
             print('#'*20 + '   Writing Duration to File Done   ' + '#'*20)
 
             # sys.exit(0)
