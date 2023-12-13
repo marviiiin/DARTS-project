@@ -2,6 +2,7 @@ import pandas as pd
 import numpy as np
 import os, sys
 import csv
+import matplotlib.pyplot as plt
 
 filePath = os.getcwd() + "\\"
 
@@ -39,27 +40,66 @@ allVideos = incidentVideos + noIncidentVideos
 datasetPath = filePath + "bailiRes\\machineLearningRes\\originalDataset\\"
 modelPath = filePath + "bailiRes\\machineLearningRes\\modelOutput\\"
 resFile = filePath + "bailiRes\\machineLearningRes\\calAcc.csv"
+newResFile = filePath + "bailiRes\\machineLearningRes\\calAccNew.csv"
 incidentFlag = 0
 
-with open(resFile, 'w', newline='', encoding='utf-8') as resWriter:
-    writer = csv.writer(resWriter)
-    writer.writerow(['videoName', 'accuracy', 'incidentOccured'])
-    for videoFile in allVideos:
-        videoName = videoFile.split('.')[0]
-        print("Processing video: %s" % videoName)
-        if(videoFile in incidentVideos):
-            incidentFlag = 1
-        else:
-            incidentFlag = 0
-        modelDf = pd.read_csv(modelPath + videoName + '_pred.csv')
-        realDf = pd.read_csv(datasetPath + videoName + '_real.csv')
-        mergedDf = pd.merge(modelDf, realDf, on='id', how='inner')
-        realList = mergedDf['ifPositive'].values
-        predList = mergedDf['tested_positive'].values
-        predCorrect = (predList == realList).sum()
-        acc = predCorrect / len(predList) * 100
-        writer.writerow([videoName, str(acc), str(incidentFlag)])
-        
+# with open(resFile, 'w', newline='', encoding='utf-8') as resWriter:
+#     writer = csv.writer(resWriter)
+#     writer.writerow(['videoName', 'accuracy', 'incidentOccured'])
+#     for videoFile in allVideos:
+#         videoName = videoFile.split('.')[0]
+#         print("Processing video: %s" % videoName)
+#         if(videoFile in incidentVideos):
+#             incidentFlag = 1
+#         else:
+#             incidentFlag = 0
+#         modelDf = pd.read_csv(modelPath + videoName + '_pred.csv')
+#         realDf = pd.read_csv(datasetPath + videoName + '_real.csv')
+#         mergedDf = pd.merge(modelDf, realDf, on='id', how='inner')
+#         realList = mergedDf['ifPositive'].values
+#         predList = mergedDf['tested_positive'].values
+#         predCorrect = (predList == realList).sum()
+#         acc = predCorrect / len(predList) * 100
+#         writer.writerow([videoName, str(acc), str(incidentFlag)])
+
+criterionList = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
+criterionResList = []
+for testCriterion in criterionList:
+    with open(newResFile, 'w', newline='', encoding='utf-8') as resWriter:
+        writer = csv.writer(resWriter)
+        writer.writerow(['videoName', 'judgeRes', 'incidentOccured'])
+        for videoFile in allVideos:
+            videoName = videoFile.split('.')[0]
+            # print("Processing video: %s" % videoName)
+            if(videoFile in incidentVideos):
+                incidentFlag = 1
+            else:
+                incidentFlag = 0
+            modelDf = pd.read_csv(modelPath + videoName + '_pred.csv')
+            # realDf = pd.read_csv(datasetPath + videoName + '_real.csv')
+            # mergedDf = pd.merge(modelDf, realDf, on='id', how='inner')
+            # realList = mergedDf['ifPositive'].values
+            predList = modelDf['tested_positive'].values
+            predTrueNum = np.sum(predList == 1)
+            predTrueRatio = predTrueNum / len(predList.tolist())
+            writer.writerow([videoName, '1' if predTrueRatio>=testCriterion else '0', str(incidentFlag)])
+
+    resDf = pd.read_csv(newResFile)
+    calACC = (resDf['judgeRes'].values == resDf['incidentOccured'].values).sum()
+    calRatio = calACC/len(resDf['incidentOccured'].values.tolist())
+    criterionResList.append(calRatio)
+    print('The acc of critetion: ' + str(testCriterion) + ' is: ' + str(calRatio))
+
+plt.figure()
+plt.plot(criterionList, criterionResList, 'o-')
+plt.annotate('Max accuracy: ' + str(round(criterionResList[2], 2)), xy=(0.3, criterionResList[2]), xytext=(0.15, 0.85),
+            xycoords='data',
+            arrowprops=dict(facecolor='black', arrowstyle = "->")
+            )
+plt.xlabel('Criterion')
+plt.ylabel('Prediction Accuracy')
+plt.title('Accuracy distribution under different criteria')
+plt.show()
 
 
 
