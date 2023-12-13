@@ -540,17 +540,18 @@ def autoProcessing(watchFolder, pipe):
                 ''' Save predictions to specified file '''
                 modelPredFile = modelResFolderPerVideo+original_filename_split+'_pred.csv'
                 print('Saving results to {}'.format(modelPredFile))
-                formatStr = ""
                 with open(modelPredFile, 'w', newline='', encoding='utf-8') as fp:
                     writer = csv.writer(fp)
                     writer.writerow(['second of video', 'incidentDetected?'])
                     for i, p in enumerate(preds):
                         writer.writerow([i+trajectory_len/video_frame, p])
-                        formatStr = formatStr + str(i+trajectory_len/video_frame) + "s, "
-                if(len(formatStr)==0):
+                        # formatStr = formatStr + str(i+trajectory_len/video_frame) + "s, "
+                # Judge whether incidents occured in the video
+                trueRatio = np.sum( preds == 1 ) / preds.size
+                if(trueRatio<=0.5):
                     tempWriteStr = original_filename_split + ": No incident detected.\n"
                 else:
-                    tempWriteStr = original_filename_split + ": Detected incident(s) in " + formatStr + "\n"
+                    tempWriteStr = original_filename_split + ": Incident detected!" + "\n"
                 tempWriteFile = modelResFolderPerRunning + "tempRes.txt"
                 with open(tempWriteFile, 'a') as tempWriter:
                     tempWriter.write(tempWriteStr)

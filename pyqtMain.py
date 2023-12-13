@@ -27,7 +27,7 @@ class MyMainWindow(QMainWindow,Ui_MainWindow): #这里也要记得改
         self.pushButton_CheckRes.clicked.connect(self.check_res)
     
     def choose_folder(self):
-        directory=QtWidgets.QFileDialog.getExistingDirectory(None,"Choose Folder","C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/baili/uploadFolder")
+        directory=QtWidgets.QFileDialog.getExistingDirectory(None,"Choose Folder","C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/baili/")
         self.watchFolder = directory
         self.lineEdit_ShowFolderPath.setText(self.watchFolder)
     
@@ -36,7 +36,7 @@ class MyMainWindow(QMainWindow,Ui_MainWindow): #这里也要记得改
             msg_box = QMessageBox(QMessageBox.Warning, 'Warning', 'Please choose a watch folder!')
             msg_box.exec_()
         else:
-            checkFlag = True
+            # checkFlag = True
             self.out_pipe, self.in_pipe = Pipe(True)
             self.videoProcess = Process(target = autoProcessing, args = (self.watchFolder,(self.out_pipe, self.in_pipe)))
             self.videoProcess.start()
@@ -71,11 +71,18 @@ class MyMainWindow(QMainWindow,Ui_MainWindow): #这里也要记得改
     def update_res(self, contents):
         self.textBrowser_ShowRes.setText(contents)
         self.textBrowser_ShowRes.moveCursor(self.textBrowser_ShowRes.textCursor().End)  #文本框显示到底部
+        readFile = self.watchFolder + "\\detailedRes\\perRunning\\tempRes.txt"
+        with open(readFile, 'r') as sourceFile:
+            lines = sourceFile.readlines()  # 读取所有行
+            # first_line = lines[0]  # 取第一行
+            last_line = lines[-1]  # 取最后一行
+            if not ("No" in last_line):
+                msg_box = QMessageBox(QMessageBox.Warning, 'Warning', last_line)
+                msg_box.exec_()
 
     
 
 class CheckProcessedFolder(QThread):
-    """该线程用于计算耗时的累加操作"""
     _sum = pyqtSignal(str)  # 信号类型 str
     watchFolder = ""
     checkFlag = True
