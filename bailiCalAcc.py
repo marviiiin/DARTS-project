@@ -96,9 +96,9 @@ plt.annotate('Max accuracy: ' + str(round(criterionResList[2], 2)), xy=(0.3, cri
             xycoords='data',
             arrowprops=dict(facecolor='black', arrowstyle = "->")
             )
-plt.xlabel('Criterion')
+plt.xlabel('Thresholds')
 plt.ylabel('Prediction Accuracy')
-plt.title('Accuracy distribution under different criteria')
+plt.title('Accuracy Distribution under Different Thresholds')
 plt.show()
 
 
