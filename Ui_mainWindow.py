@@ -118,7 +118,7 @@ class Ui_MainWindow(object):
 "Based on UAV and Machine Learning"))
         self.pushButton_Start.setText(_translate("MainWindow", "Start Detection"))
         self.pushButton_Stop.setText(_translate("MainWindow", "Stop Detection"))
-        self.pushButton_CheckRes.setText(_translate("MainWindow", "Retrive Results"))
+        self.pushButton_CheckRes.setText(_translate("MainWindow", "Retrieve Results"))
         self.label_4.setText(_translate("MainWindow", "Detection Results:"))
         self.label_2.setText(_translate("MainWindow", "For more details, please refer to: \n"
 "https://www.sum-lab.org/ \n"

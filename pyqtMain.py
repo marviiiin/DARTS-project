@@ -83,10 +83,12 @@ class MyMainWindow(QMainWindow,Ui_MainWindow): #这里也要记得改
 
     def check_res(self):
         fileInfo=QtWidgets.QFileDialog.getOpenFileName(None,"Choose File","C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/realtimeProcessing/resultsFolder/", "txt files(*.txt)")
-        fileName = fileInfo[0]
-        with open(fileName, 'r') as sourceFile:
-            fileContent = sourceFile.read()
-        self.textBrowser_ShowRes.setText(fileContent)
+        # print(fileInfo)
+        if(len(fileInfo[0])>=1):
+            fileName = fileInfo[0]
+            with open(fileName, 'r') as sourceFile:
+                fileContent = sourceFile.read()
+            self.textBrowser_ShowRes.setText(fileContent)
         # if(not (os.path.exists(self.watchFolder + "\\detailedRes"))):
         #     msg_box = QMessageBox(QMessageBox.Warning, 'Warning', 'Please start to process first!')
         #     msg_box.exec_()
