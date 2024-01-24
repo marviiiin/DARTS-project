@@ -88,19 +88,20 @@ def get_video_duration(filename):
 #     return duration
 
 
-def autoProcessing(watchFolder, pipe):
+def autoProcessing(rootFolder, childPipe):
 
-    _out_pipe, _in_pipe = pipe
+    # _out_pipe, _in_pipe = pipe
 
-    """ 关闭拷贝过来的输入端 """
-    _out_pipe.close()
+    # """ 关闭拷贝过来的输入端 """
+    # _out_pipe.close()
 
     setup_seed(199)
 
     # filePath = os.getcwd() + "\\"
     # filePath = "C:\\Users\\baili\\Documents\\GitHub\\Drone_project\\"
-    filePath = watchFolder + "\\.cacheFiles\\"
-    print("Current file path is: %s" % watchFolder)
+    filePath = rootFolder + "\\.cacheFiles\\"
+    watchFolder = rootFolder + '/watchFolder/'
+    print("Current file path is: %s" % rootFolder)
     # Prevent to run the darknet executable file for multiple times and save time.
     # darknetResPath = filePath + "darknetRes\\uploadFolder\\"
     darknetResPathProcessed = filePath + "darknetRes\\processedFolder\\"
@@ -114,12 +115,12 @@ def autoProcessing(watchFolder, pipe):
     datasetFilePathPreProcessed = filePath + "dataset\\processedFolder\\"
     # os.makedirs(datasetFilePathPre, exist_ok=True)
     os.makedirs(datasetFilePathPreProcessed, exist_ok=True)
-    modelResFolder = watchFolder + "\\detailedRes\\"
-    modelResFolderPerVideo = watchFolder + "\\detailedRes\\perVideo\\"
-    modelResFolderPerRunning = watchFolder + "\\detailedRes\\perRunning\\"
+    modelResFolder = rootFolder + "\\resultsFolder\\"
+    modelResFolderPerVideo = modelResFolder + "perVideo\\"
+    # modelResFolderPerRunning = modelResFolder + "\\detailedRes\\perRunning\\"
     os.makedirs(modelResFolder, exist_ok=True)
     os.makedirs(modelResFolderPerVideo, exist_ok=True)
-    os.makedirs(modelResFolderPerRunning, exist_ok=True)
+    # os.makedirs(modelResFolderPerRunning, exist_ok=True)
 
     darknetResPath = darknetResPathProcessed
     middleFilePathPre = middleFilePathPreProcessed
@@ -137,8 +138,8 @@ def autoProcessing(watchFolder, pipe):
 
     # videoFolder = 'C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/baili/uploadFolder/'
     # videoFolderProcessed = 'C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/baili/processedFolder/'
-    videoFolder = watchFolder + "\\"
-    videoFolderProcessed = videoFolder + 'ProcessedVideos\\'
+    videoFolder = watchFolder
+    videoFolderProcessed = rootFolder + 'ProcessedFolder/'
     os.makedirs(videoFolderProcessed, exist_ok=True)
 
     # Lucas-Kanade Optical Tracker
@@ -261,7 +262,7 @@ def autoProcessing(watchFolder, pipe):
                 inFile.close()
                 # print('Converted file format with vechile records of: %d' % counter)
                 print('Converted file format with vechile records')
-                darknetTime = time.perf_counter()
+                # darknetTime = time.perf_counter()
                 
                 ######################################################################## Generate trajectories Figure ##############################################################################
                 # print('Making middle files folder...\n')
@@ -512,7 +513,7 @@ def autoProcessing(watchFolder, pipe):
                 # shutil.move(darknetResPath + original_coordinates_filename + '.txt', darknetResPathProcessed + original_coordinates_filename + '.txt')
                 # shutil.move(darknetResPath + formatted_coordinates_filename + '.txt', darknetResPathProcessed + formatted_coordinates_filename + '.txt')
                 # shutil.move(middleFilePathPre + original_filename_split, middleFilePathPreProcessed + original_filename_split)
-                trajectoryTime = time.perf_counter()
+                # trajectoryTime = time.perf_counter()
 
                 ##########################################################  CNN Model Processing  ####################################################
                 print('*'*10 + '   ML model processing   ' + '*'*10)
@@ -548,55 +549,68 @@ def autoProcessing(watchFolder, pipe):
                         # formatStr = formatStr + str(i+trajectory_len/video_frame) + "s, "
                 # Judge whether incidents occured in the video
                 trueRatio = np.sum( preds == 1 ) / preds.size
-                if(trueRatio<=0.5):
+                if(trueRatio<=0.3):
                     tempWriteStr = original_filename_split + ": No incident detected.\n"
                 else:
                     tempWriteStr = original_filename_split + ": Incident detected!" + "\n"
-                tempWriteFile = modelResFolderPerRunning + "tempRes.txt"
-                with open(tempWriteFile, 'a') as tempWriter:
-                    tempWriter.write(tempWriteStr)
+                childPipe.send(tempWriteStr)
+                # tempWriteFile = modelResFolderPerRunning + "tempRes.txt"
+                # with open(tempWriteFile, 'a') as tempWriter:
+                #     tempWriter.write(tempWriteStr)
                 # shutil.move(datasetFilePathPre + original_filename_split, datasetFilePathPreProcessed + original_filename_split)
-                modelTime = time.perf_counter()
+                # modelTime = time.perf_counter()
 
                 # Move video to the processed folder
                 shutil.move(videoFolder + original_filename, videoFolderProcessed + original_filename)
 
-                print('*'*10 + '   Time elasped   ' + '*'*10)
-                darknetDuration = round((darknetTime - startTime), 2)
-                trajectoriesDuration = round((trajectoryTime - darknetTime), 2)
-                machineLearningDuration = round((modelTime - trajectoryTime), 2)
-                totalProcessingDuration = darknetDuration+trajectoriesDuration+machineLearningDuration
-                print('darknet: %.2f seconds' % (darknetDuration))
-                print('trajectoriesGenerating: %.2f seconds' % (trajectoriesDuration))
-                print('machineLearningModel: %.2f seconds' % (machineLearningDuration))
-                print('#'*20 + '   Done   ' + '#'*20)
+                # print('*'*10 + '   Time elasped   ' + '*'*10)
+                # darknetDuration = round((darknetTime - startTime), 2)
+                # trajectoriesDuration = round((trajectoryTime - darknetTime), 2)
+                # machineLearningDuration = round((modelTime - trajectoryTime), 2)
+                # totalProcessingDuration = darknetDuration+trajectoriesDuration+machineLearningDuration
+                # print('darknet: %.2f seconds' % (darknetDuration))
+                # print('trajectoriesGenerating: %.2f seconds' % (trajectoriesDuration))
+                # print('machineLearningModel: %.2f seconds' % (machineLearningDuration))
+                # print('#'*20 + '   Done   ' + '#'*20)
 
                 ################################################ Save processing time ################################################
-                processTimePath = modelResFolder + 'processTimeRecord.csv'
-                if(not os.path.isfile(processTimePath)):
-                    with open(processTimePath, 'w', newline='', encoding='utf-8') as fp:
-                        writer = csv.writer(fp)
-                        writer.writerow(['ProcessingDatetime', 'videoName', 'darknetTime (s)', 'trajectoriesTime (s)', 'machineLearningTime (s)', 'TotalProcessingTime (s)', 'videoDuration (s)', 'processingDuration/videoDuration', 'darknetPercentage', 'trajectoriesPercentage', 'machingLearningPercentage'])
-                with open(processTimePath, 'a', newline='', encoding='utf-8') as fp:
-                    writer = csv.writer(fp)
-                    writer.writerow([TIMESTAMP, original_filename_split, darknetDuration, trajectoriesDuration, machineLearningDuration, totalProcessingDuration, videoDuration, round((totalProcessingDuration/videoDuration), 2), round(darknetDuration/videoDuration*100, 2), round(trajectoriesDuration/videoDuration*100, 2), round(machineLearningDuration/videoDuration*100, 2)])
-                print('#'*20 + '   Writing Duration to File Done   ' + '#'*20)
+                # processTimePath = modelResFolder + 'processTimeRecord.csv'
+                # if(not os.path.isfile(processTimePath)):
+                #     with open(processTimePath, 'w', newline='', encoding='utf-8') as fp:
+                #         writer = csv.writer(fp)
+                #         writer.writerow(['ProcessingDatetime', 'videoName', 'darknetTime (s)', 'trajectoriesTime (s)', 'machineLearningTime (s)', 'TotalProcessingTime (s)', 'videoDuration (s)', 'processingDuration/videoDuration', 'darknetPercentage', 'trajectoriesPercentage', 'machingLearningPercentage'])
+                # with open(processTimePath, 'a', newline='', encoding='utf-8') as fp:
+                #     writer = csv.writer(fp)
+                #     writer.writerow([TIMESTAMP, original_filename_split, darknetDuration, trajectoriesDuration, machineLearningDuration, totalProcessingDuration, videoDuration, round((totalProcessingDuration/videoDuration), 2), round(darknetDuration/videoDuration*100, 2), round(trajectoriesDuration/videoDuration*100, 2), round(machineLearningDuration/videoDuration*100, 2)])
+                # print('#'*20 + '   Writing Duration to File Done   ' + '#'*20)
 
                 # sys.exit(0)
+                print('Auto detection process Listening...')
+                if(childPipe.poll()):
+                    try:
+                        msg = childPipe.recv()
+                        if(msg=="STOP"):
+                            print("Auto detection process is going to stop!\n")
+                            childPipe.close()
+                            return 0
+                    except EOFError:
+                        """ 当out_pipe接受不到输出的时候且输入被关闭的时候，会抛出EORFError，可以捕获并且退出子进程 """
+                        childPipe.close()
+                        break
 
 
         else:
-            print('Listening...')
-            if(_in_pipe.poll()):
+            print('Auto detection process Listening...')
+            if(childPipe.poll()):
                 try:
-                    msg = _in_pipe.recv()
+                    msg = childPipe.recv()
                     if(msg=="STOP"):
-                        print("Child process is going to stop!\n")
-                        _in_pipe.close()
+                        print("Auto detection process is going to stop!\n")
+                        childPipe.close()
                         return 0
                 except EOFError:
                     """ 当out_pipe接受不到输出的时候且输入被关闭的时候，会抛出EORFError，可以捕获并且退出子进程 """
-                    _in_pipe.close()
+                    childPipe.close()
                     break
             time.sleep(3)
             

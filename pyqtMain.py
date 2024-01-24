@@ -2,7 +2,8 @@ import os, sys
 import time
 import shutil
 from datetime import datetime
-from multiprocessing import Process, Pipe
+import subprocess
+from multiprocessing import Process, Pipe, Queue
 from PyQt5.QtWidgets import QMainWindow,QApplication,QWidget,QMessageBox
 from PyQt5 import QtWidgets
 from PyQt5.QtCore import Qt, QThread, pyqtSignal
@@ -13,111 +14,216 @@ from bailiAPLib import autoProcessing
 
 class MyMainWindow(QMainWindow,Ui_MainWindow): #这里也要记得改
 
-    watchFolder = ""
-    videoProcess = None
-    out_pipe = None
-    in_pipe = None
+    rootFolder = "C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/realtimeProcessing/"
+    # watchFolder = rootFolder + 'watchFolder/'
+    videoProcessProcess = None
+    streamCaptureProcess = None
+    checkThread = None
+    parentPipe = None
+    childPipe = None
+    streamParentPipe = None
+    streamChildPipe = None
+    # rtmp_url = "rtmp://131.247.15.242:8888/live/video01"
+    rtmp_url = "rtmp://127.0.0.1:8888/live/video01"
+    # streamOutputFolder = "C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/realtimeProcessing/streamingFolder"
+    streamingCaptureFlag = False
 
     def __init__(self,parent =None):
         super(MyMainWindow,self).__init__(parent)
         self.setupUi(self)
-        self.pushButton_Browser.clicked.connect(self.choose_folder)
+        # self.pushButton_Browser.clicked.connect(self.choose_folder)
         self.pushButton_Start.clicked.connect(self.start_processing)
         self.pushButton_Stop.clicked.connect(self.stop_processing)
         self.pushButton_CheckRes.clicked.connect(self.check_res)
+        self.pushButton_Stop.setEnabled(False)  # 将按钮设置为不可点击
     
-    def choose_folder(self):
-        directory=QtWidgets.QFileDialog.getExistingDirectory(None,"Choose Folder","C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/baili/")
-        self.watchFolder = directory
-        self.lineEdit_ShowFolderPath.setText(self.watchFolder)
+    # def choose_folder(self):
+    #     directory=QtWidgets.QFileDialog.getExistingDirectory(None,"Choose Folder","C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/baili/")
+    #     self.watchFolder = directory
+    #     self.lineEdit_ShowFolderPath.setText(self.watchFolder)
     
     def start_processing(self):
-        if(len(self.watchFolder)==0):
-            msg_box = QMessageBox(QMessageBox.Warning, 'Warning', 'Please choose a watch folder!')
-            msg_box.exec_()
-        else:
-            # checkFlag = True
-            self.out_pipe, self.in_pipe = Pipe(True)
-            self.videoProcess = Process(target = autoProcessing, args = (self.watchFolder,(self.out_pipe, self.in_pipe)))
-            self.videoProcess.start()
-            # self.videoProcess.join()
-            self.in_pipe.close()
-            self.checkThread = CheckProcessedFolder(self.watchFolder)  # 创建一个线程
-            self.checkThread._sum.connect(self.update_res)  # 线程发过来的信号挂接到槽函数update_sum
-            self.checkThread.start()  # 线程启动
-            self.pushButton_Start.setEnabled(False)  # 将按钮设置为不可点击
+        # if(len(self.watchFolder)==0):
+        #     msg_box = QMessageBox(QMessageBox.Warning, 'Warning', 'Please choose a watch folder!')
+        #     msg_box.exec_()
+        # else:
+        # checkFlag = True
+        self.textBrowser_ShowRes.clear()
+        self.parentPipe, self.childPipe = Pipe(True)
+        self.streamParentPipe, self.streamChildPipe = Pipe(True)
+        self.streamCaptureProcess = Process(target=streamCapture, args=(self.rtmp_url, self.rootFolder, self.streamChildPipe, 120))
+        self.videoProcessProcess = Process(target = autoProcessing, args = (self.rootFolder,self.childPipe))
+        self.videoProcessProcess.start()
+        self.streamCaptureProcess.start()
+        # self.videoProcess.join()
+        self.checkThread = CheckProcessedFolder(self.rootFolder, self.parentPipe)  # 创建一个线程
+        self.checkThread._sum.connect(self.update_res)  # 线程发过来的信号挂接到槽函数update_sum
+        self.checkThread.start()  # 线程启动
+        self.pushButton_Start.setEnabled(False)  # 将按钮设置为不可点击
+        self.pushButton_Stop.setEnabled(True)
+        self.pushButton_CheckRes.setEnabled(False)  # 将按钮设置为不可点击
             
     def stop_processing(self):
-        if(self.videoProcess is None):
-            msg_box = QMessageBox(QMessageBox.Warning, 'Warning', 'Please start to process first!')
-            msg_box.exec_()
-        else:
-            self.out_pipe.send("STOP")
-            self.out_pipe.close()
-            self.checkThread.stop()
-            if(os.path.exists(self.watchFolder + "\\detailedRes\\perRunning\\tempRes.txt")):
-                TIMESTAMP = "{0:%Y-%m-%dT%H-%M-%S}".format(datetime.now())
-                shutil.move(self.watchFolder + "\\detailedRes\\perRunning\\tempRes.txt", self.watchFolder + "\\detailedRes\\perRunning\\" + TIMESTAMP + "-SavedRes.txt")
-            self.textBrowser_ShowRes.clear()
-            self.pushButton_Start.setEnabled(True)
+        # if(self.videoProcess is None):
+        #     msg_box = QMessageBox(QMessageBox.Warning, 'Warning', 'Please start to process first!')
+        #     msg_box.exec_()
+        # else:
+        self.checkThread.stop()
+        self.parentPipe.send("STOP")
+        self.parentPipe.close()
+        self.streamParentPipe.send("STOP")
+        self.streamParentPipe.close()
+        # if(os.path.exists(self.watchFolder + "\\detailedRes\\perRunning\\tempRes.txt")):
+        #     TIMESTAMP = "{0:%Y-%m-%dT%H-%M-%S}".format(datetime.now())
+        #     shutil.move(self.watchFolder + "\\detailedRes\\perRunning\\tempRes.txt", self.watchFolder + "\\detailedRes\\perRunning\\" + TIMESTAMP + "-SavedRes.txt")
+        self.textBrowser_ShowRes.clear()
+        self.pushButton_Start.setEnabled(True)
+        self.pushButton_Stop.setEnabled(False)
+        self.pushButton_CheckRes.setEnabled(True)  # 将按钮设置为不可点击
 
     def check_res(self):
-        if(not (os.path.exists(self.watchFolder + "\\detailedRes"))):
-            msg_box = QMessageBox(QMessageBox.Warning, 'Warning', 'Please start to process first!')
-            msg_box.exec_()
-        else:
-            os.startfile(self.watchFolder + "\\detailedRes")
+        fileInfo=QtWidgets.QFileDialog.getOpenFileName(None,"Choose File","C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/realtimeProcessing/resultsFolder/", "txt files(*.txt)")
+        fileName = fileInfo[0]
+        with open(fileName, 'r') as sourceFile:
+            fileContent = sourceFile.read()
+        self.textBrowser_ShowRes.setText(fileContent)
+        # if(not (os.path.exists(self.watchFolder + "\\detailedRes"))):
+        #     msg_box = QMessageBox(QMessageBox.Warning, 'Warning', 'Please start to process first!')
+        #     msg_box.exec_()
+        # else:
+        #     os.startfile(self.watchFolder + "\\detailedRes")
     
     def update_res(self, contents):
-        self.textBrowser_ShowRes.setText(contents)
+        # self.textBrowser_ShowRes.setText(contents)
+        self.textBrowser_ShowRes.insertPlainText(contents)
         self.textBrowser_ShowRes.moveCursor(self.textBrowser_ShowRes.textCursor().End)  #文本框显示到底部
-        readFile = self.watchFolder + "\\detailedRes\\perRunning\\tempRes.txt"
-        with open(readFile, 'r') as sourceFile:
-            lines = sourceFile.readlines()  # 读取所有行
-            # first_line = lines[0]  # 取第一行
-            last_line = lines[-1]  # 取最后一行
-            if not ("No" in last_line):
-                msg_box = QMessageBox(QMessageBox.Warning, 'Warning', last_line)
-                msg_box.exec_()
+        if not ("No" in contents):
+            msg_box = QMessageBox(QMessageBox.Warning, 'Warning', contents)
+            msg_box.exec_()
+
+        # readFile = self.rootFolder + "\\resultsFolder\\perRunning\\tempRes.txt"
+        # with open(readFile, 'r') as sourceFile:
+        #     lines = sourceFile.readlines()  # 读取所有行
+        #     # first_line = lines[0]  # 取第一行
+        #     last_line = lines[-1]  # 取最后一行
+        #     if not ("No" in last_line):
+        #         msg_box = QMessageBox(QMessageBox.Warning, 'Warning', last_line)
+        #         msg_box.exec_()
+    
+    # def record_stream(self, rtmp_url, output_folder, segment_length=120):
+    #     # 生成文件名中的时间戳
+    #     timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    #     output_template = os.path.join(output_folder, f"live_segment_{timestamp}_%03d.mp4")
+    #     # 构建 ffmpeg 命令
+    #     command = [
+    #         'ffmpeg', '-rw_timeout', '5000000', '-i', rtmp_url, '-c', 'copy', '-map', '0', '-segment_time', 
+    #         str(segment_length), '-f', 'segment', '-reset_timestamps', '1', output_template
+    #     ]
+    #     subprocess.run(command)
+
+def streamCapture(rtmp_url, rootFolder, childPipe, segment_length=120):
+    # 检测直播是否在进行的逻辑在这里可能需要更复杂的方法
+    # 以下是一个简单的循环，需要根据实际情况调整
+    streamFlag = True
+    while streamFlag:
+        try:
+            print("Checking live stream...")
+            # 尝试记录流，如果直播没有进行，ffmpeg命令会失败
+            # self.record_stream(self.rtmp_url, self.streamOutputFolder)
+            # 生成文件名中的时间戳
+            timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+            output_template = os.path.join(rootFolder+'streamingFolder/', f"live_segment_{timestamp}_%03d.mp4")
+            moveTOTemplate = os.path.join(rootFolder+'watchFolder/', f"live_segment_{timestamp}_%03d.mp4")
+            # 构建 ffmpeg 命令
+            command = [
+                'ffmpeg', '-rw_timeout', '5000000', '-i', rtmp_url, '-c', 'copy', '-map', '0', '-segment_time', 
+                str(segment_length), '-f', 'segment', '-reset_timestamps', '1', output_template
+            ]
+            # subprocess.run(command)
+            # 捕获 stderr
+            subprocess.run(command, stderr=subprocess.PIPE, text=True, check=True)
+        except subprocess.CalledProcessError as e:
+            # print("Live stream not active. Retrying in 3 seconds.")
+            print(f"Error occurred: {e.stderr}. Retrying in 3 seconds.")
+            time.sleep(3)
+        else:
+            shutil.move(output_template, moveTOTemplate)
+
+        # try:
+        #     shutil.move(output_template, moveTOTemplate)
+        # except Exception:
+        #     print("Error in move files...")
+            
+        print("Streaming process listening...")
+        if(childPipe.poll()):
+            try:
+                msg = childPipe.recv()
+                if(msg=="STOP"):
+                    print("Streaming process stops!")
+                    streamFlag = False
+                    childPipe.close()
+                    break
+            except EOFError:
+                """ 当out_pipe接受不到输出的时候且输入被关闭的时候，会抛出EORFError，可以捕获并且退出子进程 """
+                childPipe.close()
+                break
 
     
 
 class CheckProcessedFolder(QThread):
     _sum = pyqtSignal(str)  # 信号类型 str
-    watchFolder = ""
+    rootFolder = ""
     checkFlag = True
+    saveFileName = ''
 
-    def __init__(self, watchFolder):
+    def __init__(self, rootFolder, parentPipe):
         super().__init__()
-        self.watchFolder = watchFolder
+        self.rootFolder = rootFolder
+        self.parentPipe = parentPipe
         self.checkFlag = True
+        timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+        self.saveFileName = self.rootFolder + "resultsFolder/" + timestamp + '_results.txt'
  
     def run(self):
-        processedFolder = self.watchFolder + "\\ProcessedVideos"
-        readFile = self.watchFolder + "\\detailedRes\\perRunning\\tempRes.txt"
-        videoNum = 0
+        # processedFolder = self.watchFolder + "\\ProcessedVideos"
+        # readFile = self.watchFolder + "\\detailedRes\\perRunning\\tempRes.txt"
+        # videoNum = 0
         while(self.checkFlag):
             print("Checking thread...")
-            if((os.path.exists(processedFolder)) and (os.path.exists(readFile))):
-                videoFiles = os.listdir(processedFolder)
-                if('.DS_Store' in videoFiles):
-                    videoFiles.remove('.DS_Store')
-                videoFiles = [x for x in videoFiles if(('.mp4' in x) or ('.MP4' in x))]
-                if((len(videoFiles)>videoNum) and (os.access(readFile, os.R_OK))):
-                    videoNum = len(videoFiles)
-                    with open(readFile, 'r') as sourceFile:
-                        fileContent = sourceFile.read()
-                    self._sum.emit(fileContent)  # 计算结果完成后，发送结果
-                    time.sleep(3)
+            if(self.parentPipe.poll()):
+                try:
+                    msg = self.parentPipe.recv()
+                    self._sum.emit(msg)
+                    with open(self.saveFileName, 'a') as saveFileWriter:
+                        saveFileWriter.write(msg)
+                except EOFError:
+                    """ 当out_pipe接受不到输出的时候且输入被关闭的时候，会抛出EORFError，可以捕获并且退出子进程 """
+                    self.parentPipe.close()
+                    break
             time.sleep(3)
-        print("Checking thread is going to stop!\n")
+
+
+        #     if((os.path.exists(processedFolder)) and (os.path.exists(readFile))):
+        #         videoFiles = os.listdir(processedFolder)
+        #         if('.DS_Store' in videoFiles):
+        #             videoFiles.remove('.DS_Store')
+        #         videoFiles = [x for x in videoFiles if(('.mp4' in x) or ('.MP4' in x))]
+        #         if((len(videoFiles)>videoNum) and (os.access(readFile, os.R_OK))):
+        #             videoNum = len(videoFiles)
+        #             with open(readFile, 'r') as sourceFile:
+        #                 fileContent = sourceFile.read()
+        #             self._sum.emit(fileContent)  # 计算结果完成后，发送结果
+        #             time.sleep(3)
+        #     time.sleep(3)
+        # print("Checking thread is going to stop!\n")
 
     def stop(self):
+        print("Checking thread stops!")
         self.checkFlag = False
 
 
 
- 
+
 if __name__ == "__main__":
     app = QApplication(sys.argv)
     myWin = MyMainWindow()
