@@ -11,6 +11,8 @@ from Ui_mainWindow import Ui_MainWindow  #导入你写的界面类
 import qdarkstyle
 from qdarkstyle.light.palette import LightPalette
 from bailiAPLib import autoProcessing
+import streamlink
+import av
 
 class MyMainWindow(QMainWindow,Ui_MainWindow): #这里也要记得改
 
@@ -23,10 +25,9 @@ class MyMainWindow(QMainWindow,Ui_MainWindow): #这里也要记得改
     childPipe = None
     streamParentPipe = None
     streamChildPipe = None
-    # rtmp_url = "rtmp://131.247.15.242:8888/live/video01"
-    rtmp_url = "rtmp://127.0.0.1:8888/live/video01"
-    # streamOutputFolder = "C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/realtimeProcessing/streamingFolder"
-    streamingCaptureFlag = False
+    rtmp_url = "rtmp://131.247.15.242:8888/live/video01"
+    # rtmp_url = "rtmp://127.0.0.1:8888/live/video01"
+    youtube_url = 'https://youtube.com/live/aRe9utaVe0c'
 
     def __init__(self,parent =None):
         super(MyMainWindow,self).__init__(parent)
@@ -51,7 +52,8 @@ class MyMainWindow(QMainWindow,Ui_MainWindow): #这里也要记得改
         self.textBrowser_ShowRes.clear()
         self.parentPipe, self.childPipe = Pipe(True)
         self.streamParentPipe, self.streamChildPipe = Pipe(True)
-        self.streamCaptureProcess = Process(target=streamCapture, args=(self.rtmp_url, self.rootFolder, self.streamChildPipe, 120))
+        # self.streamCaptureProcess = Process(target=streamCaptureRTMP, args=(self.rtmp_url, self.rootFolder, self.streamChildPipe))
+        self.streamCaptureProcess = Process(target=streamCaptureYouTube, args=(self.youtube_url, self.rootFolder, self.streamChildPipe))
         self.videoProcessProcess = Process(target = autoProcessing, args = (self.rootFolder,self.childPipe))
         self.videoProcessProcess.start()
         self.streamCaptureProcess.start()
@@ -123,7 +125,7 @@ class MyMainWindow(QMainWindow,Ui_MainWindow): #这里也要记得改
     #     ]
     #     subprocess.run(command)
 
-def streamCapture(rtmp_url, rootFolder, childPipe, segment_length=120):
+def streamCaptureRTMP(rtmp_url, rootFolder, childPipe, segment_length=120):
     # 检测直播是否在进行的逻辑在这里可能需要更复杂的方法
     # 以下是一个简单的循环，需要根据实际情况调整
     streamFlag = True
@@ -167,8 +169,90 @@ def streamCapture(rtmp_url, rootFolder, childPipe, segment_length=120):
                     break
             except EOFError:
                 """ 当out_pipe接受不到输出的时候且输入被关闭的时候，会抛出EORFError，可以捕获并且退出子进程 """
+                streamFlag = False
                 childPipe.close()
                 break
+
+def streamCaptureYouTube(youtube_url, rootFolder, childPipe, segment_duration=120, retry_interval=5):
+    streamFlag = True
+    output_folder = rootFolder+'streamingFolder/'
+    watch_folder = rootFolder+'watchFolder/'
+    os.makedirs(output_folder, exist_ok=True)
+    os.makedirs(watch_folder, exist_ok=True)
+
+    while streamFlag:
+        try:
+            print('Parsing live broadcast url...')
+            streams = streamlink.streams(youtube_url)
+            if 'best' not in streams:
+                raise Exception('No suitable stream found.')
+
+            live_stream_url = streams['best'].url
+            container = av.open(live_stream_url)
+
+            while True:
+                print('Recording live broadcast...')
+                timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+                segment_path = os.path.join(output_folder, f"segment_{timestamp}.mp4")
+                output = av.open(segment_path, mode='w', format='mp4')
+                stream = output.add_stream(template=container.streams.video[0])
+
+                start_time = None
+                end_time = time.time() + segment_duration
+                try:
+                    for packet in container.demux():
+                        if time.time() > end_time:
+                            break
+                        if packet.stream.type == 'video':
+                            if start_time is None:
+                                start_time = packet.dts
+                            packet.dts -= start_time
+                            packet.pts -= start_time
+                            packet.stream = stream
+                            output.mux(packet)
+                except KeyboardInterrupt:
+                    print("Interrupted by user. Exiting...")
+                    break
+                finally:
+                    output.close()
+                    shutil.move(segment_path, watch_folder)
+                    print('Finished one video clip recording!')
+                    print("Streaming process listening...")
+                    if(childPipe.poll()):
+                        try:
+                            msg = childPipe.recv()
+                            if(msg=="STOP"):
+                                print("Streaming process stops!")
+                                streamFlag = False
+                                childPipe.close()
+                                break
+                        except EOFError:
+                            """ 当out_pipe接受不到输出的时候且输入被关闭的时候，会抛出EORFError，可以捕获并且退出子进程 """
+                            streamFlag = False
+                            childPipe.close()
+                            break
+        
+        except KeyboardInterrupt:
+            print("Interrupted by user. Exiting...")
+            break
+        except Exception as e:
+            print(f"Error: {e}. Reconnecting in {retry_interval} seconds...")
+            time.sleep(retry_interval)
+        finally:
+            print("Streaming process listening...")
+            if(childPipe.poll()):
+                try:
+                    msg = childPipe.recv()
+                    if(msg=="STOP"):
+                        print("Streaming process stops!")
+                        streamFlag = False
+                        childPipe.close()
+                        break
+                except EOFError:
+                    """ 当out_pipe接受不到输出的时候且输入被关闭的时候，会抛出EORFError，可以捕获并且退出子进程 """
+                    streamFlag = False
+                    childPipe.close()
+                    break
 
     
 
