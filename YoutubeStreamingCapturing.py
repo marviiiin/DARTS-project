@@ -52,7 +52,8 @@ def capture_and_save_youtube_live_stream(youtube_url, output_folder, watch_folde
             time.sleep(retry_interval)
 
 if __name__ == "__main__":
-    youtube_url = 'https://www.youtube.com/watch?v=4xDzrJKXOOY'
+    # youtube_url = 'https://www.youtube.com/watch?v=4xDzrJKXOOY&ab_channel=LofiGirl'
+    youtube_url = 'https://www.youtube.com/watch?v=Wfce__7p2F8&ab_channel=BaiLi'
     # youtube_url = 'https://youtube.com/live/aRe9utaVe0c'
     output_folder = 'C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/LiveStreaming/'
     watch_folder = 'C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/LiveStreaming/watchFolder'

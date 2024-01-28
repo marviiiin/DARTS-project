@@ -153,8 +153,12 @@ def autoProcessing(rootFolder, childPipe):
     slidingWindow_frame = video_frame
     # Used to prevent unnecessary part of the beginning of the video
     videoStartSkip = {}
-    video_width = 640
-    video_height = 512
+    # # Original
+    # video_width = 640
+    # video_height = 512
+    # Live
+    video_width = 600
+    video_height = 480
     grayfigFlag = False
     speed_background = 2.40 # pixels/frame at 10mph
 
@@ -420,7 +424,7 @@ def autoProcessing(rootFolder, childPipe):
                                 trajectories_df = pd.DataFrame(trajectories)
                                 trajectories_df.to_csv(middleFilePathCSV + "trajectories_%d_%d_figNum_%d.csv" % (trajectory_len, frame_idx-detect_interval, figIdx))
                                 # Begin to draw the figure
-                                # plt.figure(figsize=((640+speed_background*detect_interval)/100, 5.12))
+                                # plt.figure(figsize=((video_width+speed_background*detect_interval)/100.0, video_height/100.0))
                                 selectedTrajectories = []
                                 for trajectory in trajectories:
                                     x = []
@@ -442,7 +446,7 @@ def autoProcessing(rootFolder, childPipe):
                                             count+=1
                                     if(len(x)>0):
                                         selectedTrajectories.append([x, y])
-                                if(len(selectedTrajectories)>0):
+                                if(len(selectedTrajectories)>=0):
                                     saveFigName = middleFilePathFIG + "trajectories_%d_%d_figNum_%d.png" % (trajectory_len, frame_idx-detect_interval, figIdx)
                                     saveFigNameGray = middleFilePathGRAY + "trajectories_%d_%d_figNum_%d_grayed.png" % (trajectory_len, frame_idx-detect_interval, figIdx)
                                     saveDatasetName = datasetFilePath + str(figIdx) + '.png'
@@ -454,10 +458,10 @@ def autoProcessing(rootFolder, childPipe):
                                         # plt.plot(drawTrajectory[0], drawTrajectory[1], linewidth=4)
                                     # Scale the generated figure
                                     if background_direction == "left":
-                                        plt.xlim([0, 640+speed_background*detect_interval])
+                                        plt.xlim([0, video_width+speed_background*detect_interval])
                                     else:
-                                        plt.xlim([-speed_background*detect_interval, 640])
-                                    plt.ylim([0, 512])
+                                        plt.xlim([-speed_background*detect_interval, video_width])
+                                    plt.ylim([0, video_height])
                                     plt.axis('off')
                                     plt.savefig(saveFigName, dpi=14)
                                     if not grayfigFlag:
@@ -586,31 +590,35 @@ def autoProcessing(rootFolder, childPipe):
 
                 # sys.exit(0)
                 print('Auto detection process Listening...')
-                if(childPipe.poll()):
-                    try:
+                
+                try:
+                    if(childPipe.poll()):
                         msg = childPipe.recv()
                         if(msg=="STOP"):
                             print("Auto detection process is going to stop!\n")
                             childPipe.close()
                             return 0
-                    except EOFError:
-                        """ 当out_pipe接受不到输出的时候且输入被关闭的时候，会抛出EORFError，可以捕获并且退出子进程 """
-                        childPipe.close()
-                        break
+                except (OSError, BrokenPipeError, EOFError):
+                    """ 当out_pipe接受不到输出的时候且输入被关闭的时候，会抛出EORFError，可以捕获并且退出子进程 """
+                    print("Auto detection process is going to stop!\n")
+                    childPipe.close()
+                    return 0
 
 
         else:
             print('Auto detection process Listening...')
-            if(childPipe.poll()):
-                try:
+            
+            try:
+                if(childPipe.poll()):
                     msg = childPipe.recv()
                     if(msg=="STOP"):
                         print("Auto detection process is going to stop!\n")
                         childPipe.close()
                         return 0
-                except EOFError:
-                    """ 当out_pipe接受不到输出的时候且输入被关闭的时候，会抛出EORFError，可以捕获并且退出子进程 """
-                    childPipe.close()
-                    break
+            except (OSError, BrokenPipeError, EOFError):
+                """ 当out_pipe接受不到输出的时候且输入被关闭的时候，会抛出EORFError，可以捕获并且退出子进程 """
+                print("Auto detection process is going to stop!\n")
+                childPipe.close()
+                return 0
             time.sleep(3)
             

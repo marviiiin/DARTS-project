@@ -27,7 +27,7 @@ class MyMainWindow(QMainWindow,Ui_MainWindow): #这里也要记得改
     streamChildPipe = None
     rtmp_url = "rtmp://131.247.15.242:8888/live/video01"
     # rtmp_url = "rtmp://127.0.0.1:8888/live/video01"
-    youtube_url = 'https://youtube.com/live/aRe9utaVe0c'
+    youtube_url = 'https://www.youtube.com/watch?v=Wfce__7p2F8&ab_channel=BaiLi'
 
     def __init__(self,parent =None):
         super(MyMainWindow,self).__init__(parent)
@@ -210,6 +210,21 @@ def streamCaptureYouTube(youtube_url, rootFolder, childPipe, segment_duration=12
                             packet.pts -= start_time
                             packet.stream = stream
                             output.mux(packet)
+                            # print("Streaming process listening...")
+                            try:
+                                if(childPipe.poll()):
+                                    msg = childPipe.recv()
+                                    if(msg=="STOP"):
+                                        print("Streaming process stops!")
+                                        streamFlag = False
+                                        childPipe.close()
+                                        break
+                            except (OSError, BrokenPipeError, EOFError):
+                                """ 当out_pipe接受不到输出的时候且输入被关闭的时候，会抛出EORFError，可以捕获并且退出子进程 """
+                                print("Streaming process stops!")
+                                streamFlag = False
+                                childPipe.close()
+                                break
                 except KeyboardInterrupt:
                     print("Interrupted by user. Exiting...")
                     break
@@ -218,19 +233,20 @@ def streamCaptureYouTube(youtube_url, rootFolder, childPipe, segment_duration=12
                     shutil.move(segment_path, watch_folder)
                     print('Finished one video clip recording!')
                     print("Streaming process listening...")
-                    if(childPipe.poll()):
-                        try:
+                    try:
+                        if(childPipe.poll()):
                             msg = childPipe.recv()
                             if(msg=="STOP"):
                                 print("Streaming process stops!")
                                 streamFlag = False
                                 childPipe.close()
                                 break
-                        except EOFError:
-                            """ 当out_pipe接受不到输出的时候且输入被关闭的时候，会抛出EORFError，可以捕获并且退出子进程 """
-                            streamFlag = False
-                            childPipe.close()
-                            break
+                    except (OSError, BrokenPipeError, EOFError):
+                        """ 当out_pipe接受不到输出的时候且输入被关闭的时候，会抛出EORFError，可以捕获并且退出子进程 """
+                        print("Streaming process stops!")
+                        streamFlag = False
+                        childPipe.close()
+                        break
         
         except KeyboardInterrupt:
             print("Interrupted by user. Exiting...")
@@ -240,19 +256,20 @@ def streamCaptureYouTube(youtube_url, rootFolder, childPipe, segment_duration=12
             time.sleep(retry_interval)
         finally:
             print("Streaming process listening...")
-            if(childPipe.poll()):
-                try:
+            try:
+                if(childPipe.poll()):
                     msg = childPipe.recv()
                     if(msg=="STOP"):
                         print("Streaming process stops!")
                         streamFlag = False
                         childPipe.close()
                         break
-                except EOFError:
-                    """ 当out_pipe接受不到输出的时候且输入被关闭的时候，会抛出EORFError，可以捕获并且退出子进程 """
-                    streamFlag = False
-                    childPipe.close()
-                    break
+            except (OSError, BrokenPipeError, EOFError):
+                """ 当out_pipe接受不到输出的时候且输入被关闭的时候，会抛出EORFError，可以捕获并且退出子进程 """
+                print("Streaming process stops!")
+                streamFlag = False
+                childPipe.close()
+                break
 
     
 
@@ -276,16 +293,19 @@ class CheckProcessedFolder(QThread):
         # videoNum = 0
         while(self.checkFlag):
             print("Checking thread...")
-            if(self.parentPipe.poll()):
-                try:
+            
+            try:
+                if(self.parentPipe.poll()):
                     msg = self.parentPipe.recv()
                     self._sum.emit(msg)
                     with open(self.saveFileName, 'a') as saveFileWriter:
                         saveFileWriter.write(msg)
-                except EOFError:
-                    """ 当out_pipe接受不到输出的时候且输入被关闭的时候，会抛出EORFError，可以捕获并且退出子进程 """
-                    self.parentPipe.close()
-                    break
+            except (OSError, BrokenPipeError, EOFError):
+                """ 当out_pipe接受不到输出的时候且输入被关闭的时候，会抛出EORFError，可以捕获并且退出子进程 """
+                print("Checking thread stops!")
+                self.checkFlag = False
+                self.parentPipe.close()
+                break
             time.sleep(3)
 
 
