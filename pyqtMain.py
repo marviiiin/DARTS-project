@@ -58,7 +58,8 @@ class MyMainWindow(QMainWindow,Ui_MainWindow): #这里也要记得改
         self.videoProcessProcess.start()
         self.streamCaptureProcess.start()
         # self.videoProcess.join()
-        self.checkThread = CheckProcessedFolder(self.rootFolder, self.parentPipe)  # 创建一个线程
+        # self.checkThread = CheckProcessedFolder(self.rootFolder, self.parentPipe)  # 创建一个线程
+        self.checkThread = CheckProcessedFolder(self.parentPipe)  # 创建一个线程
         self.checkThread._sum.connect(self.update_res)  # 线程发过来的信号挂接到槽函数update_sum
         self.checkThread.start()  # 线程启动
         self.pushButton_Start.setEnabled(False)  # 将按钮设置为不可点击
@@ -275,17 +276,18 @@ def streamCaptureYouTube(youtube_url, rootFolder, childPipe, segment_duration=12
 
 class CheckProcessedFolder(QThread):
     _sum = pyqtSignal(str)  # 信号类型 str
-    rootFolder = ""
+    # rootFolder = ""
     checkFlag = True
-    saveFileName = ''
+    # saveFileName = ''
 
-    def __init__(self, rootFolder, parentPipe):
+    def __init__(self, parentPipe):
         super().__init__()
-        self.rootFolder = rootFolder
         self.parentPipe = parentPipe
         self.checkFlag = True
-        timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-        self.saveFileName = self.rootFolder + "resultsFolder/" + timestamp + '_results.txt'
+        # # Used to write to file, now implemented in the autoProcessing code
+        # self.rootFolder = rootFolder
+        # timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+        # self.saveFileName = self.rootFolder + "resultsFolder/" + timestamp + '_results.txt'
  
     def run(self):
         # processedFolder = self.watchFolder + "\\ProcessedVideos"
@@ -298,8 +300,9 @@ class CheckProcessedFolder(QThread):
                 if(self.parentPipe.poll()):
                     msg = self.parentPipe.recv()
                     self._sum.emit(msg)
-                    with open(self.saveFileName, 'a') as saveFileWriter:
-                        saveFileWriter.write(msg)
+                    # # Used to write to file, now implemented in the autoProcessing code
+                    # with open(self.saveFileName, 'a') as saveFileWriter:
+                    #     saveFileWriter.write(msg)
             except (OSError, BrokenPipeError, EOFError):
                 """ 当out_pipe接受不到输出的时候且输入被关闭的时候，会抛出EORFError，可以捕获并且退出子进程 """
                 print("Checking thread stops!")

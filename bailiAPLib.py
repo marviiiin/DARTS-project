@@ -94,6 +94,8 @@ def autoProcessing(rootFolder, childPipe):
 
     # """ 关闭拷贝过来的输入端 """
     # _out_pipe.close()
+    timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    resFileName = rootFolder + "resultsFolder/" + timestamp + '_results.txt'
 
     setup_seed(199)
 
@@ -174,7 +176,6 @@ def autoProcessing(rootFolder, childPipe):
     model.eval()
     print(model)
 
-
     # Begin to process
     while(1):
 
@@ -188,8 +189,8 @@ def autoProcessing(rootFolder, childPipe):
             print("Detected %d video(s)...Processing..." % len(videoFiles))
             # Process video in the folder one by one
             for original_filename in videoFiles:
-                TIMESTAMP = "{0:%Y-%m-%dT%H-%M-%S/}".format(datetime.now())
-                startTime = time.perf_counter()
+                # TIMESTAMP = "{0:%Y-%m-%dT%H-%M-%S/}".format(datetime.now())
+                # startTime = time.perf_counter()
                 # darknet processing
                 print('#'*20 + original_filename + '#'*20)
                 background_direction = original_filename.split('-')[0]
@@ -557,15 +558,21 @@ def autoProcessing(rootFolder, childPipe):
                     tempWriteStr = original_filename_split + ": No incident detected.\n"
                 else:
                     tempWriteStr = original_filename_split + ": Incident detected!" + "\n"
-                childPipe.send(tempWriteStr)
-                # tempWriteFile = modelResFolderPerRunning + "tempRes.txt"
-                # with open(tempWriteFile, 'a') as tempWriter:
-                #     tempWriter.write(tempWriteStr)
+                with open(resFileName, 'a') as tempWriter:
+                    tempWriter.write(tempWriteStr)
                 # shutil.move(datasetFilePathPre + original_filename_split, datasetFilePathPreProcessed + original_filename_split)
                 # modelTime = time.perf_counter()
 
                 # Move video to the processed folder
                 shutil.move(videoFolder + original_filename, videoFolderProcessed + original_filename)
+
+                try:
+                    childPipe.send(tempWriteStr)
+                except (OSError, BrokenPipeError, EOFError):
+                    """ 当out_pipe接受不到输出的时候且输入被关闭的时候，会抛出EORFError，可以捕获并且退出子进程 """
+                    print("Auto detection process is going to stop!\n")
+                    childPipe.close()
+                    return 0
 
                 # print('*'*10 + '   Time elasped   ' + '*'*10)
                 # darknetDuration = round((darknetTime - startTime), 2)
