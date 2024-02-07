@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>710</width>
-    <height>500</height>
+    <width>821</width>
+    <height>540</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -40,6 +40,70 @@ Based on UAV and Machine Learning</string>
        <set>Qt::AlignCenter</set>
       </property>
      </widget>
+    </item>
+    <item>
+     <layout class="QHBoxLayout" name="horizontalLayout_4">
+      <item>
+       <widget class="QLabel" name="label_6">
+        <property name="font">
+         <font>
+          <family>Consolas</family>
+          <pointsize>12</pointsize>
+         </font>
+        </property>
+        <property name="text">
+         <string>YouTube Streaming URL: https://youtu.be/</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QLineEdit" name="lineEdit">
+        <property name="font">
+         <font>
+          <family>Consolas</family>
+          <pointsize>12</pointsize>
+         </font>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </item>
+    <item>
+     <layout class="QHBoxLayout" name="horizontalLayout_3">
+      <item>
+       <widget class="QLabel" name="label">
+        <property name="font">
+         <font>
+          <family>Consolas</family>
+          <pointsize>12</pointsize>
+         </font>
+        </property>
+        <property name="text">
+         <string>The Flying Direction of The Drone?</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QComboBox" name="comboBox">
+        <property name="font">
+         <font>
+          <family>Consolas</family>
+          <pointsize>12</pointsize>
+         </font>
+        </property>
+        <item>
+         <property name="text">
+          <string>From left to right</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>From right to left</string>
+         </property>
+        </item>
+       </widget>
+      </item>
+     </layout>
     </item>
     <item>
      <layout class="QHBoxLayout" name="horizontalLayout">
@@ -130,6 +194,7 @@ Based on UAV and Machine Learning</string>
         <property name="font">
          <font>
           <family>Consolas</family>
+          <pointsize>12</pointsize>
          </font>
         </property>
        </widget>
@@ -199,7 +264,7 @@ Software Version: V1.0.0</string>
     <rect>
      <x>0</x>
      <y>0</y>
-     <width>710</width>
+     <width>821</width>
      <height>21</height>
     </rect>
    </property>

@@ -27,7 +27,9 @@ class MyMainWindow(QMainWindow,Ui_MainWindow): #这里也要记得改
     streamChildPipe = None
     rtmp_url = "rtmp://131.247.15.242:8888/live/video01"
     # rtmp_url = "rtmp://127.0.0.1:8888/live/video01"
-    youtube_url = 'https://www.youtube.com/watch?v=Wfce__7p2F8&ab_channel=BaiLi'
+    # youtube_url = 'https://www.youtube.com/watch?v=Wfce__7p2F8&ab_channel=BaiLi'
+    youtube_url = 'https://youtu.be/y8FFP3bSrWc'
+    video_direction = None
 
     def __init__(self,parent =None):
         super(MyMainWindow,self).__init__(parent)
@@ -37,6 +39,7 @@ class MyMainWindow(QMainWindow,Ui_MainWindow): #这里也要记得改
         self.pushButton_Stop.clicked.connect(self.stop_processing)
         self.pushButton_CheckRes.clicked.connect(self.check_res)
         self.pushButton_Stop.setEnabled(False)  # 将按钮设置为不可点击
+        
     
     # def choose_folder(self):
     #     directory=QtWidgets.QFileDialog.getExistingDirectory(None,"Choose Folder","C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/baili/")
@@ -49,11 +52,16 @@ class MyMainWindow(QMainWindow,Ui_MainWindow): #这里也要记得改
         #     msg_box.exec_()
         # else:
         # checkFlag = True
+        if(self.comboBox.currentText()=="From left to right"):
+            self.video_direction = "left"
+        else:
+            self.video_direction = "right"
+        self.youtube_url = 'https://youtu.be/' + self.lineEdit.text()
         self.textBrowser_ShowRes.clear()
         self.parentPipe, self.childPipe = Pipe(True)
         self.streamParentPipe, self.streamChildPipe = Pipe(True)
         # self.streamCaptureProcess = Process(target=streamCaptureRTMP, args=(self.rtmp_url, self.rootFolder, self.streamChildPipe))
-        self.streamCaptureProcess = Process(target=streamCaptureYouTube, args=(self.youtube_url, self.rootFolder, self.streamChildPipe))
+        self.streamCaptureProcess = Process(target=streamCaptureYouTube, args=(self.youtube_url, self.rootFolder, self.streamChildPipe, self.video_direction))
         self.videoProcessProcess = Process(target = autoProcessing, args = (self.rootFolder,self.childPipe))
         self.videoProcessProcess.start()
         self.streamCaptureProcess.start()
@@ -174,7 +182,7 @@ def streamCaptureRTMP(rtmp_url, rootFolder, childPipe, segment_length=120):
                 childPipe.close()
                 break
 
-def streamCaptureYouTube(youtube_url, rootFolder, childPipe, segment_duration=120, retry_interval=5):
+def streamCaptureYouTube(youtube_url, rootFolder, childPipe, video_direction, segment_duration=120, retry_interval=5):
     streamFlag = True
     output_folder = rootFolder+'streamingFolder/'
     watch_folder = rootFolder+'watchFolder/'
@@ -193,10 +201,27 @@ def streamCaptureYouTube(youtube_url, rootFolder, childPipe, segment_duration=12
 
             while True:
                 print('Recording live broadcast...')
-                timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-                segment_path = os.path.join(output_folder, f"segment_{timestamp}.mp4")
+                timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+                segment_path = output_folder + video_direction + f"-{timestamp}.mp4"
+                # segment_path = os.path.join(output_folder, f"segment_{timestamp}.mp4")
                 output = av.open(segment_path, mode='w', format='mp4')
                 stream = output.add_stream(template=container.streams.video[0])
+
+                # # Set resolution and frame rate
+                # # 获取原始视频流
+                # input_stream = container.streams.video[0]
+
+                # # 创建一个新的视频流
+                # stream = output.add_stream(template=input_stream)
+
+                # # 设置新的视频流参数
+                # stream.width = 640
+                # stream.height = 512
+                # stream.pix_fmt = 'yuv420p'  # 设置像素格式
+                # # stream.codec_context.time_base = av.Rational(1, 25)  # 设置帧率的基准
+                # # stream.codec_context.framerate = av.Rational(25, 1)  # 设置帧率
+                # # 直接设置帧率和时间基准
+                # stream.codec_context.framerate = 25  # 设置帧率为 25fps
 
                 start_time = None
                 end_time = time.time() + segment_duration

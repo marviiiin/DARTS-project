@@ -194,6 +194,7 @@ def autoProcessing(rootFolder, childPipe):
                 # darknet processing
                 print('#'*20 + original_filename + '#'*20)
                 background_direction = original_filename.split('-')[0]
+                # background_direction = "left"
                 original_filename_split = original_filename.split('.')[0]
                 print("Filename: %s with background direction of: %s\n\n" % (original_filename_split, background_direction))
                 # original_filename = '2_14_23_I_75_exit_265_3_C'
