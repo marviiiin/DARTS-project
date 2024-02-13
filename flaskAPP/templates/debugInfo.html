@@ -27,3 +27,59 @@
   </div>
   
 {% endblock %}
+
+
+{% block scripts %}
+  {{ super() }}
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <script type="text/javascript" charset="utf-8">
+        document.addEventListener('DOMContentLoaded', () => {
+            var socket = io.connect(location.protocol + '//' + document.domain + ':' + location.port);
+            var messageShown = false;
+            socket.on('connect', () => {
+                socket.emit('join', {room: 'debug'});
+            });
+            socket.on('message from main thread', (data) => {
+                // 检查是否包含"Connection established"
+                if (data.message.includes("Connection")) {
+                    if (!messageShown) {
+                        // 如果未显示过，则更新<textarea>并标记为已显示
+                        textArea = document.getElementById('mainThread');
+                        textArea.value += data.message + '\n';
+                        messageShown = true;
+                    }
+                } else {
+                    // 对于不包含"Connection established"的消息，始终显示
+                    textArea = document.getElementById('mainThread');
+                    textArea.value += data.message + '\n';
+                }
+            });
+            socket.on('message from stream capture thread', (data) => {
+                var showTextArea = document.getElementById('streamCaptureThread');
+                showTextArea.value += data.message + '\n';
+            });
+            socket.on('message from auto detection thread', (data) => {
+                var showTextArea = document.getElementById('autoDetectionThread');
+                showTextArea.value += data.message + '\n';
+            });
+            socket.on('message from render thread', (data) => {
+                var showTextArea = document.getElementById('renderThread');
+                showTextArea.value += data.message + '\n';
+            });
+            socket.on('message from gps info thread', (data) => {
+                var showTextArea = document.getElementById('gpsInfoThread');
+                showTextArea.value += data.message + '\n';
+            });
+            socket.on('stop', () => {
+                // 查找文档中所有的textarea元素
+                var textareas = document.querySelectorAll('textarea');
+                // 遍历每一个textarea，并清空其内容
+                textareas.forEach(function(textarea) {
+                    textarea.value = '';
+                });
+          });
+        });
+    </script>
+
+
+{% endblock %}
