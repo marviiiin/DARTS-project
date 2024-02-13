@@ -1,0 +1,254 @@
+{% extends 'bootstrap/base.html' %}
+{% block head %}
+{{ super() }}  <!-- 保留 base.html 中的原始 head 内容 -->
+<link rel="shortcut icon" href="{{ url_for('static', filename='icons8-UAV-64.png') }}">
+<!-- Style settings for detectionResults div area -->
+<style>
+  #detectionResults {
+      display: block;
+      width: 100%; /* 宽度调整为100%，以便自适应容器宽度 */
+      padding: .375rem .75rem; /* Bootstrap form-control的标准填充 */
+      font-size: 1rem; /* 标准字体大小 */
+      line-height: 1.5; /* 标准行高 */
+      color: #495057; /* Bootstrap form-control的标准文字颜色 */
+      background-color: #fff; /* 背景色 */
+      background-clip: padding-box;
+      border: 1px solid #ced4da; /* 边框样式 */
+      border-radius: .25rem; /* 圆角边框 */
+      overflow-y: auto; /* 允许垂直滚动 */
+      height: auto; /* 高度自动，根据内容调整 */
+      min-height: 110px; /* 最小高度，可以根据需要调整 */
+      max-height: 110px;
+      white-space: pre-wrap; /* 保持空白符的显示，类似于textarea的行为 */
+      font-family: monospace; /* 使用等宽字体 */
+  }
+  .detected {
+      color: red; /* 检测到的文本颜色 */
+      font-weight: bold; /* 文本加粗 */
+  }
+</style>
+<style>
+.list-box {
+    border: 1px solid #ccc; /* 边框，类似文本框 */
+    border-radius: 5px; /* 圆角边框 */
+    padding: 10px; /* 内边距 */
+    max-width: auto; /* 最大宽度 */
+    height: 110px;
+    overflow-y: auto;
+}
+
+.list-box ul {
+    margin: 0; /* 移除默认的外边距 */
+    padding: 0; /* 移除默认的内边距 */
+}
+
+.list-box li {
+    list-style: none; /* 移除列表项前的默认符号 */
+    padding: 5px 10px; /* 列表项内边距 */
+    cursor: pointer; /* 鼠标悬停时显示指针 */
+}
+
+.list-box li:hover {
+    background-color: #f0f0f0; /* 鼠标悬停时的背景色 */
+}
+
+.list-box li.selected {
+    background-color: #007bff; /* 选中状态的背景色 */
+    color: white; /* 选中状态的文字颜色 */
+}
+
+</style>
+{% endblock %}
+{% block title %}Highway Incidents Detection Platform{% endblock %}
+
+{% block content %}
+<div class="container mt-3">
+    <h2 class="text-center">Automatic Highway Incidents Detection Platform</h2>
+    <h2 class="text-center mb-3">History</h2>
+    <div class="row">
+        <div class="col-md-3">
+            <div class="form-group" style="height: auto;">
+              <label for="folderShow">1. Please select a highway:</label>
+              <div class="list-box" id="highwayList">
+                <ul class="list-unstyled">
+                    <li>I-4</li>
+                    <li>I-75</li>
+                    <li>I-275</li>
+                    <!-- 更多项目 -->
+                </ul>
+              </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="form-group" style="height: auto;">
+              <label for="folderShow">2. Please select a datetime:</label>
+              <div class="list-box" id="datetimeList">
+                <ul class="list-unstyled">
+                    <li>DateTime-1</li>
+                    <li>DateTime-2</li>
+                    <li>DateTime-3</li>
+                    <!-- 更多项目 -->
+                </ul>
+              </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+          <div class="form-group">
+            <label for="detectionResults">Detection Results:</label>
+            <!-- <textarea class="form-control" id="detectionResults" rows="4"></textarea> -->
+            <div class="form-control" id="detectionResults" contenteditable="true"></div>
+          </div>
+        </div>
+      </div>
+    
+      <div id="map" style="height:400px;width:100%;"></div>
+      
+      <div class="row">
+        <div class="col-6 text-left d-flex align-items-center">
+          <div>
+            <p>For more details, please refer to: </p>
+            <p>
+              <a href="https://www.sum-lab.org/" target="_blank">USF Smart Urban Mobility Laboratory (SUM-Lab)</a>
+            </p>
+            <!-- <p>Version: V1.0.0</p> -->
+          </div>
+        </div>
+        <div class="col-6 text-right">
+          <img src="{{ url_for('static', filename='usf-sum_orig.png') }}" alt="usf-sum-logo" style="max-width: 100%; height: 70px; object-fit: contain;">
+        </div>
+      </div>
+  </div>
+  
+{% endblock %}
+
+
+{% block scripts %}
+  {{ super() }}
+  <script async defer src="https://maps.googleapis.com/maps/api/js?key=AIzaSyACdWVzSXQcbGZjZ0DNifrobgeK1nmz7Yk&callback=initMap"></script>
+  <script>
+    function initMap() {
+      var usf = {lat: 28.0587, lng: -82.4139}; // USF Tampa Campus的经纬度
+      var map = new google.maps.Map(document.getElementById('map'), {
+        zoom: 15,
+        center: usf
+      });
+      var marker = new google.maps.Marker({
+        position: usf,
+        map: map
+      });
+    }
+  </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <script type="text/javascript" charset="utf-8">
+        document.addEventListener('DOMContentLoaded', () => {
+            var socket = io.connect(location.protocol + '//' + document.domain + ':' + location.port);
+            var messageShown = false;
+            socket.on('connect', () => {
+                socket.emit('join', {room: 'history'});
+            });
+            socket.on('stop', () => {
+                // 查找文档中所有的textarea元素
+                var textareas = document.querySelectorAll('textarea');
+                // 遍历每一个textarea，并清空其内容
+                textareas.forEach(function(textarea) {
+                    textarea.value = '';
+                });
+          });
+          
+            // 假设函数fetchhighwayList()在页面加载时被调用以填充列表A
+            fetchhighwayList();
+
+            // 处理列表A中选项的点击事件
+            document.getElementById('highwayList').addEventListener('click', function(event) {
+                if (event.target.tagName === 'LI') {
+                    // 移除先前选中的项的选中状态
+                    const items = document.querySelectorAll(`#highwayList .selected`);
+                    items.forEach(item => item.classList.remove('selected'));
+                    
+                    // 为当前点击的项添加选中状态
+                    event.target.classList.add('selected');
+                    
+                    // 获取并处理选中项的文本内容
+                    const selectedItemText = event.target.textContent;
+                    
+                    // 基于选中的项目名称更新列表B
+                    fetchdatetimeList(selectedItemText); 
+                }
+            });
+            // 处理列表B中选项的点击事件
+            document.getElementById('datetimeList').addEventListener('click', function(event) {
+                if (event.target.tagName === 'LI') {
+                    // 移除先前选中的项的选中状态
+                    const items = document.querySelectorAll(`#datetimeList .selected`);
+                    items.forEach(item => item.classList.remove('selected'));
+                    
+                    // 为当前点击的项添加选中状态
+                    event.target.classList.add('selected');
+                    
+                    // 获取并处理选中项的文本内容
+                    const selectedItemText = event.target.textContent;
+                    
+                    // 发送选中的项目名称给服务器
+                    fetchFinalResult(selectedItemText); 
+                }
+            });
+        });
+
+        // 从服务器获取列表A数据并显示
+        function fetchhighwayList() {
+            // 示例：使用fetch API获取数据
+            fetch('/get-list-a')
+            .then(response => response.json())
+            .then(data => {
+                const highwayList = document.getElementById('highwayList');
+                highwayList.innerHTML = ''; // 清空列表
+                data.forEach(item => {
+                    const li = document.createElement('li');
+                    li.textContent = item;
+                    li.classList.add('list-group-item');
+                    highwayList.appendChild(li);
+                });
+            });
+        }
+
+        // 根据列表A的选择从服务器获取列表B数据并显示
+        function fetchdatetimeList(selectedItem) {
+            fetch('/get-list-b', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({selectedItem: selectedItem})
+            })
+            .then(response => response.json())
+            .then(data => {
+                const datetimeList = document.getElementById('datetimeList');
+                datetimeList.innerHTML = ''; // 清空列表
+                data.forEach(item => {
+                    const li = document.createElement('li');
+                    li.textContent = item;
+                    li.classList.add('list-group-item');
+                    datetimeList.appendChild(li);
+                });
+            });
+        }
+
+        // 根据列表B的选择从服务器获取最终结果并显示
+        function fetchFinalResult(selectedItem) {
+            fetch('/get-final-result', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({selectedItem: selectedItem})
+            })
+            .then(response => response.json())
+            .then(data => {
+                const finalResult = document.getElementById('finalResult');
+                // 显示最终结果，示例为直接显示文本
+                finalResult.textContent = `最终结果: ${data.result}`;
+            });
+        }
+    </script>
+        
+
+
+{% endblock %}

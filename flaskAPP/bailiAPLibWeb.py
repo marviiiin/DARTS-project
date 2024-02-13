@@ -89,9 +89,7 @@ def get_video_duration(filename):
 #     return duration
 
 
-def autoProcessing(rootFolder, childPipe, outputFile, resFile):
-
-    processingFlag = True
+def autoProcessing(rootFolder, childPipe, shutdown_event, outputFile, resFile):
 
     # Set seed to ensure reproductivity
     setup_seed(199)
@@ -185,7 +183,7 @@ def autoProcessing(rootFolder, childPipe, outputFile, resFile):
     # print(model)
 
     # Begin to process
-    while processingFlag:
+    while (not shutdown_event.is_set()):
 
         videoFiles = os.listdir(videoFolder)
         if('.DS_Store' in videoFiles):
@@ -201,7 +199,7 @@ def autoProcessing(rootFolder, childPipe, outputFile, resFile):
                 portalocker.unlock(file)
             # Process video in the folder one by one
             for original_filename in videoFiles:
-                if not processingFlag:
+                if (shutdown_event.is_set()):
                     break
 
                 video_path = videoFolder + original_filename
@@ -668,66 +666,23 @@ def autoProcessing(rootFolder, childPipe, outputFile, resFile):
                 # print('#'*20 + '   Writing Duration to File Done   ' + '#'*20)
 
                 # sys.exit(0)
-                print('Auto detection process Listening...')
+                print('Video processing process Listening...')
                 with open(outputFile, 'a') as file:
                     portalocker.lock(file, portalocker.LOCK_EX)
                     file.write('Video processing process Listening...\n')
                     portalocker.unlock(file)
                 
-                try:
-                    if(childPipe.poll()):
-                        msg = childPipe.recv()
-                        if(msg=="STOP"):
-                            print("Auto detection process is going to stop!\n")
-                            with open(outputFile, 'a') as file:
-                                portalocker.lock(file, portalocker.LOCK_EX)
-                                file.write("Video processing process is going to stop!\n")
-                                portalocker.unlock(file)
-                            processingFlag = False
-                            childPipe.send("STOPED")
-                            childPipe.close()
-                            break
-                except Exception as err:
-                    """ 当out_pipe接受不到输出的时候且输入被关闭的时候，会抛出EORFError，可以捕获并且退出子进程 """
-                    print(f"Video processing process is going to stop because of {err}\n")
-                    with open(outputFile, 'a') as file:
-                        portalocker.lock(file, portalocker.LOCK_EX)
-                        file.write(f"Video processing process is going to stop because of {err}\n")
-                        portalocker.unlock(file)
-                    processingFlag = False
-                    childPipe.close()
+                if(shutdown_event.is_set()):
                     break
 
-
         else:
-            print('Auto detection process Listening...')
+            print('Video processing process Listening...')
             with open(outputFile, 'a') as file:
                 portalocker.lock(file, portalocker.LOCK_EX)
                 file.write('Video processing process Listening...\n')
                 portalocker.unlock(file)
-            
-            try:
-                if(childPipe.poll()):
-                    msg = childPipe.recv()
-                    if(msg=="STOP"):
-                        print("Auto detection process is going to stop!\n")
-                        with open(outputFile, 'a') as file:
-                            portalocker.lock(file, portalocker.LOCK_EX)
-                            file.write("Video processing process is going to stop!\n")
-                            portalocker.unlock(file)
-                        processingFlag = False
-                        childPipe.send("STOPED")
-                        childPipe.close()
-                        break
-            except Exception as err:
-                """ 当out_pipe接受不到输出的时候且输入被关闭的时候，会抛出EORFError，可以捕获并且退出子进程 """
-                print(f"Video processing process is going to stop because of {err}\n")
-                with open(outputFile, 'a') as file:
-                    portalocker.lock(file, portalocker.LOCK_EX)
-                    file.write(f"Video processing process is going to stop because of {err}\n")
-                    portalocker.unlock(file)
-                processingFlag = False
-                childPipe.close()
+            if(shutdown_event.is_set()):
                 break
-            time.sleep(3)
+            
+        time.sleep(3)
             

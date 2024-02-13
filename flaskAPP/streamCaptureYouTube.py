@@ -6,8 +6,7 @@ from datetime import datetime
 import time
 import portalocker
 
-def streamCaptureYouTube(youtube_url, rootFolder, childPipe, video_direction, outputFile, segment_duration=120, retry_interval=5):
-    streamFlag = True
+def streamCaptureYouTube(youtube_url, rootFolder, video_direction, shutdown_event, outputFile, segment_duration=120, retry_interval=5):
     output_folder = rootFolder+'streamingFolder/'
     watch_folder = rootFolder+'watchFolder/'
     os.makedirs(output_folder, exist_ok=True)
@@ -17,7 +16,7 @@ def streamCaptureYouTube(youtube_url, rootFolder, childPipe, video_direction, ou
         file.write('Stream capture process started!\n')
         portalocker.unlock(file)
 
-    while streamFlag:
+    while (not shutdown_event.is_set()):
         try:
             print('Parsing live broadcast url...')
             with open(outputFile, 'a') as file:
@@ -31,7 +30,7 @@ def streamCaptureYouTube(youtube_url, rootFolder, childPipe, video_direction, ou
             live_stream_url = streams['best'].url
             container = av.open(live_stream_url)
 
-            while True:
+            while (not shutdown_event.is_set()):
                 print('Recording live broadcast...')
                 with open(outputFile, 'a') as file:
                     portalocker.lock(file, portalocker.LOCK_EX)
@@ -63,7 +62,7 @@ def streamCaptureYouTube(youtube_url, rootFolder, childPipe, video_direction, ou
                 end_time = time.time() + segment_duration
                 try:
                     for packet in container.demux():
-                        if time.time() > end_time:
+                        if ((time.time() > end_time) or shutdown_event.is_set()):
                             break
                         if packet.stream.type == 'video':
                             if start_time is None:
@@ -72,31 +71,6 @@ def streamCaptureYouTube(youtube_url, rootFolder, childPipe, video_direction, ou
                             packet.pts -= start_time
                             packet.stream = stream
                             output.mux(packet)
-                            # print("Streaming process listening...")
-                            try:
-                                if(childPipe.poll()):
-                                    msg = childPipe.recv()
-                                    if(msg=="STOP"):
-                                        print("Streaming process stops!")
-                                        with open(outputFile, 'a') as file:
-                                            portalocker.lock(file, portalocker.LOCK_EX)
-                                            file.write('Streaming process stops!\n')
-                                            portalocker.unlock(file)
-                                        streamFlag = False
-                                        childPipe.send("STOPED")
-                                        childPipe.close()
-                                        break
-                            except (OSError, BrokenPipeError, EOFError):
-                                """ 当out_pipe接受不到输出的时候且输入被关闭的时候，会抛出EORFError，可以捕获并且退出子进程 """
-                                print("Streaming process stops!")
-                                with open(outputFile, 'a') as file:
-                                    portalocker.lock(file, portalocker.LOCK_EX)
-                                    file.write('Streaming process stops!\n')
-                                    portalocker.unlock(file)
-                                streamFlag = False
-                                childPipe.send("STOPED")
-                                childPipe.close()
-                                break
                 except Exception:
                     print("Interrupted by user. Exiting...")
                     with open(outputFile, 'a') as file:
@@ -112,30 +86,6 @@ def streamCaptureYouTube(youtube_url, rootFolder, childPipe, video_direction, ou
                         portalocker.lock(file, portalocker.LOCK_EX)
                         file.write('Finished one video clip recording!\nStreaming process listening...\n')
                         portalocker.unlock(file)
-                    try:
-                        if(childPipe.poll()):
-                            msg = childPipe.recv()
-                            if(msg=="STOP"):
-                                print("Streaming process stops!")
-                                with open(outputFile, 'a') as file:
-                                    portalocker.lock(file, portalocker.LOCK_EX)
-                                    file.write('Streaming process stops!\n')
-                                    portalocker.unlock(file)
-                                streamFlag = False
-                                childPipe.send("STOPED")
-                                childPipe.close()
-                                break
-                    except Exception:
-                        """ 当out_pipe接受不到输出的时候且输入被关闭的时候，会抛出EORFError，可以捕获并且退出子进程 """
-                        print("Streaming process stops!")
-                        with open(outputFile, 'a') as file:
-                            portalocker.lock(file, portalocker.LOCK_EX)
-                            file.write('Streaming process stops!\n')
-                            portalocker.unlock(file)
-                        streamFlag = False
-                        childPipe.send("STOPED")
-                        childPipe.close()
-                        break
         except Exception as e:
             print(f"Error: {e}. Reconnecting in {retry_interval} seconds...")
             with open(outputFile, 'a') as file:
@@ -149,27 +99,3 @@ def streamCaptureYouTube(youtube_url, rootFolder, childPipe, video_direction, ou
                 portalocker.lock(file, portalocker.LOCK_EX)
                 file.write('Streaming process listening...\n')
                 portalocker.unlock(file)
-            try:
-                if(childPipe.poll()):
-                    msg = childPipe.recv()
-                    if(msg=="STOP"):
-                        print("Streaming process stops!")
-                        with open(outputFile, 'a') as file:
-                            portalocker.lock(file, portalocker.LOCK_EX)
-                            file.write('Streaming process stops!\n')
-                            portalocker.unlock(file)
-                        streamFlag = False
-                        childPipe.send("STOPED")
-                        childPipe.close()
-                        break
-            except (OSError, BrokenPipeError, EOFError):
-                """ 当out_pipe接受不到输出的时候且输入被关闭的时候，会抛出EORFError，可以捕获并且退出子进程 """
-                print("Streaming process stops!")
-                with open(outputFile, 'a') as file:
-                    portalocker.lock(file, portalocker.LOCK_EX)
-                    file.write('Streaming process stops!\n')
-                    portalocker.unlock(file)
-                streamFlag = False
-                childPipe.send("STOPED")
-                childPipe.close()
-                break

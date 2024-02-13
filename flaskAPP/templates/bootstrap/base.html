@@ -7,18 +7,19 @@
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
+        <link rel="shortcut icon" href="{{ url_for('static', filename='icons8-UAV-64.png') }}">
 
         {% block styles %}
             <!-- Bootstrap CSS -->
             {{ bootstrap.load_css() }}
         {% endblock %}
 
-        <title>{% block title %}Your page title{% endblock %}</title>
+        <title>{% block title %}Highway Incidents Detection Platform{% endblock %}</title>
         {% endblock %}
     </head>
     <body>
         <!-- Your page content -->
-        <!-- <nav class="navbar navbar-expand-lg navbar-light bg-light">
+        <nav class="navbar navbar-expand-lg navbar-light bg-light">
             <a class="navbar-brand" href="#">
               <img src="{{ url_for('static', filename='icons8-UAV-64.png') }}" alt="appLogo" style="height: 40px;">
             </a>
@@ -27,15 +28,20 @@
             </button>              
             <div class="collapse navbar-collapse" id="navbarNav">
               <ul class="navbar-nav">
-                <li class="nav-item {{ 'active' if active_page == 'Detection' else '' }}">
-                  <a class="nav-link" href="/" style="{{ 'color: #006747; font-weight: bold; font-size: 22px;' if active_page == 'Detection' else 'color: grey; font-size: 22px;' }}">Detection Interface</a>
+                <li class="nav-item {{ 'active' if active_page == 'detection' else '' }}">
+                  <a class="nav-link" href="/" style="{{ 'color: #006747; font-weight: bold; font-size: 22px;' if active_page == 'detection' else 'color: grey; font-size: 22px;' }}">Detection</a>
                 </li>
-                <li class="nav-item {{ 'active' if active_page == 'DebugInfo' else '' }}">
-                  <a class="nav-link" href="/debuginfo" style="{{ 'color: #006747; font-weight: bold; font-size: 22px;' if active_page == 'DebugInfo' else 'color: grey; font-size: 22px;' }}">Debug Info</a>
+                
+                <li class="nav-item {{ 'active' if active_page == 'history' else '' }}">
+                  <a class="nav-link" href="/history" style="{{ 'color: #006747; font-weight: bold; font-size: 22px;' if active_page == 'history' else 'color: grey; font-size: 22px;' }}">History</a>
+                </li>
+
+                <li class="nav-item {{ 'active' if active_page == 'logs' else '' }}">
+                  <a class="nav-link" href="/logs" style="{{ 'color: #006747; font-weight: bold; font-size: 22px;' if active_page == 'logs' else 'color: grey; font-size: 22px;' }}">Logs</a>
                 </li>
               </ul>
             </div>
-        </nav> -->
+        </nav>
           
 
         {% block content %}{% endblock %}
@@ -45,7 +51,7 @@
             {{ bootstrap.load_js() }}
 
             <!-- To serve navigation bar -->
-            <!-- <script>
+            <script>
                 document.addEventListener("DOMContentLoaded", function() {
                   document.querySelector('.navbar-toggler').addEventListener('click', function() {
                     var icon = this.querySelector('i');
@@ -58,7 +64,7 @@
                     }
                   });
                 });
-            </script> -->
+            </script>
               
         {% endblock %}
     </body>

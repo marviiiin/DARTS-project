@@ -1,0 +1,86 @@
+{% extends 'bootstrap/base.html' %}
+
+{% block title %}Highway Incidents Detection Platform{% endblock %}
+
+{% block content %}
+<div class="container mt-3">
+  <h2 class="text-center">Automatic Highway Incidents Detection Platform</h2>
+  <h2 class="text-center mb-3">Logs</h2>
+  <div class="form-group">
+    <label for="mainOutput">Main Process</label>
+    <textarea class="form-control" id="mainOutput" rows="4" placeholder="Formatted Outputs..."></textarea>
+  </div>
+  <div class="form-group">
+    <label for="streamCaptureOutput">Stream Capture Process</label>
+    <textarea class="form-control" id="streamCaptureOutput" rows="4" placeholder="Formatted Outputs..."></textarea>
+  </div>
+  <div class="form-group">
+    <label for="videoProcessingOutput">Video Processing Process</label>
+    <textarea class="form-control" id="videoProcessingOutput" rows="4" placeholder="Formatted Outputs..."></textarea>
+  </div>
+  <div class="form-group">
+    <label for="gpsFetchOutput">GPS Fetch Process</label>
+    <textarea class="form-control" id="gpsFetchOutput" rows="4" placeholder="Formatted Outputs..."></textarea>
+  </div>
+  <!-- <div class="form-group">
+    <label for="emitVideoProcessingResults">Receiving Video Processing Results Thread</label>
+    <textarea class="form-control" id="emitVideoProcessingResults" rows="4" placeholder="Formatted Outputs..."></textarea>
+  </div> -->
+  <div class="form-group">
+    <label for="emitOutputFiles">Reading Output of Each Process Thread</label>
+    <textarea class="form-control" id="emitOutputFiles" rows="4" placeholder="Formatted Outputs..."></textarea>
+  </div>
+  </div>
+  
+{% endblock %}
+
+
+{% block scripts %}
+  {{ super() }}
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <script type="text/javascript" charset="utf-8">
+        document.addEventListener('DOMContentLoaded', () => {
+            var socket = io.connect(location.protocol + '//' + document.domain + ':' + location.port);
+            var messageShown = false;
+            socket.on('connect', () => {
+                socket.emit('join', {room: 'logs'});
+            });
+            socket.on('mainOutput', (data) => {
+              const programStatus2 = document.getElementById('mainOutput');
+              programStatus2.value += data.message + '\n';
+            });
+            socket.on('videoProcessingOutput', (data) => {
+              const videoProcessingProcess = document.getElementById('videoProcessingOutput');
+              videoProcessingProcess.value = data.message;
+            });
+            socket.on('streamCaptureOutput', (data) => {
+              // console.log(data); // 查看接收到的数据
+              const streamCaptureProcess = document.getElementById('streamCaptureOutput');
+              streamCaptureProcess.value = data.message;
+            });
+            socket.on('gpsFetchOutput', (data) => {
+              // console.log(data); // 查看接收到的数据
+              const streamCaptureProcess = document.getElementById('gpeFetchOutput');
+              streamCaptureProcess.value = data.message;
+            });
+            // socket.on('emitVideoProcessingResults', (data) => {
+            //   // console.log(data); // 查看接收到的数据
+            //   document.getElementById('emitVideoProcessingResults').value += data.message + '\n';
+            // });
+            socket.on('emitOutputFiles', (data) => {
+              // console.log(data); // 查看接收到的数据
+              document.getElementById('emitOutputFiles').value += data.message + '\n';
+            });
+            socket.on('clear', () => {
+                // 查找文档中所有的textarea元素
+                var textareas = document.querySelectorAll('textarea');
+                // 遍历每一个textarea，并清空其内容
+                textareas.forEach(function(textarea) {
+                    textarea.value = '';
+                });
+          });
+        });
+    </script>
+
+
+{% endblock %}
