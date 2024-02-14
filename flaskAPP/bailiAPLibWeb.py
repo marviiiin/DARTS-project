@@ -89,14 +89,10 @@ def get_video_duration(filename):
 #     return duration
 
 
-def autoProcessing(rootFolder, childPipe, shutdown_event, outputFile, resFile):
+def autoProcessing(rootFolder, childPipe, shutdown_event, outputFile, resFileName):
 
     # Set seed to ensure reproductivity
     setup_seed(199)
-
-    timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-
-    resFileName = rootFolder + "resultsFolder/" + timestamp + '_results.txt'
 
     # make sure every folder exists
     filePath = rootFolder + "\\.cacheFiles\\"
@@ -105,10 +101,6 @@ def autoProcessing(rootFolder, childPipe, shutdown_event, outputFile, resFile):
     with open(outputFile, 'w') as file:
         portalocker.lock(file, portalocker.LOCK_EX)
         file.write("Current file path is: %s\n" % rootFolder)
-        portalocker.unlock(file)
-    with open(resFile, 'w') as file:
-        portalocker.lock(file, portalocker.LOCK_EX)
-        file.write("")
         portalocker.unlock(file)
     # Prevent to run the darknet executable file for multiple times and save time.
     # darknetResPath = filePath + "darknetRes\\uploadFolder\\"
@@ -123,8 +115,8 @@ def autoProcessing(rootFolder, childPipe, shutdown_event, outputFile, resFile):
     datasetFilePathPreProcessed = filePath + "dataset\\"
     # os.makedirs(datasetFilePathPre, exist_ok=True)
     os.makedirs(datasetFilePathPreProcessed, exist_ok=True)
-    modelResFolder = rootFolder + "\\resultsFolder\\"
-    modelResFolderPerVideo = modelResFolder + "perVideo\\"
+    modelResFolder = filePath + "\\MLresultsFolder\\"
+    modelResFolderPerVideo = modelResFolder # + "perVideo\\"
     # modelResFolderPerRunning = modelResFolder + "\\detailedRes\\perRunning\\"
     os.makedirs(modelResFolder, exist_ok=True)
     os.makedirs(modelResFolderPerVideo, exist_ok=True)
@@ -616,12 +608,10 @@ def autoProcessing(rootFolder, childPipe, shutdown_event, outputFile, resFile):
                 else:
                     tempWriteStr = original_filename_split + ": No Incident."
                 with open(resFileName, 'a') as tempWriter:
-                    tempWriter.write(tempWriteStr + '\n')
-                with open(outputFile, 'a') as file:
                     portalocker.lock(file, portalocker.LOCK_EX)
-                    file.write(tempWriteStr + '\n')
+                    tempWriter.write(tempWriteStr + '\n')
                     portalocker.unlock(file)
-                with open(resFile, 'a') as file:
+                with open(outputFile, 'a') as file:
                     portalocker.lock(file, portalocker.LOCK_EX)
                     file.write(tempWriteStr + '\n')
                     portalocker.unlock(file)

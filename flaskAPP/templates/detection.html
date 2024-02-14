@@ -9,9 +9,9 @@
       display: block;
       width: 100%; /* 宽度调整为100%，以便自适应容器宽度 */
       padding: .375rem .75rem; /* Bootstrap form-control的标准填充 */
-      font-size: 1rem; /* 标准字体大小 */
+      font-size: 0.9rem; /* 标准字体大小 */
       line-height: 1.5; /* 标准行高 */
-      color: #495057; /* Bootstrap form-control的标准文字颜色 */
+      color: black; /* Bootstrap form-control的标准文字颜色: #495057 */
       background-color: #fff; /* 背景色 */
       background-clip: padding-box;
       border: 1px solid #ced4da; /* 边框样式 */
@@ -21,7 +21,7 @@
       min-height: 110px; /* 最小高度，可以根据需要调整 */
       max-height: 110px;
       white-space: pre-wrap; /* 保持空白符的显示，类似于textarea的行为 */
-      font-family: monospace; /* 使用等宽字体 */
+      /* font-family: monospace; 使用等宽字体 */
   }
   .detected {
       color: red; /* 检测到的文本颜色 */
@@ -78,7 +78,13 @@
   <h2 class="text-center mb-3">Based on UAV and Machine Learning</h2>
   
   <div class="row"> <!-- 行容器，包含两个列 -->
-    <div class="col-md-6"> <!-- 第一个列，中等屏幕及以上设备占半宽 -->
+    <div class="col-md-4"> <!-- 第一个列，中等屏幕及以上设备占半宽 -->
+      <div class="form-group">
+        <label for="youtubeUrl">Highway Number:</label>
+        <input type="text" class="form-control" id="highwayName" aria-describedby="basic-addon" value="I-4">
+      </div>
+    </div>
+    <div class="col-md-4"> <!-- 第一个列，中等屏幕及以上设备占半宽 -->
       <div class="form-group">
         <label for="youtubeUrl">YouTube Streaming URL:</label>
         <div class="input-group">
@@ -89,7 +95,7 @@
         </div>
       </div>
     </div>
-    <div class="col-md-6"> <!-- 第二个列，中等屏幕及以上设备占半宽 -->
+    <div class="col-md-4"> <!-- 第二个列，中等屏幕及以上设备占半宽 -->
       <div class="form-group">
         <label for="droneDirection">The Flying Direction of the Drone?</label>
         <select class="form-control" id="droneDirection">
@@ -262,9 +268,10 @@
         document.getElementById('stopDetection').disabled = true;
         var youtubeUrl = document.getElementById('youtubeUrl').value;
         var droneDirection = document.getElementById('droneDirection').value;
+        var highwayName = document.getElementById('highwayName').value;
         fetch('/start-detection', {
             method: 'POST',
-            body: JSON.stringify({youtubeUrl: youtubeUrl, droneDirection: droneDirection}),
+            body: JSON.stringify({highwayName: highwayName, youtubeUrl: youtubeUrl, droneDirection: droneDirection}),
             headers: {
                 'Content-Type': 'application/json'
             }

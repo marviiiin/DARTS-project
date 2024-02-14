@@ -8,9 +8,9 @@
       display: block;
       width: 100%; /* 宽度调整为100%，以便自适应容器宽度 */
       padding: .375rem .75rem; /* Bootstrap form-control的标准填充 */
-      font-size: 1rem; /* 标准字体大小 */
+      font-size: 0.9rem; /* 标准字体大小 */
       line-height: 1.5; /* 标准行高 */
-      color: #495057; /* Bootstrap form-control的标准文字颜色 */
+      color: black; /* Bootstrap form-control的标准文字颜色: #495057 */
       background-color: #fff; /* 背景色 */
       background-clip: padding-box;
       border: 1px solid #ced4da; /* 边框样式 */
@@ -20,7 +20,7 @@
       min-height: 110px; /* 最小高度，可以根据需要调整 */
       max-height: 110px;
       white-space: pre-wrap; /* 保持空白符的显示，类似于textarea的行为 */
-      font-family: monospace; /* 使用等宽字体 */
+      /* font-family: monospace; 使用等宽字体 */
   }
   .detected {
       color: red; /* 检测到的文本颜色 */
@@ -35,15 +35,14 @@
     max-width: auto; /* 最大宽度 */
     height: 110px;
     overflow-y: auto;
-}
-
-.list-box ul {
+    font-size: 0.9rem;
     margin: 0; /* 移除默认的外边距 */
-    padding: 0; /* 移除默认的内边距 */
+    padding: 0; /* 调整以适应内部列表项的内边距 */
+    list-style: none; /* 移除列表项前的默认符号 */
 }
 
 .list-box li {
-    list-style: none; /* 移除列表项前的默认符号 */
+    /* list-style: none; 移除列表项前的默认符号 */
     padding: 5px 10px; /* 列表项内边距 */
     cursor: pointer; /* 鼠标悬停时显示指针 */
 }
@@ -56,7 +55,6 @@
     background-color: #007bff; /* 选中状态的背景色 */
     color: white; /* 选中状态的文字颜色 */
 }
-
 </style>
 {% endblock %}
 {% block title %}Highway Incidents Detection Platform{% endblock %}
@@ -69,28 +67,22 @@
         <div class="col-md-3">
             <div class="form-group" style="height: auto;">
               <label for="folderShow">1. Please select a highway:</label>
-              <div class="list-box" id="highwayList">
-                <ul class="list-unstyled">
-                    <li>I-4</li>
+                <ul class="list-box" id="highwayList">
+                    <!-- <li>I-4</li>
                     <li>I-75</li>
-                    <li>I-275</li>
-                    <!-- 更多项目 -->
+                    <li>I-275</li> -->
                 </ul>
-              </div>
             </div>
         </div>
         
         <div class="col-md-3">
             <div class="form-group" style="height: auto;">
               <label for="folderShow">2. Please select a datetime:</label>
-              <div class="list-box" id="datetimeList">
-                <ul class="list-unstyled">
-                    <li>DateTime-1</li>
+                <ul class="list-box" id="datetimeList">
+                    <!-- <li>DateTime-1</li>
                     <li>DateTime-2</li>
-                    <li>DateTime-3</li>
-                    <!-- 更多项目 -->
+                    <li>DateTime-3</li> -->
                 </ul>
-              </div>
             </div>
         </div>
         
@@ -158,48 +150,50 @@
           });
           
             // 假设函数fetchhighwayList()在页面加载时被调用以填充列表A
-            fetchhighwayList();
-
-            // 处理列表A中选项的点击事件
-            document.getElementById('highwayList').addEventListener('click', function(event) {
-                if (event.target.tagName === 'LI') {
-                    // 移除先前选中的项的选中状态
-                    const items = document.querySelectorAll(`#highwayList .selected`);
-                    items.forEach(item => item.classList.remove('selected'));
-                    
-                    // 为当前点击的项添加选中状态
-                    event.target.classList.add('selected');
-                    
-                    // 获取并处理选中项的文本内容
-                    const selectedItemText = event.target.textContent;
-                    
-                    // 基于选中的项目名称更新列表B
-                    fetchdatetimeList(selectedItemText); 
-                }
-            });
-            // 处理列表B中选项的点击事件
-            document.getElementById('datetimeList').addEventListener('click', function(event) {
-                if (event.target.tagName === 'LI') {
-                    // 移除先前选中的项的选中状态
-                    const items = document.querySelectorAll(`#datetimeList .selected`);
-                    items.forEach(item => item.classList.remove('selected'));
-                    
-                    // 为当前点击的项添加选中状态
-                    event.target.classList.add('selected');
-                    
-                    // 获取并处理选中项的文本内容
-                    const selectedItemText = event.target.textContent;
-                    
-                    // 发送选中的项目名称给服务器
-                    fetchFinalResult(selectedItemText); 
-                }
-            });
+            fetchHighwayList();
         });
+        // 处理列表A中选项的点击事件
+        document.getElementById('highwayList').addEventListener('click', function(event) {
+            if (event.target.tagName === 'LI') {
+                // 移除先前选中的项的选中状态
+                const items = document.querySelectorAll(`#highwayList .selected`);
+                items.forEach(item => item.classList.remove('selected'));
+                
+                // 为当前点击的项添加选中状态
+                event.target.classList.add('selected');
+                
+                // 获取并处理选中项的文本内容
+                const selectedItemText = event.target.textContent;
+                document.getElementById('highwayList').dataset.selected = event.target.textContent;
+                
+                // 基于选中的项目名称更新列表B
+                fetchDatetimeList(selectedItemText); 
+            }
+        });
+        // 处理列表B中选项的点击事件
+        document.getElementById('datetimeList').addEventListener('click', function(event) {
+            if (event.target.tagName === 'LI') {
+                // 移除先前选中的项的选中状态
+                const items = document.querySelectorAll(`#datetimeList .selected`);
+                items.forEach(item => item.classList.remove('selected'));
+                
+                // 为当前点击的项添加选中状态
+                event.target.classList.add('selected');
+                
+                // 获取并处理选中项的文本内容
+                const selectedItemText = event.target.textContent;
 
+                const highwayName = document.getElementById('highwayList').dataset.selected;
+                const highwayDatetime = highwayName + "/" + selectedItemText + "/";
+                
+                // 发送选中的项目名称给服务器
+                fetchFinalResult(highwayDatetime); 
+            }
+        });
         // 从服务器获取列表A数据并显示
-        function fetchhighwayList() {
+        function fetchHighwayList() {
             // 示例：使用fetch API获取数据
-            fetch('/get-list-a')
+            fetch('/get-highway-list')
             .then(response => response.json())
             .then(data => {
                 const highwayList = document.getElementById('highwayList');
@@ -207,15 +201,15 @@
                 data.forEach(item => {
                     const li = document.createElement('li');
                     li.textContent = item;
-                    li.classList.add('list-group-item');
+                    // li.classList.add('list-group-item');
                     highwayList.appendChild(li);
                 });
             });
         }
 
         // 根据列表A的选择从服务器获取列表B数据并显示
-        function fetchdatetimeList(selectedItem) {
-            fetch('/get-list-b', {
+        function fetchDatetimeList(selectedItem) {
+            fetch('/get-datetime-list', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({selectedItem: selectedItem})
@@ -227,26 +221,61 @@
                 data.forEach(item => {
                     const li = document.createElement('li');
                     li.textContent = item;
-                    li.classList.add('list-group-item');
+                    // li.classList.add('list-group-item');
                     datetimeList.appendChild(li);
                 });
+                showDetectionResults({'results': ''});
+                initMap();
             });
         }
 
         // 根据列表B的选择从服务器获取最终结果并显示
         function fetchFinalResult(selectedItem) {
-            fetch('/get-final-result', {
+            fetch('/get-detection-result', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({selectedItem: selectedItem})
             })
-            .then(response => response.json())
+            .then(response => {
+                if (response.ok) {
+                    return response.json();
+                } else {
+                    // 假设服务器返回的错误信息是JSON格式
+                    return response.json().then(errorData => {
+                    // 使用弹窗显示错误信息
+                    alert(`Error: ${errorData.error}`);
+                    // 抛出错误，以便可以被后续的catch块捕获
+                    throw new Error(errorData.error);
+                    });
+                }
+            })
             .then(data => {
-                const finalResult = document.getElementById('finalResult');
-                // 显示最终结果，示例为直接显示文本
-                finalResult.textContent = `最终结果: ${data.result}`;
-            });
+                // const finalResult = document.getElementById('detectionResults');
+                // finalResult.innerHTML = `最终结果: ${data.results}`;
+                showDetectionResults(data);
+            })
+            .catch(error => console.error('Error:', error));
         }
+
+        function showDetectionResults(data) {
+            //<div> Implementation: can realize changing font color but may clear previous content when updating
+            const detectionResults = document.getElementById('detectionResults');
+            // 将消息分割成行
+            const lines = data.results.split('\n');
+            // 清空之前的内容
+            detectionResults.innerHTML = '';
+            // 遍历每一行
+            lines.forEach((line) => {
+                // 检查这一行是否包含"detected"
+                if (line.includes("detected")) {
+                    // 如果包含"detected"，则以红色加粗格式显示
+                    detectionResults.innerHTML += `<span class="detected">${line}</span><br>`;
+                } else {
+                    // 否则，正常显示这一行
+                    detectionResults.innerHTML += `<span>${line}</span><br>`;
+                }
+            });
+          }
     </script>
         
 

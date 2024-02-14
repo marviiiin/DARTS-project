@@ -9,6 +9,7 @@ from bailiAPLibWeb import autoProcessing
 from streamCaptureYouTube import streamCaptureYouTube
 import os, sys
 import threading
+from datetime import datetime
 
 app = Flask(__name__)
 bootstrap=Bootstrap(app)
@@ -18,12 +19,10 @@ socketio = SocketIO(app)
 
 # Variables set up
 rootFolder = "C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/realtimeProcessing/"
-subFolders = ['.cacheFiles/', 'outputsFolder/', 'processedFolder/', 'resultsFolder/', 'streamingFolder/', 'watchFolder/']
-outputFiles = {'streamCaptureOutput': rootFolder+'outputsFolder/streamCaptureOutput.txt',
-               'videoProcessingOutput': rootFolder+'outputsFolder/videoProcessingOutput.txt',
-               'detectionResults': rootFolder+'outputsFolder/detectionResultsOutput.txt',
-               'gpsFetchOutput': rootFolder+'outputsFolder/gpsFetchOutput.txt'}
-detectionResFiles = {'detectionResults': rootFolder+'outputsFolder/detectionResultsOutput.txt'}
+experimentFolder = None
+subFolders = ['.cacheFiles/', 'logsFolder/', 'processedFolder/', 'streamingFolder/', 'watchFolder/']
+outputFiles = {}
+outputFilesName = ['streamCaptureOutput', 'videoProcessingOutput', 'detectionResults', 'gpsFetchOutput']
 videoProcessProcess = None
 streamCaptureProcess = None
 # checkThread = None
@@ -51,20 +50,22 @@ def handle_connect():
 def on_join(data):
     room = data['room']
     join_room(room)
-    if(data['room']=='detection'):
+    if(room=='detection'):
         socketio.emit('updateStatus', statusDict, room=room)
-    elif(data['room']=='logs'):
-        for key, value in outputFiles.items():
-            # socketio.emit('emitOutputFiles', {'message': f"Checking file of {key}"}, room='logs')
-            if(os.path.exists(value)):
-                # print(f"{key} exists!\n")
-                with open(value, 'r') as file:
-                    # print(f"{key} reading!\n")
-                    portalocker.lock(file, portalocker.LOCK_SH)
-                    fileContent = file.read()
-                    portalocker.unlock(file)
-                if(not key=='detectionResults'):
-                    socketio.emit(key, {'message': fileContent}, room='logs')
+    elif(room=='logs'):
+        # print(outputFiles)
+        if outputFiles:
+            for key, value in outputFiles.items():
+                # socketio.emit('emitOutputFiles', {'message': f"Checking file of {key}"}, room='logs')
+                # print(key, value)
+                if(os.path.exists(value) and (not key=='detectionResults')):
+                    # print(f"{key} exists!\n")
+                    with open(value, 'r') as file:
+                        # print(f"{key} reading!\n")
+                        portalocker.lock(file, portalocker.LOCK_SH)
+                        fileContent = file.read()
+                        portalocker.unlock(file)
+                    socketio.emit(key, {'message': fileContent}, room=room)
 
 @socketio.on('disconnect')
 def handle_disconnect():
@@ -87,7 +88,7 @@ def history():
 @app.route('/start-detection', methods=['POST'])
 def start_detection():
     global streamCaptureProcess, videoProcessProcess, videoProcessingParentPipe, videoProcessingChildPipe, \
-        video_direction, youtube_url, statusDict, startDetectionOperationFlag
+        video_direction, youtube_url, statusDict, startDetectionOperationFlag, experimentFolder, outputFiles
     if(startDetectionOperationFlag or statusDict['detectionStatus']):
         return jsonify({'error': 'Operation in progress, please wait...'}), 429
     startDetectionOperationFlag = True
@@ -96,6 +97,7 @@ def start_detection():
     print(data)
     youtube_url = data['youtubeUrl']
     drone_direction = data['droneDirection']
+    highwayName = data['highwayName']
     if(drone_direction=="From left to right"):
         video_direction = "left"
     elif(drone_direction=="From right to left"):
@@ -103,10 +105,17 @@ def start_detection():
     else:
         video_direction = drone_direction
     youtube_url = 'https://youtu.be/' + youtube_url
+    # Read current datetime and create corresponding folders
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    experimentFolder = rootFolder + highwayName + '/' + timestamp + '/'
+    os.makedirs(experimentFolder, exist_ok=True)
     # Make sure each folder exists
     for eachFolder in subFolders:
-        if(not os.path.exists(rootFolder+eachFolder)):
-            os.makedirs(rootFolder+eachFolder, exist_ok=True)
+        if(not os.path.exists(experimentFolder+eachFolder)):
+            os.makedirs(experimentFolder+eachFolder, exist_ok=True)
+    # Update outputFolder
+    for eachName in outputFilesName:
+        outputFiles[eachName] = experimentFolder + 'logsFolder/' + eachName + '.txt'
     # Make sure each pipe has been closed
     for myPipe in [videoProcessingParentPipe, videoProcessingChildPipe]:
         if (myPipe is not None) and (not myPipe.closed):
@@ -116,8 +125,8 @@ def start_detection():
     threadShutdwonEvent.clear()
     videoProcessingParentPipe, videoProcessingChildPipe = Pipe(True)
     # streamCaptureProcess = Process(target=streamCaptureRTMP, args=(rtmp_url, rootFolder, streamChildPipe))
-    streamCaptureProcess = Process(target=streamCaptureYouTube, args=(youtube_url, rootFolder, video_direction, shutdownEvent, outputFiles['streamCaptureOutput']))
-    videoProcessProcess = Process(target = autoProcessing, args = (rootFolder, videoProcessingChildPipe, shutdownEvent, outputFiles['videoProcessingOutput'], outputFiles['detectionResults']))
+    streamCaptureProcess = Process(target=streamCaptureYouTube, args=(youtube_url, experimentFolder, video_direction, shutdownEvent, outputFiles['streamCaptureOutput']))
+    videoProcessProcess = Process(target = autoProcessing, args = (experimentFolder, videoProcessingChildPipe, shutdownEvent, outputFiles['videoProcessingOutput'], outputFiles['detectionResults']))
     streamCaptureProcess.start()
     statusDict['streamCaptureStatus'] = True
     socketio.emit('mainOutput', {'message': 'Stream capture process started.'}, room='logs')
@@ -173,6 +182,39 @@ def stop_detection():
     stopDetectionOperationFlag = False
     return jsonify({'status': 'success'}), 200
 
+@app.route('/get-highway-list', methods=['GET'])
+def get_list_a():
+    # 返回列表A的数据，示例为静态列表
+    highwayFolders = [d for d in os.listdir(rootFolder) if os.path.isdir(os.path.join(rootFolder, d))]
+    return jsonify(highwayFolders)
+
+@app.route('/get-datetime-list', methods=['POST'])
+def get_list_b():
+    data = request.get_json()
+    selectedItem = data['selectedItem']
+    highwayFolder = rootFolder + selectedItem + '/'
+    datetimeFolders = [d for d in os.listdir(highwayFolder) if os.path.isdir(os.path.join(highwayFolder, d))]
+    # 根据selectedItem查询并返回列表B的数据，示例为静态列表
+    return jsonify(datetimeFolders)
+
+@app.route('/get-detection-result', methods=['POST'])
+def get_final_result():
+    data = request.get_json()
+    fileContent = None
+    selectedItem = data['selectedItem']
+    # print(selectedItem)
+    resultsFile = rootFolder + selectedItem + 'logsFolder/detectionResults.txt'
+    if(os.path.exists(resultsFile)):
+        with open(resultsFile, 'r') as file:
+            # print(f"{key} reading!\n")
+            portalocker.lock(file, portalocker.LOCK_SH)
+            fileContent = file.read()
+            portalocker.unlock(file)
+        return jsonify({'results': fileContent}), 200
+    else:
+        return jsonify({'error': 'No detection results file found under this option'}), 404
+    # 根据selectedItem查询并返回最终结果，示例为静态文本
+    
 
 # Customized funtions
 # # show detection results based on Pipes.
@@ -215,6 +257,8 @@ def emitOutputFiles(outputFiles, threadShutdwonEvent):
                     
         time.sleep(3)
     socketio.emit('mainOutput', {'message': 'emitOutputFiles thread stopped!'}, room='logs')
+
+
 
 
 if __name__ == '__main__':
