@@ -119,19 +119,6 @@
 {% block scripts %}
   {{ super() }}
   <script async defer src="https://maps.googleapis.com/maps/api/js?key=AIzaSyACdWVzSXQcbGZjZ0DNifrobgeK1nmz7Yk&callback=initMap"></script>
-  <script>
-    function initMap() {
-      var usf = {lat: 28.0587, lng: -82.4139}; // USF Tampa Campus的经纬度
-      var map = new google.maps.Map(document.getElementById('map'), {
-        zoom: 15,
-        center: usf
-      });
-      var marker = new google.maps.Marker({
-        position: usf,
-        map: map
-      });
-    }
-  </script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
     <script type="text/javascript" charset="utf-8">
         document.addEventListener('DOMContentLoaded', () => {
@@ -168,6 +155,7 @@
                 
                 // 基于选中的项目名称更新列表B
                 fetchDatetimeList(selectedItemText); 
+                
             }
         });
         // 处理列表B中选项的点击事件
@@ -190,6 +178,70 @@
                 fetchFinalResult(highwayDatetime); 
             }
         });
+
+        let map;
+        function initMap() {
+            let usf = {lat: 28.0587, lng: -82.4139}; // USF Tampa Campus的经纬度
+            map = new google.maps.Map(document.getElementById('map'), {
+                zoom: 15,
+                center: usf
+            });
+            // alertIncidentFlag = false;
+            // var marker = new google.maps.Marker({
+            //     position: usf,
+            //     map: map
+            // });
+        }
+
+        function parseCSVAndAddMarkers(csvString) {
+            const lines = csvString.split('\n');
+            let latSum = 0, lngSum = 0, count = 0;
+            let alertIncidentFlag = false;
+
+            lines.forEach(line => {
+                const columns = line.split(',');
+                if(columns.length >= 4) {
+                    const flag = columns[1].trim() === 'Incident Detected!';
+                    const lat = parseFloat(columns[2].trim());
+                    const lng = parseFloat(columns[3].trim());
+
+                    latSum += lat;
+                    lngSum += lng;
+                    count++;
+
+                    if(flag) {
+                        alertIncidentFlag = true;
+                    }
+
+                    // 在这一步，map 实例已经存在，可以添加标记
+                    addMarker({lat, lng, flag});
+                    
+                    if (count > 0) {
+                        map.setCenter({lat: latSum / count, lng: lngSum / count});
+                    }
+                }
+            });
+            if(alertIncidentFlag) {
+                setTimeout(() => {
+                    alert("Incidents found in this monitoring flight! Please check the map for details.");
+                }, 100); // 延迟100毫秒显示alert
+            }
+        }
+
+        function addMarker(location) {
+            const marker = new google.maps.Marker({
+                position: {lat: location.lat, lng: location.lng},
+                map: map,
+                icon: {
+                    path: google.maps.SymbolPath.CIRCLE,
+                    scale: 6,
+                    fillColor: location.flag ? '#ff0000' : '#00ff00',
+                    fillOpacity: 0.8,
+                    strokeWeight: 2
+                }
+            });
+        }
+
         // 从服务器获取列表A数据并显示
         function fetchHighwayList() {
             // 示例：使用fetch API获取数据
@@ -224,7 +276,7 @@
                     // li.classList.add('list-group-item');
                     datetimeList.appendChild(li);
                 });
-                showDetectionResults({'results': ''});
+                showDetectionResults('');
                 initMap();
             });
         }
@@ -242,17 +294,23 @@
                 } else {
                     // 假设服务器返回的错误信息是JSON格式
                     return response.json().then(errorData => {
-                    // 使用弹窗显示错误信息
-                    alert(`Error: ${errorData.error}`);
-                    // 抛出错误，以便可以被后续的catch块捕获
-                    throw new Error(errorData.error);
+                        showDetectionResults('');
+                        initMap();
+                        setTimeout(() => {
+                            // 使用弹窗显示错误信息
+                            alert(`Error: ${errorData.error}`);
+                            // 抛出错误，以便可以被后续的catch块捕获
+                            throw new Error(errorData.error);
+                        }, 100);
                     });
                 }
             })
             .then(data => {
                 // const finalResult = document.getElementById('detectionResults');
                 // finalResult.innerHTML = `最终结果: ${data.results}`;
-                showDetectionResults(data);
+                showDetectionResults(data.results);
+                parseCSVAndAddMarkers(data.results);
+                
             })
             .catch(error => console.error('Error:', error));
         }
@@ -261,13 +319,13 @@
             //<div> Implementation: can realize changing font color but may clear previous content when updating
             const detectionResults = document.getElementById('detectionResults');
             // 将消息分割成行
-            const lines = data.results.split('\n');
+            const lines = data.split('\n');
             // 清空之前的内容
             detectionResults.innerHTML = '';
             // 遍历每一行
             lines.forEach((line) => {
                 // 检查这一行是否包含"detected"
-                if (line.includes("detected")) {
+                if (line.includes("Detected")) {
                     // 如果包含"detected"，则以红色加粗格式显示
                     detectionResults.innerHTML += `<span class="detected">${line}</span><br>`;
                 } else {
@@ -276,6 +334,8 @@
                 }
             });
           }
+
+
     </script>
         
 

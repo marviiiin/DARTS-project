@@ -203,7 +203,7 @@ def get_final_result():
     fileContent = None
     selectedItem = data['selectedItem']
     # print(selectedItem)
-    resultsFile = rootFolder + selectedItem + 'logsFolder/detectionResults.txt'
+    resultsFile = rootFolder + selectedItem + 'detectionResultsWithGPS.txt'
     if(os.path.exists(resultsFile)):
         with open(resultsFile, 'r') as file:
             # print(f"{key} reading!\n")

@@ -602,11 +602,11 @@ def autoProcessing(rootFolder, childPipe, shutdown_event, outputFile, resFileNam
                     # Judge whether incidents occured in the video
                     trueRatio = np.sum( preds == 1 ) / preds.size
                     if(trueRatio<=0.3):
-                        tempWriteStr = original_filename_split + ": No Incident."
+                        tempWriteStr = original_filename_split + ",No Incident."
                     else:
-                        tempWriteStr = original_filename_split + ": Incident detected!"
+                        tempWriteStr = original_filename_split + ",Incident Detected!"
                 else:
-                    tempWriteStr = original_filename_split + ": No Incident."
+                    tempWriteStr = original_filename_split + ",No Incident."
                 with open(resFileName, 'a') as tempWriter:
                     portalocker.lock(file, portalocker.LOCK_EX)
                     tempWriter.write(tempWriteStr + '\n')
