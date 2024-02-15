@@ -9,7 +9,9 @@ from bailiAPLibWeb import autoProcessing
 from streamCaptureYouTube import streamCaptureYouTube
 import os, sys
 import threading
-from datetime import datetime
+from datetime import datetime, timedelta
+import pandas as pd
+from zoneinfo import ZoneInfo
 
 app = Flask(__name__)
 bootstrap=Bootstrap(app)
@@ -20,24 +22,24 @@ socketio = SocketIO(app)
 # Variables set up
 rootFolder = "C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/realtimeProcessing/"
 experimentFolder = None
-subFolders = ['.cacheFiles/', 'logsFolder/', 'processedFolder/', 'streamingFolder/', 'watchFolder/']
+subFolders = ['.cacheFiles/', 'recordsFolder/', 'processedFolder/', 'streamingFolder/', 'watchFolder/']
 outputFiles = {}
-outputFilesName = ['streamCaptureOutput', 'videoProcessingOutput', 'detectionResults', 'gpsFetchOutput']
-videoProcessProcess = None
-streamCaptureProcess = None
-# checkThread = None
-videoProcessingParentPipe = None
-videoProcessingChildPipe = None
-startDetectionOperationFlag = False
-stopDetectionOperationFlag = False
+outputFilesName = ['streamCaptureLogs', 'videoProcessingLogs', 'gpsFetchResults', 'detectionResultsLogs']
+detectionResultsFile = None
+
+processHandler = {'stream': None, 'video': None}
+# videoProcessingParentPipe = None
+# videoProcessingChildPipe = None
+youtube_url = None
+video_direction = None
 rtmp_url = "rtmp://131.247.15.242:8888/live/video01"
 # rtmp_url = "rtmp://127.0.0.1:8888/live/video01"
-youtube_url = None
-video_direction = 'Omission'
-shutdownEvent = Event()
-threadShutdwonEvent = threading.Event()
+detectionOperationFlags = {'start': False, 'stop': False, 'pause': False}
 # Statue variables for status of the detection program and each process
 statusDict = {'detectionStatus': False, 'streamCaptureStatus': False, 'videoProcessingStatus': False, 'gpsFetchStatus': False}
+
+shutdownEvents = {'stream': Event(), 'video': Event(), 'thread': threading.Event()}
+
 
 
 # socketio setup
@@ -85,13 +87,28 @@ def logs():
 def history():
     return render_template('history.html', active_page='history')
 
+@app.route('/gps-upload', methods=['POST'])
+def receive_gps_data():
+    if (not shutdownEvents['stream'].is_set() and outputFiles and os.path.exists(outputFiles['gpsFetchResults'])):
+        data = request.data
+        if data.isascii():  # 简单校验，确保接收到的是纯文本数据
+            with open(outputFiles['gpsFetchResults'], 'a') as file:
+                portalocker.lock(file, portalocker.LOCK_EX)
+                file.write(data.decode('utf-8') + '\n')
+                portalocker.unlock(file)
+            return 'Data received\n', 200
+        else:
+            return 'Invalid data format\n', 400
+
 @app.route('/start-detection', methods=['POST'])
 def start_detection():
-    global streamCaptureProcess, videoProcessProcess, videoProcessingParentPipe, videoProcessingChildPipe, \
-        video_direction, youtube_url, statusDict, startDetectionOperationFlag, experimentFolder, outputFiles
-    if(startDetectionOperationFlag or statusDict['detectionStatus']):
+    global processHandler, statusDict, youtube_url, video_direction, \
+        detectionOperationFlags, experimentFolder, outputFiles, detectionResultsFile
+    if(detectionOperationFlags['start'] or detectionOperationFlags['stop'] or detectionOperationFlags['pause']):
         return jsonify({'error': 'Operation in progress, please wait...'}), 429
-    startDetectionOperationFlag = True
+    if(statusDict['detectionStatus']):
+        return jsonify({'error': 'Detection has not been stopped, please stop it first...'}), 429
+    detectionOperationFlags['start'] = True
     socketio.emit('clear', {})
     data = request.json
     print(data)
@@ -115,72 +132,112 @@ def start_detection():
             os.makedirs(experimentFolder+eachFolder, exist_ok=True)
     # Update outputFolder
     for eachName in outputFilesName:
-        outputFiles[eachName] = experimentFolder + 'logsFolder/' + eachName + '.txt'
-    # Make sure each pipe has been closed
-    for myPipe in [videoProcessingParentPipe, videoProcessingChildPipe]:
-        if (myPipe is not None) and (not myPipe.closed):
-            myPipe.close()
-        myPipe = None
-    shutdownEvent.clear()
-    threadShutdwonEvent.clear()
-    videoProcessingParentPipe, videoProcessingChildPipe = Pipe(True)
+        outputFiles[eachName] = experimentFolder + 'recordsFolder/' + eachName + '.txt'
+    detectionResultsFile = experimentFolder + 'detectionResults.txt'
+    for key, value in shutdownEvents.items():
+        value.clear()
     # streamCaptureProcess = Process(target=streamCaptureRTMP, args=(rtmp_url, rootFolder, streamChildPipe))
-    streamCaptureProcess = Process(target=streamCaptureYouTube, args=(youtube_url, experimentFolder, video_direction, shutdownEvent, outputFiles['streamCaptureOutput']))
-    videoProcessProcess = Process(target = autoProcessing, args = (experimentFolder, videoProcessingChildPipe, shutdownEvent, outputFiles['videoProcessingOutput'], outputFiles['detectionResults']))
-    streamCaptureProcess.start()
+    processHandler['stream'] = Process(target=streamCaptureYouTube, args=(youtube_url, experimentFolder, video_direction, shutdownEvents['stream'], outputFiles['streamCaptureLogs']))
+    processHandler['video'] = Process(target = autoProcessing, args = (experimentFolder, shutdownEvents['video'], outputFiles['videoProcessingLogs'], outputFiles['detectionResultsLogs']))
+    processHandler['stream'].start()
     statusDict['streamCaptureStatus'] = True
+    statusDict['gpsFetchStatus'] = True
     socketio.emit('mainOutput', {'message': 'Stream capture process started.'}, room='logs')
-    videoProcessProcess.start()
+    processHandler['video'].start()
     statusDict['videoProcessingStatus'] = True
     socketio.emit('mainOutput', {'message': 'Video processing process started.'}, room='logs')
     # socketio.start_background_task(emitVideoProcessingResults, videoProcessingParentPipe, threadShutdwonEvent)
-    socketio.start_background_task(emitOutputFiles, outputFiles, threadShutdwonEvent)
+    socketio.start_background_task(emitOutputFiles, outputFiles, shutdownEvents['thread'])
     statusDict['detectionStatus'] = True
     socketio.emit('updateStatus', statusDict, room="detection")
-    startDetectionOperationFlag = False
+    detectionOperationFlags['start'] = False
     # Process the data here or call other Python functions with these values
     return jsonify({'status': 'success', 'youtubeUrl': youtube_url, 'droneDirection': drone_direction}), 200
 
 
 @app.route('/stop-detection', methods=['POST'])
 def stop_detection():
-    global videoProcessingParentPipe, videoProcessingChildPipe, statusDict, stopDetectionOperationFlag
-    if (stopDetectionOperationFlag):
+    global statusDict, detectionOperationFlags
+    if (detectionOperationFlags['start'] or detectionOperationFlags['stop'] or detectionOperationFlags['pause']):
         return jsonify({'error': 'Operation in progress, please wait...'}), 429
     if(not statusDict['detectionStatus']):
         return jsonify({'error': 'Detection has not been strated, please start it first...'}), 429
-    stopDetectionOperationFlag = True
-    shutdownEvent.set()
+    detectionOperationFlags['stop'] = True
+    shutdownEvents['stream'].set()
+    shutdownEvents['video'].set()
     # STOP part code here
-    if(videoProcessProcess is not None):
+    if(processHandler['video'] is not None):
         socketio.emit('mainOutput', {'message': 'Waiting for Video Processing process to stop.'}, room='logs')
     else:
         statusDict['videoProcessingStatus'] = False
         socketio.emit('updateStatus', statusDict, room='detection')
-    if(streamCaptureProcess is not None):
-        socketio.emit('mainOutput', {'message': 'Waiting for Stream Capture process to stop.'}, room='logs')
+    if(processHandler['stream'] is not None):
+        socketio.emit('mainOutput', {'message': 'Waiting for Stream Capture & GPS fetch process to stop.'}, room='logs')
     else:
         statusDict['streamCaptureStatus'] = False
         socketio.emit('updateStatus', statusDict, room='detection')
     while (statusDict['videoProcessingStatus'] or statusDict['streamCaptureStatus']):
         # print("stop detection checking...")
-        if(statusDict['videoProcessingStatus'] and (not videoProcessProcess.is_alive())):
+        if(statusDict['videoProcessingStatus'] and (not processHandler['video'].is_alive())):
             socketio.emit('mainOutput', {'message': 'Video Processing process stoped.'}, room='logs')
             statusDict['videoProcessingStatus'] = False
             socketio.emit('updateStatus', statusDict, room='detection')
-        if(statusDict['streamCaptureStatus'] and (not streamCaptureProcess.is_alive())):
-            socketio.emit('mainOutput', {'message': 'Stream Capture process stoped.'}, room='logs')
+        if(statusDict['streamCaptureStatus'] and (not processHandler['stream'].is_alive())):
+            socketio.emit('mainOutput', {'message': 'Stream Capture & GPS fetch process stoped.'}, room='logs')
             statusDict['streamCaptureStatus'] = False
+            statusDict['gpsFetchStatus'] = False
             socketio.emit('updateStatus', statusDict, room='detection')
 
         time.sleep(1)
 
     socketio.emit('mainOutput', {'message': 'All processes stoped.'}, room='logs')
     statusDict['detectionStatus'] = False
-    threadShutdwonEvent.set()
+    shutdownEvents['thread'].set()
     socketio.emit('updateStatus', statusDict, room='detection')
-    stopDetectionOperationFlag = False
+    detectionOperationFlags['stop'] = False
     return jsonify({'status': 'success'}), 200
+
+@app.route('/toggle-state', methods=['POST'])
+def toggle_state():
+    global processHandler, detectionOperationFlags, statusDict
+    if (detectionOperationFlags['start'] or detectionOperationFlags['stop'] or detectionOperationFlags['pause']):
+        return jsonify({'error': 'Operation in progress, please wait...'}), 429
+    if(not statusDict['detectionStatus']):
+        return jsonify({'error': 'Detection has not been strated, please start it first...'}), 429
+    detectionOperationFlags['pause'] = True
+    current_state = request.json.get('current_state')
+    if current_state == 'Pause Detection':
+        # 在这里添加代码来暂停你的程序
+        new_state = 'Resume Detection'
+        shutdownEvents['stream'].set()
+        while (statusDict['streamCaptureStatus']):
+            if(not processHandler['stream'].is_alive()):
+                socketio.emit('mainOutput', {'message': 'Stream Capture & GPS fetch process paused.'}, room='logs')
+                statusDict['streamCaptureStatus'] = False
+                statusDict['gpsFetchStatus'] = False
+                socketio.emit('updateStatus', statusDict, room='detection')
+            time.sleep(1)
+    elif(current_state == 'Resume Detection'):
+        # 在这里添加代码来恢复你的程序
+        new_state = 'Pause Detection'
+        shutdownEvents['stream'].clear()
+        processHandler['stream'] = Process(target=streamCaptureYouTube, args=(youtube_url, experimentFolder, video_direction, shutdownEvents['stream'], outputFiles['streamCaptureLogs']))
+        processHandler['stream'].start()
+        socketio.emit('mainOutput', {'message': 'Stream Capture & GPS fetch process started from pausing.'}, room='logs')
+        statusDict['streamCaptureStatus'] = True
+        statusDict['gpsFetchStatus'] = True
+        socketio.emit('updateStatus', statusDict, room='detection')
+    else:
+        new_state = 'Pause Detection'
+    detectionOperationFlags['pause'] = False
+    return jsonify(new_state=new_state), 200
+
+@app.route('/restart-server', methods=['POST'])
+def restart():
+    print("Restarting the Flask app...")
+    for key, value in shutdownEvents.items():
+        value.set()
+    os._exit(0)  # 让Flask应用退出
 
 @app.route('/get-highway-list', methods=['GET'])
 def get_list_a():
@@ -203,7 +260,7 @@ def get_final_result():
     fileContent = None
     selectedItem = data['selectedItem']
     # print(selectedItem)
-    resultsFile = rootFolder + selectedItem + 'detectionResultsWithGPS.txt'
+    resultsFile = rootFolder + selectedItem + 'detectionResults.txt'
     if(os.path.exists(resultsFile)):
         with open(resultsFile, 'r') as file:
             # print(f"{key} reading!\n")
@@ -238,20 +295,60 @@ def get_final_result():
 #     socketio.emit('mainOutput', {'message': 'emitVideoProcessingResults thread stopped!'}, room='logs')
 
 def emitOutputFiles(outputFiles, threadShutdwonEvent):
+    time.sleep(5)   # Wait to let every process starts first
+    detectionResultsLogsNum = 0
     while not threadShutdwonEvent.is_set():  # 检查事件是否被设置
         socketio.emit('emitOutputFiles', {'message': "Checking files..."}, room='logs')
         fileContent = None
         for key, value in outputFiles.items():
-            # socketio.emit('emitOutputFiles', {'message': f"Checking file of {key}"}, room='logs')
             if(os.path.exists(value)):
-                # print(f"{key} exists!\n")
                 with open(value, 'r') as file:
-                    # print(f"{key} reading!\n")
                     portalocker.lock(file, portalocker.LOCK_SH)
                     fileContent = file.read()
                     portalocker.unlock(file)
-                if(key=='detectionResults'):
-                    socketio.emit(key, {'message': fileContent}, room='detection')
+                if(key=='detectionResultsLogs'):
+                    # Begin to process and combine the GPS coordinates
+                    fileLines = fileContent.split('\n')
+                    if((detectionResultsLogsNum < len(fileLines))):
+                        if (not os.path.exists(outputFiles['gpsFetchResults'])):
+                            break
+                        # New result came, need to generate new detectionResults.txt file
+                        # just append new results to the .ext file
+                        # The format of the detectionResultsLogs.txt file is: videoFileName(videoDirection-datetime,(No Incident.) or (Incident Detected!)\n)
+                        # Read the GPS coordinates file, the format of the file is: datetime,latitude,longitude\n
+                        gpsDf = pd.read_csv(outputFiles['gpsFetchResults'], header=None, names=['datetime', 'latitude', 'longitude'])
+                        # 将'datetime'列的字符串转换为datetime对象，这里指定了自定义的格式
+                        gpsDf['datetime'] = pd.to_datetime(gpsDf['datetime'], format='%Y%m%d_%H%M%S')
+                        # 首先将时间本地化为UTC（如果原始时间代表的是UTC时间），然后转换到"America/New_York"时区
+                        gpsDf['datetime'] = gpsDf['datetime'].dt.tz_localize(ZoneInfo("UTC")).dt.tz_convert(ZoneInfo("America/New_York"))
+                        # 确保'latitude'和'longitude'列为float64类型
+                        gpsDf['latitude'] = gpsDf['latitude'].astype('float64')
+                        gpsDf['longitude'] = gpsDf['longitude'].astype('float64')
+                        for i in range(detectionResultsLogsNum, len(fileLines)):
+                            datetimeIdx = datetime.strptime(fileLines[i].split(',')[0].split('-')[1], "%Y%m%d_%H%M%S")
+                            # 创建时间区间
+                            start_time = datetimeIdx
+                            end_time = datetimeIdx + timedelta(minutes=2)
+                            # 过滤df以获取datetime列在指定时间区间内的记录
+                            filtered_df = gpsDf[(gpsDf['datetime'] >= start_time) & (gpsDf['datetime'] <= end_time)]
+                            # 计算过滤后的记录的latitude和longitude的平均值
+                            latitude_mean = filtered_df['latitude'].mean()
+                            longitude_mean = filtered_df['longitude'].mean()
+                            # 检查平均值是否为NaN
+                            if ((not pd.isna(latitude_mean)) and (not pd.isna(longitude_mean))):
+                                # splicing results
+                                resStr = fileLines[i] + ',' + str(latitude_mean) + ',' + str(longitude_mean)
+                                with open(detectionResultsFile, 'a') as file:
+                                    portalocker.lock(file, portalocker.LOCK_EX)
+                                    file.write(resStr + '\n')
+                                    portalocker.unlock(file)
+                        detectionResultsLogsNum = len(fileLines)
+                        # Read file content of detectionResultsFile and emit
+                        with open(detectionResultsFile, 'a') as file:
+                            portalocker.lock(file, portalocker.LOCK_SH)
+                            fileContent = file.read()
+                            portalocker.unlock(file)
+                        socketio.emit('detectionResults', {'message': fileContent}, room='detection')
                 else:
                     socketio.emit(key, {'message': fileContent}, room='logs')
                     

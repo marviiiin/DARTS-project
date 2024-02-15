@@ -1,0 +1,6 @@
+@echo off
+:loop
+echo Starting Flask app...
+C:/Users/baili/AppData/Local/anaconda3/envs/droneProject/python.exe c:/Users/baili/Documents/GitHub/Drone_project/flaskAPP/app.py
+echo Flask app exited. Restarting...
+goto loop

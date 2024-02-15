@@ -1,4 +1,4 @@
-{% extends 'bootstrap/base.html' %}
+{% extends 'base.html' %}
 {% block head %}
 {{ super() }}  <!-- 保留 base.html 中的原始 head 内容 -->
 <link rel="shortcut icon" href="{{ url_for('static', filename='icons8-UAV-64.png') }}">
@@ -122,19 +122,19 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
     <script type="text/javascript" charset="utf-8">
         document.addEventListener('DOMContentLoaded', () => {
-            var socket = io.connect(location.protocol + '//' + document.domain + ':' + location.port);
-            var messageShown = false;
-            socket.on('connect', () => {
-                socket.emit('join', {room: 'history'});
-            });
-            socket.on('stop', () => {
-                // 查找文档中所有的textarea元素
-                var textareas = document.querySelectorAll('textarea');
-                // 遍历每一个textarea，并清空其内容
-                textareas.forEach(function(textarea) {
-                    textarea.value = '';
-                });
-          });
+        //     var socket = io.connect(location.protocol + '//' + document.domain + ':' + location.port);
+        //     var messageShown = false;
+        //     socket.on('connect', () => {
+        //         socket.emit('join', {room: 'history'});
+        //     });
+        //     socket.on('clear', () => {
+        //         // 查找文档中所有的textarea元素
+        //         var textareas = document.querySelectorAll('textarea');
+        //         // 遍历每一个textarea，并清空其内容
+        //         textareas.forEach(function(textarea) {
+        //             textarea.value = '';
+        //         });
+        //   });
           
             // 假设函数fetchhighwayList()在页面加载时被调用以填充列表A
             fetchHighwayList();

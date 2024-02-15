@@ -89,7 +89,7 @@ def get_video_duration(filename):
 #     return duration
 
 
-def autoProcessing(rootFolder, childPipe, shutdown_event, outputFile, resFileName):
+def autoProcessing(rootFolder, shutdown_event, outputFile, resFileName):
 
     # Set seed to ensure reproductivity
     setup_seed(199)
@@ -98,7 +98,7 @@ def autoProcessing(rootFolder, childPipe, shutdown_event, outputFile, resFileNam
     filePath = rootFolder + "\\.cacheFiles\\"
     watchFolder = rootFolder + '/watchFolder/'
     # print("Current file path is: %s" % rootFolder)
-    with open(outputFile, 'w') as file:
+    with open(outputFile, 'a') as file:
         portalocker.lock(file, portalocker.LOCK_EX)
         file.write("Current file path is: %s\n" % rootFolder)
         portalocker.unlock(file)

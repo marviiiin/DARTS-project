@@ -11,7 +11,7 @@ def streamCaptureYouTube(youtube_url, rootFolder, video_direction, shutdown_even
     watch_folder = rootFolder+'watchFolder/'
     os.makedirs(output_folder, exist_ok=True)
     os.makedirs(watch_folder, exist_ok=True)
-    with open(outputFile, 'w') as file:
+    with open(outputFile, 'a') as file:
         portalocker.lock(file, portalocker.LOCK_EX)
         file.write('Stream capture process started!\n')
         portalocker.unlock(file)
