@@ -12,6 +12,7 @@ import threading
 from datetime import datetime, timedelta
 import pandas as pd
 from zoneinfo import ZoneInfo
+import math
 
 app = Flask(__name__)
 bootstrap=Bootstrap(app)
@@ -89,9 +90,9 @@ def history():
 
 @app.route('/gps-upload', methods=['POST'])
 def receive_gps_data():
-    if (not shutdownEvents['stream'].is_set() and outputFiles and os.path.exists(outputFiles['gpsFetchResults'])):
+    if (not shutdownEvents['video'].is_set() and outputFiles):
         data = request.data
-        if data.isascii():  # 简单校验，确保接收到的是纯文本数据
+        if (data.isascii() and (len(data.decode('utf-8').split(','))>=3)):  # 简单校验，确保接收到的是纯文本数据
             with open(outputFiles['gpsFetchResults'], 'a') as file:
                 portalocker.lock(file, portalocker.LOCK_EX)
                 file.write(data.decode('utf-8') + '\n')
@@ -235,8 +236,10 @@ def toggle_state():
 @app.route('/restart-server', methods=['POST'])
 def restart():
     print("Restarting the Flask app...")
-    for key, value in shutdownEvents.items():
-        value.set()
+    for key, value in processHandler.items():
+        if(value is not None):
+            value.terminate()
+            value.join()
     os._exit(0)  # 让Flask应用退出
 
 @app.route('/get-highway-list', methods=['GET'])
@@ -296,7 +299,6 @@ def get_final_result():
 
 def emitOutputFiles(outputFiles, threadShutdwonEvent):
     time.sleep(5)   # Wait to let every process starts first
-    detectionResultsLogsNum = 0
     while not threadShutdwonEvent.is_set():  # 检查事件是否被设置
         socketio.emit('emitOutputFiles', {'message': "Checking files..."}, room='logs')
         fileContent = None
@@ -307,11 +309,19 @@ def emitOutputFiles(outputFiles, threadShutdwonEvent):
                     fileContent = file.read()
                     portalocker.unlock(file)
                 if(key=='detectionResultsLogs'):
+                    detectionResultsFileContent = None
+                    with open(detectionResultsFile, 'r') as file:
+                        portalocker.lock(file, portalocker.LOCK_SH)
+                        detectionResultsFileContent = file.read()
+                        portalocker.unlock(file)
+                    detectionResultsFileLines = detectionResultsFileContent.split('\n')
                     # Begin to process and combine the GPS coordinates
                     fileLines = fileContent.split('\n')
-                    if((detectionResultsLogsNum < len(fileLines))):
+                    if((len(detectionResultsFileLines) < len(fileLines))):
                         if (not os.path.exists(outputFiles['gpsFetchResults'])):
                             break
+                        # 从B中删除所有包含A中所有字符串的元素
+                        filteredFileLines = [item for item in fileLines if not all(substring in item for substring in detectionResultsFileLines)]
                         # New result came, need to generate new detectionResults.txt file
                         # just append new results to the .ext file
                         # The format of the detectionResultsLogs.txt file is: videoFileName(videoDirection-datetime,(No Incident.) or (Incident Detected!)\n)
@@ -324,11 +334,11 @@ def emitOutputFiles(outputFiles, threadShutdwonEvent):
                         # 确保'latitude'和'longitude'列为float64类型
                         gpsDf['latitude'] = gpsDf['latitude'].astype('float64')
                         gpsDf['longitude'] = gpsDf['longitude'].astype('float64')
-                        for i in range(detectionResultsLogsNum, len(fileLines)):
-                            datetimeIdx = datetime.strptime(fileLines[i].split(',')[0].split('-')[1], "%Y%m%d_%H%M%S")
+                        for i in range(0, len(filteredFileLines)):
+                            datetimeIdx = datetime.strptime(filteredFileLines[i].split(',')[0].split('-')[0], "%Y%m%d_%H%M%S")
                             # 创建时间区间
                             start_time = datetimeIdx
-                            end_time = datetimeIdx + timedelta(minutes=2)
+                            end_time = datetimeIdx + timedelta(seconds=math.ceil(float(filteredFileLines[i].split(',')[1])))
                             # 过滤df以获取datetime列在指定时间区间内的记录
                             filtered_df = gpsDf[(gpsDf['datetime'] >= start_time) & (gpsDf['datetime'] <= end_time)]
                             # 计算过滤后的记录的latitude和longitude的平均值
@@ -337,12 +347,11 @@ def emitOutputFiles(outputFiles, threadShutdwonEvent):
                             # 检查平均值是否为NaN
                             if ((not pd.isna(latitude_mean)) and (not pd.isna(longitude_mean))):
                                 # splicing results
-                                resStr = fileLines[i] + ',' + str(latitude_mean) + ',' + str(longitude_mean)
+                                resStr = filteredFileLines[i] + ',' + str(latitude_mean) + ',' + str(longitude_mean)
                                 with open(detectionResultsFile, 'a') as file:
                                     portalocker.lock(file, portalocker.LOCK_EX)
                                     file.write(resStr + '\n')
                                     portalocker.unlock(file)
-                        detectionResultsLogsNum = len(fileLines)
                         # Read file content of detectionResultsFile and emit
                         with open(detectionResultsFile, 'a') as file:
                             portalocker.lock(file, portalocker.LOCK_SH)

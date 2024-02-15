@@ -211,7 +211,7 @@ def autoProcessing(rootFolder, shutdown_event, outputFile, resFileName):
                 # startTime = time.perf_counter()
                 # darknet processing
                 print('#'*20 + original_filename + '#'*20)
-                background_direction = original_filename.split('-')[0]
+                background_direction = original_filename.split('.')[0].split('-')[1]
                 # background_direction = "left"
                 original_filename_split = original_filename.split('.')[0]
                 print("Filename: %s with background direction of: %s\n\n" % (original_filename_split, background_direction))
@@ -602,11 +602,11 @@ def autoProcessing(rootFolder, shutdown_event, outputFile, resFileName):
                     # Judge whether incidents occured in the video
                     trueRatio = np.sum( preds == 1 ) / preds.size
                     if(trueRatio<=0.3):
-                        tempWriteStr = original_filename_split + ",No Incident."
+                        tempWriteStr = original_filename_split + ',' + str(videoDuration) + ",No Incident."
                     else:
-                        tempWriteStr = original_filename_split + ",Incident Detected!"
+                        tempWriteStr = original_filename_split + ',' + str(videoDuration) + ",Incident Detected!"
                 else:
-                    tempWriteStr = original_filename_split + ",No Incident."
+                    tempWriteStr = original_filename_split + ',' + str(videoDuration) + ",No Incident."
                 with open(resFileName, 'a') as tempWriter:
                     portalocker.lock(file, portalocker.LOCK_EX)
                     tempWriter.write(tempWriteStr + '\n')

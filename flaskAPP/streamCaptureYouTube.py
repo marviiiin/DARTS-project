@@ -37,7 +37,7 @@ def streamCaptureYouTube(youtube_url, rootFolder, video_direction, shutdown_even
                     file.write('Recording live broadcast...\n')
                     portalocker.unlock(file)
                 timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-                segment_path = output_folder + video_direction + f"-{timestamp}.mp4"
+                segment_path = output_folder + f'{timestamp}' + '-' + video_direction + ".mp4"
                 # segment_path = os.path.join(output_folder, f"segment_{timestamp}.mp4")
                 output = av.open(segment_path, mode='w', format='mp4')
                 stream = output.add_stream(template=container.streams.video[0])
