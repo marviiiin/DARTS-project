@@ -3,7 +3,7 @@
 {% block title %}Highway Incidents Detection Platform{% endblock %}
 
 {% block content %}
-<div class="container mt-3">
+<div class="container mt-3 mb-3">
   <h2 class="text-center">Automatic Highway Incidents Detection Platform</h2>
   <h2 class="text-center mb-3">Logs</h2>
   <div class="form-group">
@@ -30,19 +30,11 @@
     <label for="emitOutputFiles">Reading Output of Each Process Thread</label>
     <textarea class="form-control" id="emitOutputFiles" rows="4" placeholder="Formatted Outputs..."></textarea>
   </div>
-  <div class="row">
-    <div class="col-md-3">
-      <!-- class="mb-3 mt-3" is used to control the top and bottom margin-->
-      <div class="d-flex flex-column justify-content-start align-items-center mb-3 mt-3" style="height: auto;">
-        <!-- class="my-2" is used to control the margin between its up and bottom buttons-->
-        <!-- <button type="button" class="btn btn-primary w-75 my-1" id="startDetection">Start Detection</button>
-        <button type="button" class="btn btn-secondary w-75 my-1" id="pauseResumeDetection">Pause Detection</button> -->
-        <!-- <button type="button" class="btn btn-secondary w-75 my-1" id="stopDetection">Stop Detection</button> -->
-        <button type="button" class="btn btn-danger w-75 my-2" id="restartServer">Restart Web Server</button>
-        <!-- <input type="text" class="form-control w-75 my-2" id="infoBox" readonly placeholder="Connection Status" style="text-align: center;">   -->
-      </div>    
-    </div>
+
+  <div class="d-flex justify-content-center align-items-center" style="height: auto;">
+    <button type="button" class="btn btn-danger w-auto my-2" id="restartServer">Restart Web Server</button>
   </div>
+
   </div>
   
 {% endblock %}
@@ -93,7 +85,7 @@
                 });
           });
         });
-        
+
         document.getElementById("restartServer").addEventListener("click", function() {
             fetch('/restart-server', {
                 method: 'POST',

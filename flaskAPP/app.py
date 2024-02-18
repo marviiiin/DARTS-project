@@ -1,4 +1,5 @@
-from flask import Flask, render_template, request, jsonify
+from flask import Flask, redirect, url_for, render_template, request, jsonify
+from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 from flask_bootstrap import Bootstrap
 from flask_socketio import SocketIO, join_room
 import time
@@ -16,7 +17,7 @@ import math
 
 app = Flask(__name__)
 bootstrap=Bootstrap(app)
-# app.config['SECRET_KEY'] = 'secret!'
+app.config['SECRET_KEY'] = 'secret!'
 socketio = SocketIO(app)
 
 
@@ -40,6 +41,60 @@ detectionOperationFlags = {'start': False, 'stop': False, 'pause': False}
 statusDict = {'detectionStatus': False, 'streamCaptureStatus': False, 'videoProcessingStatus': False, 'gpsFetchStatus': False}
 
 shutdownEvents = {'stream': Event(), 'video': Event(), 'thread': threading.Event()}
+
+# Flask-Login配置
+login_manager = LoginManager()
+login_manager.init_app(app)
+login_manager.login_view = 'login'  # 未认证用户将被重定向到的登录视图的名称
+
+# 假设的用户存储
+users = {'admin': {'password': 'usfsumlab'}}
+
+# 用户类
+class User(UserMixin):
+    def __init__(self, id):
+        self.id = id
+
+# 用户加载函数
+@login_manager.user_loader
+def load_user(user_id):
+    if user_id in users:
+        return User(user_id)
+    return None
+
+@app.route('/')
+def home():
+    # 如果用户已经登录，则重定向到detection路由
+    if current_user.is_authenticated:
+        return redirect(url_for('detection'))
+    # 否则，重定向到登录页面
+    return redirect(url_for('login'))
+
+# 登录路由
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if request.method == 'POST':
+        username = request.form['username']
+        password = request.form['password']
+        if username in users and users[username]['password'] == password:
+            user = User(username)
+            login_user(user)
+            return redirect(url_for('detection'))
+        else:
+            return 'Invalid username or password'
+    return render_template('login.html', active_page='login')
+
+# 受保护的路由
+@app.route('/protected')
+@login_required
+def protected():
+    return 'Logged in as: ' + UserMixin.get_id(current_user)  # 使用current_user获取当前登录的用户
+
+# 登出路由
+@app.route('/logout')
+def logout():
+    logout_user()
+    return redirect(url_for('login'))
 
 
 
@@ -76,32 +131,70 @@ def handle_disconnect():
 
 
 # Router set up
-@app.route('/')
+@app.route('/detection')
+@login_required
 def detection():
     return render_template('detection.html', active_page='detection')
 
 @app.route('/logs')
+@login_required
 def logs():
     return render_template('logs.html', active_page='logs')
 
 @app.route('/history')
+@login_required
 def history():
     return render_template('history.html', active_page='history')
 
 @app.route('/gps-upload', methods=['POST'])
 def receive_gps_data():
-    if (not shutdownEvents['video'].is_set() and outputFiles):
-        data = request.data
-        if (data.isascii() and (len(data.decode('utf-8').split(','))>=3)):  # 简单校验，确保接收到的是纯文本数据
-            with open(outputFiles['gpsFetchResults'], 'a') as file:
-                portalocker.lock(file, portalocker.LOCK_EX)
-                file.write(data.decode('utf-8') + '\n')
-                portalocker.unlock(file)
-            return 'Data received\n', 200
-        else:
-            return 'Invalid data format\n', 400
+    if(not data.isascii()):
+        return 'Data received\n', 200
+    data = request.data.decode('utf-8')
+    print(data)
+    if(len(data)<50):
+        return 'Data received\n', 200
+    dataSlices = data.split(',')
+    if((not dataSlices[1]=='N') and (not dataSlices[1]=='S')):
+        return 'Data received\n', 200
+    if((not dataSlices[3]=='W') and (not dataSlices[3]=='E')):
+        return 'Data received\n', 200
+    if(('.' not in dataSlices[0]) and ('.' not in dataSlices[2])):
+        return 'Data received\n', 200
+    # Begin processing
+    print('Begin to process...')
+    latDD = dataSlices[0][0:2]
+    latMM = dataSlices[0][2:]
+    latitudeRes = int(latDD) + ((float(latMM))/60)
+    if(dataSlices[1]=='S'):
+        latitudeRes = -latitudeRes
+    lonDD = dataSlices[2][0:3]
+    lonMM = dataSlices[2][3:]
+    longitudeRes = int(lonDD) + (float(lonMM)/60)
+    if(dataSlices[3]=='W'):
+        longitudeRes = -longitudeRes
+    datetimeStr = dataSlices[4] + '_' + dataSlices[5]
+    datetimeRes = datetime.strptime(datetimeStr, '%m%d%y_%H%M%S')
+    datetimeStr = datetime.strftime(datetimeRes, '%Y%m%d_%H%M%S')
+    finalStr = datetimeStr + ',' + str(latitudeRes) + ',' + str(longitudeRes)
+    with open(outputFiles['gpsFetchResults'], 'a') as file:
+        portalocker.lock(file, portalocker.LOCK_EX)
+        file.write(finalStr + '\n')
+        portalocker.unlock(file)
+    return 'Data received\n', 200
+    # if (not shutdownEvents['video'].is_set() and outputFiles):
+    #     data = request.data
+    #     if (data.isascii() and (len(data.decode('utf-8').split(','))>=3)):  # 简单校验，确保接收到的是纯文本数据
+    #         with open(outputFiles['gpsFetchResults'], 'a') as file:
+    #             portalocker.lock(file, portalocker.LOCK_EX)
+    #             file.write(data.decode('utf-8') + '\n')
+    #             portalocker.unlock(file)
+    #         return 'Data received\n', 200
+    #     else:
+    #         return 'Invalid data format\n', 400
 
 @app.route('/start-detection', methods=['POST'])
+@login_required
 def start_detection():
     global processHandler, statusDict, youtube_url, video_direction, \
         detectionOperationFlags, experimentFolder, outputFiles, detectionResultsFile
@@ -134,7 +227,11 @@ def start_detection():
     # Update outputFolder
     for eachName in outputFilesName:
         outputFiles[eachName] = experimentFolder + 'recordsFolder/' + eachName + '.txt'
+        with open(outputFiles[eachName], 'w') as file:
+            file.write('')
     detectionResultsFile = experimentFolder + 'detectionResults.txt'
+    with open(detectionResultsFile, 'w') as file:
+        file.write('')
     for key, value in shutdownEvents.items():
         value.clear()
     # streamCaptureProcess = Process(target=streamCaptureRTMP, args=(rtmp_url, rootFolder, streamChildPipe))
@@ -157,6 +254,7 @@ def start_detection():
 
 
 @app.route('/stop-detection', methods=['POST'])
+@login_required
 def stop_detection():
     global statusDict, detectionOperationFlags
     if (detectionOperationFlags['start'] or detectionOperationFlags['stop'] or detectionOperationFlags['pause']):
@@ -199,6 +297,7 @@ def stop_detection():
     return jsonify({'status': 'success'}), 200
 
 @app.route('/toggle-state', methods=['POST'])
+@login_required
 def toggle_state():
     global processHandler, detectionOperationFlags, statusDict
     if (detectionOperationFlags['start'] or detectionOperationFlags['stop'] or detectionOperationFlags['pause']):
@@ -234,6 +333,7 @@ def toggle_state():
     return jsonify(new_state=new_state), 200
 
 @app.route('/restart-server', methods=['POST'])
+@login_required
 def restart():
     print("Restarting the Flask app...")
     for key, value in processHandler.items():
@@ -243,12 +343,14 @@ def restart():
     os._exit(0)  # 让Flask应用退出
 
 @app.route('/get-highway-list', methods=['GET'])
+@login_required
 def get_list_a():
     # 返回列表A的数据，示例为静态列表
     highwayFolders = [d for d in os.listdir(rootFolder) if os.path.isdir(os.path.join(rootFolder, d))]
     return jsonify(highwayFolders)
 
 @app.route('/get-datetime-list', methods=['POST'])
+@login_required
 def get_list_b():
     data = request.get_json()
     selectedItem = data['selectedItem']
@@ -258,6 +360,7 @@ def get_list_b():
     return jsonify(datetimeFolders)
 
 @app.route('/get-detection-result', methods=['POST'])
+@login_required
 def get_final_result():
     data = request.get_json()
     fileContent = None
