@@ -148,13 +148,16 @@ def history():
 
 @app.route('/gps-upload', methods=['POST'])
 def receive_gps_data():
+    data = request.data.decode('utf-8')
+    # print(request.headers.get('Content-Type'))
+    print(data)
     if(not data.isascii()):
         return 'Data received\n', 200
-    data = request.data.decode('utf-8')
-    print(data)
-    if(len(data)<50):
+    if((len(data)<45) or (len(data)>60)):
         return 'Data received\n', 200
     dataSlices = data.split(',')
+    if(len(dataSlices)!=9):
+        return 'Data received\n', 200
     if((not dataSlices[1]=='N') and (not dataSlices[1]=='S')):
         return 'Data received\n', 200
     if((not dataSlices[3]=='W') and (not dataSlices[3]=='E')):
@@ -162,7 +165,8 @@ def receive_gps_data():
     if(('.' not in dataSlices[0]) and ('.' not in dataSlices[2])):
         return 'Data received\n', 200
     # Begin processing
-    print('Begin to process...')
+    # if (not shutdownEvents['video'].is_set() and outputFiles):
+    # print('Begin to process...')
     latDD = dataSlices[0][0:2]
     latMM = dataSlices[0][2:]
     latitudeRes = int(latDD) + ((float(latMM))/60)
@@ -173,14 +177,19 @@ def receive_gps_data():
     longitudeRes = int(lonDD) + (float(lonMM)/60)
     if(dataSlices[3]=='W'):
         longitudeRes = -longitudeRes
-    datetimeStr = dataSlices[4] + '_' + dataSlices[5]
-    datetimeRes = datetime.strptime(datetimeStr, '%m%d%y_%H%M%S')
+    datetimeStr = dataSlices[4] + '_' + dataSlices[5].split('.')[0]
+    datetimeRes = datetime.strptime(datetimeStr, '%d%m%y_%H%M%S')
+    # 首先将时间本地化为UTC（如果原始时间代表的是UTC时间），然后转换到"America/New_York"时区
+    datetimeRes = datetimeRes.replace(tzinfo=ZoneInfo("UTC")).astimezone(ZoneInfo("America/New_York"))
     datetimeStr = datetime.strftime(datetimeRes, '%Y%m%d_%H%M%S')
-    finalStr = datetimeStr + ',' + str(latitudeRes) + ',' + str(longitudeRes)
-    with open(outputFiles['gpsFetchResults'], 'a') as file:
-        portalocker.lock(file, portalocker.LOCK_EX)
-        file.write(finalStr + '\n')
-        portalocker.unlock(file)
+    # finalStr = datetimeStr + ',' + str(latitudeRes) + ',' + str(longitudeRes)
+    finalStr = datetimeStr + f",{latitudeRes:.9f}" + f",{longitudeRes:.9f}"
+    print(f"Final result to save in a csv file is: {finalStr}\n")
+    if (not shutdownEvents['video'].is_set() and outputFiles):
+        with open(outputFiles['gpsFetchResults'], 'a') as file:
+            portalocker.lock(file, portalocker.LOCK_EX)
+            file.write(finalStr + '\n')
+            portalocker.unlock(file)
     return 'Data received\n', 200
     # if (not shutdownEvents['video'].is_set() and outputFiles):
     #     data = request.data
@@ -432,8 +441,6 @@ def emitOutputFiles(outputFiles, threadShutdwonEvent):
                         gpsDf = pd.read_csv(outputFiles['gpsFetchResults'], header=None, names=['datetime', 'latitude', 'longitude'])
                         # 将'datetime'列的字符串转换为datetime对象，这里指定了自定义的格式
                         gpsDf['datetime'] = pd.to_datetime(gpsDf['datetime'], format='%Y%m%d_%H%M%S')
-                        # 首先将时间本地化为UTC（如果原始时间代表的是UTC时间），然后转换到"America/New_York"时区
-                        gpsDf['datetime'] = gpsDf['datetime'].dt.tz_localize(ZoneInfo("UTC")).dt.tz_convert(ZoneInfo("America/New_York"))
                         # 确保'latitude'和'longitude'列为float64类型
                         gpsDf['latitude'] = gpsDf['latitude'].astype('float64')
                         gpsDf['longitude'] = gpsDf['longitude'].astype('float64')
