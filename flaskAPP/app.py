@@ -38,7 +38,7 @@ rtmp_url = "rtmp://131.247.15.242:8888/live/video01"
 # rtmp_url = "rtmp://127.0.0.1:8888/live/video01"
 detectionOperationFlags = {'start': False, 'stop': False, 'pause': False}
 # Statue variables for status of the detection program and each process
-statusDict = {'detectionStatus': False, 'streamCaptureStatus': False, 'videoProcessingStatus': False, 'gpsFetchStatus': False}
+statusDict = {'detectionStatus': False, 'pauseStatus': False, 'streamCaptureStatus': False, 'videoProcessingStatus': False, 'gpsFetchStatus': False}
 
 shutdownEvents = {'stream': Event(), 'video': Event(), 'thread': threading.Event()}
 
@@ -278,6 +278,7 @@ def stop_detection():
         socketio.emit('mainOutput', {'message': 'Waiting for Video Processing process to stop.'}, room='logs')
     else:
         statusDict['videoProcessingStatus'] = False
+        statusDict['gpsFetchStatus'] = False
         socketio.emit('updateStatus', statusDict, room='detection')
     if(processHandler['stream'] is not None):
         socketio.emit('mainOutput', {'message': 'Waiting for Stream Capture & GPS fetch process to stop.'}, room='logs')
@@ -289,11 +290,12 @@ def stop_detection():
         if(statusDict['videoProcessingStatus'] and (not processHandler['video'].is_alive())):
             socketio.emit('mainOutput', {'message': 'Video Processing process stoped.'}, room='logs')
             statusDict['videoProcessingStatus'] = False
+            statusDict['gpsFetchStatus'] = False
             socketio.emit('updateStatus', statusDict, room='detection')
         if(statusDict['streamCaptureStatus'] and (not processHandler['stream'].is_alive())):
             socketio.emit('mainOutput', {'message': 'Stream Capture & GPS fetch process stoped.'}, room='logs')
             statusDict['streamCaptureStatus'] = False
-            statusDict['gpsFetchStatus'] = False
+            # statusDict['gpsFetchStatus'] = False
             socketio.emit('updateStatus', statusDict, room='detection')
 
         time.sleep(1)
@@ -314,32 +316,33 @@ def toggle_state():
     if(not statusDict['detectionStatus']):
         return jsonify({'error': 'Detection has not been strated, please start it first...'}), 429
     detectionOperationFlags['pause'] = True
-    current_state = request.json.get('current_state')
-    if current_state == 'Pause Detection':
-        # 在这里添加代码来暂停你的程序
-        new_state = 'Resume Detection'
-        shutdownEvents['stream'].set()
-        while (statusDict['streamCaptureStatus']):
-            if(not processHandler['stream'].is_alive()):
-                socketio.emit('mainOutput', {'message': 'Stream Capture & GPS fetch process paused.'}, room='logs')
-                statusDict['streamCaptureStatus'] = False
-                statusDict['gpsFetchStatus'] = False
-                socketio.emit('updateStatus', statusDict, room='detection')
-            time.sleep(1)
-    elif(current_state == 'Resume Detection'):
+    # current_state = request.json.get('current_state')
+    if statusDict['pauseStatus']:
         # 在这里添加代码来恢复你的程序
-        new_state = 'Pause Detection'
+        # new_state = 'Pause Detection'
         shutdownEvents['stream'].clear()
         processHandler['stream'] = Process(target=streamCaptureYouTube, args=(youtube_url, experimentFolder, video_direction, shutdownEvents['stream'], outputFiles['streamCaptureLogs']))
         processHandler['stream'].start()
         socketio.emit('mainOutput', {'message': 'Stream Capture & GPS fetch process started from pausing.'}, room='logs')
         statusDict['streamCaptureStatus'] = True
-        statusDict['gpsFetchStatus'] = True
+        # statusDict['gpsFetchStatus'] = True
+        statusDict['pauseStatus'] = False
         socketio.emit('updateStatus', statusDict, room='detection')
     else:
-        new_state = 'Pause Detection'
+        # 在这里添加代码来暂停你的程序
+        # new_state = 'Resume Detection'
+        shutdownEvents['stream'].set()
+        while (statusDict['streamCaptureStatus']):
+            time.sleep(1)
+            if(not processHandler['stream'].is_alive()):
+                socketio.emit('mainOutput', {'message': 'Stream Capture & GPS fetch process paused.'}, room='logs')
+                statusDict['streamCaptureStatus'] = False
+                # statusDict['gpsFetchStatus'] = False
+                statusDict['pauseStatus'] = True
+                socketio.emit('updateStatus', statusDict, room='detection')
     detectionOperationFlags['pause'] = False
-    return jsonify(new_state=new_state), 200
+    # return jsonify(new_state=new_state), 200
+    return jsonify({'status': 'success'}), 200
 
 @app.route('/restart-server', methods=['POST'])
 @login_required

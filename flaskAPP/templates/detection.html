@@ -261,12 +261,19 @@
                 // detection Started
                 startButton.disabled = true;
                 stopButton.disabled = false;
-                document.getElementById('pauseResumeDetection').disabled = false;
+                if(data.pauseStatus) {
+                  document.getElementById('pauseResumeDetection').disabled = false;
+                  document.getElementById('pauseResumeDetection').textContent = "Resume Detection";
+                } else {
+                  document.getElementById('pauseResumeDetection').disabled = false;
+                  document.getElementById('pauseResumeDetection').textContent = "Pause Detection";
+                }
               } else {
                 // detection Stoped
                 startButton.disabled = false;
                 stopButton.disabled = true;
                 document.getElementById('pauseResumeDetection').disabled = true;
+                document.getElementById('pauseResumeDetection').textContent = "Pause Detection";
               }
               //streamCaptureStatus
               if(data.streamCaptureStatus) {
@@ -374,7 +381,7 @@
       // 立即禁用按钮
       this.disabled = true;  
       document.getElementById('startDetection').disabled = true;
-      document.getElementById('pauseResumeDetection').textContent = "Pause Detection";
+      // document.getElementById('pauseResumeDetection').textContent = "Pause Detection";
       document.getElementById('pauseResumeDetection').disabled = true;
       fetch('/stop-detection', {
             method: 'POST',
@@ -401,19 +408,19 @@
       this.disabled = true;
       document.getElementById('startDetection').disabled = true;
       document.getElementById('stopDetection').disabled = true;
-      var currentState = this.textContent || this.innerText; // 兼容不同浏览器
+      // var currentState = this.textContent || this.innerText; // 兼容不同浏览器
 
         fetch('/toggle-state', {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ 'current_state': currentState }),
+            // headers: {
+            //     'Content-Type': 'application/json',
+            // },
+            // body: JSON.stringify({ 'current_state': currentState }),
         })
         .then(response => {
           // 检查响应的状态码是否表示错误（例如，429）
           if (!response.ok) {
-            this.textContent = currentState;
+            // this.textContent = currentState;
             // 假设服务器返回的错误信息是JSON格式
             return response.json().then(errorData => {
               // 使用弹窗显示错误信息
@@ -426,7 +433,8 @@
           return response.json();
         })
         .then(data => {
-            this.textContent = data.new_state; // 更新按钮文本
+            // this.textContent = data.new_state; // 更新按钮文本
+            console.log(data.message);
         })
         .catch((error) => {
             console.error('Error:', error);
