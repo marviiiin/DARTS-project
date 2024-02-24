@@ -1,4 +1,4 @@
-from flask import Flask, redirect, url_for, render_template, request, jsonify
+from flask import Flask, redirect, url_for, render_template, request, jsonify, Response
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 from flask_bootstrap import Bootstrap
 from flask_socketio import SocketIO, join_room
@@ -14,6 +14,7 @@ from datetime import datetime, timedelta
 import pandas as pd
 from zoneinfo import ZoneInfo
 import math
+import base64
 
 app = Flask(__name__)
 bootstrap=Bootstrap(app)
@@ -148,6 +149,19 @@ def history():
 
 @app.route('/gps-upload', methods=['POST'])
 def receive_gps_data():
+    auth = request.headers.get('Authorization')
+    if auth:
+        auth_type, auth_info = auth.split(None, 1)
+        if auth_type.lower() == 'basic':
+            username, password = base64.b64decode(auth_info).decode().split(':', 1)
+            # 在这里验证用户名和密码
+            if username != "admin" or password != "usfsumlab":
+                # return "You are logged in.", 200
+                return Response("Access Denied", status=403)
+        else:
+            return Response("Access Denied", status=403)
+    else:
+        return Response("Access Denied", status=403)
     data = request.data.decode('utf-8')
     # print(request.headers.get('Content-Type'))
     print(data)
