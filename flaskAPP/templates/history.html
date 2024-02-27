@@ -199,10 +199,10 @@
 
             lines.forEach(line => {
                 const columns = line.split(',');
-                if(columns.length >= 4) {
-                    const flag = columns[1].trim() === 'Incident Detected!';
-                    const lat = parseFloat(columns[2].trim());
-                    const lng = parseFloat(columns[3].trim());
+                if(columns.length >= 5) {
+                    const flag = columns[2].trim() === 'Incident Detected!';
+                    const lat = parseFloat(columns[3].trim());
+                    const lng = parseFloat(columns[4].trim());
 
                     latSum += lat;
                     lngSum += lng;

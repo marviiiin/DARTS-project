@@ -6,7 +6,7 @@ from datetime import datetime
 import time
 import portalocker
 
-def streamCaptureYouTube(youtube_url, rootFolder, video_direction, shutdown_event, outputFile, segment_duration=120, retry_interval=5):
+def streamCaptureYouTube(youtube_url, rootFolder, video_direction, shutdown_event, outputFile, segment_duration, retry_interval=5):
     output_folder = rootFolder+'streamingFolder/'
     watch_folder = rootFolder+'watchFolder/'
     os.makedirs(output_folder, exist_ok=True)

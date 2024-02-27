@@ -35,6 +35,7 @@ processHandler = {'stream': None, 'video': None}
 # videoProcessingChildPipe = None
 youtube_url = None
 video_direction = None
+video_duration = 120
 rtmp_url = "rtmp://131.247.15.242:8888/live/video01"
 # rtmp_url = "rtmp://127.0.0.1:8888/live/video01"
 detectionOperationFlags = {'start': False, 'stop': False, 'pause': False}
@@ -198,7 +199,7 @@ def receive_gps_data():
     datetimeStr = datetime.strftime(datetimeRes, '%Y%m%d_%H%M%S')
     # finalStr = datetimeStr + ',' + str(latitudeRes) + ',' + str(longitudeRes)
     finalStr = datetimeStr + f",{latitudeRes:.9f}" + f",{longitudeRes:.9f}"
-    print(f"Final result to save in a csv file is: {finalStr}\n")
+    # print(f"Final result to save in a csv file is: {finalStr}\n")
     if (not shutdownEvents['video'].is_set() and outputFiles):
         with open(outputFiles['gpsFetchResults'], 'a') as file:
             portalocker.lock(file, portalocker.LOCK_EX)
@@ -219,7 +220,7 @@ def receive_gps_data():
 @app.route('/start-detection', methods=['POST'])
 @login_required
 def start_detection():
-    global processHandler, statusDict, youtube_url, video_direction, \
+    global processHandler, statusDict, youtube_url, video_direction, video_duration, \
         detectionOperationFlags, experimentFolder, outputFiles, detectionResultsFile
     if(detectionOperationFlags['start'] or detectionOperationFlags['stop'] or detectionOperationFlags['pause']):
         return jsonify({'error': 'Operation in progress, please wait...'}), 429
@@ -232,13 +233,20 @@ def start_detection():
     youtube_url = data['youtubeUrl']
     drone_direction = data['droneDirection']
     highwayName = data['highwayName']
+    videoDuration = data['videoDuration']
+    if(videoDuration=="1 minute"):
+        video_duration = 60
+    elif (videoDuration=="2 minutes"):
+        video_duration = 120
+    else:
+        video_duration = 120 # default value
     if(drone_direction=="From left to right"):
         video_direction = "left"
     elif(drone_direction=="From right to left"):
         video_direction = "right"
     else:
-        video_direction = drone_direction
-    youtube_url = 'https://youtu.be/' + youtube_url
+        video_direction = "Omission" # default value
+    # youtube_url = 'https://youtu.be/' + youtube_url
     # Read current datetime and create corresponding folders
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     experimentFolder = rootFolder + highwayName + '/' + timestamp + '/'
@@ -258,7 +266,7 @@ def start_detection():
     for key, value in shutdownEvents.items():
         value.clear()
     # streamCaptureProcess = Process(target=streamCaptureRTMP, args=(rtmp_url, rootFolder, streamChildPipe))
-    processHandler['stream'] = Process(target=streamCaptureYouTube, args=(youtube_url, experimentFolder, video_direction, shutdownEvents['stream'], outputFiles['streamCaptureLogs']))
+    processHandler['stream'] = Process(target=streamCaptureYouTube, args=(youtube_url, experimentFolder, video_direction, shutdownEvents['stream'], outputFiles['streamCaptureLogs'], video_duration))
     processHandler['video'] = Process(target = autoProcessing, args = (experimentFolder, shutdownEvents['video'], outputFiles['videoProcessingLogs'], outputFiles['detectionResultsLogs']))
     processHandler['stream'].start()
     statusDict['streamCaptureStatus'] = True
@@ -335,7 +343,7 @@ def toggle_state():
         # 在这里添加代码来恢复你的程序
         # new_state = 'Pause Detection'
         shutdownEvents['stream'].clear()
-        processHandler['stream'] = Process(target=streamCaptureYouTube, args=(youtube_url, experimentFolder, video_direction, shutdownEvents['stream'], outputFiles['streamCaptureLogs']))
+        processHandler['stream'] = Process(target=streamCaptureYouTube, args=(youtube_url, experimentFolder, video_direction, shutdownEvents['stream'], outputFiles['streamCaptureLogs'], video_duration))
         processHandler['stream'].start()
         socketio.emit('mainOutput', {'message': 'Stream Capture & GPS fetch process started from pausing.'}, room='logs')
         statusDict['streamCaptureStatus'] = True
@@ -438,6 +446,7 @@ def emitOutputFiles(outputFiles, threadShutdwonEvent):
                     fileContent = file.read()
                     portalocker.unlock(file)
                 if(key=='detectionResultsLogs'):
+                    print('Enter detectionResultsLogs part!')
                     detectionResultsFileContent = None
                     with open(detectionResultsFile, 'r') as file:
                         portalocker.lock(file, portalocker.LOCK_SH)
@@ -446,11 +455,18 @@ def emitOutputFiles(outputFiles, threadShutdwonEvent):
                     detectionResultsFileLines = detectionResultsFileContent.split('\n')
                     # Begin to process and combine the GPS coordinates
                     fileLines = fileContent.split('\n')
+                    detectionResultsFileLines = [item for item in detectionResultsFileLines if item != ""]
+                    fileLines = [item for item in fileLines if item != ""]
+                    # print(f'detectionResultsFileLines: {detectionResultsFileLines}, fileLines: {fileLines}')
                     if((len(detectionResultsFileLines) < len(fileLines))):
                         if (not os.path.exists(outputFiles['gpsFetchResults'])):
                             break
                         # 从B中删除所有包含A中所有字符串的元素
-                        filteredFileLines = [item for item in fileLines if not all(substring in item for substring in detectionResultsFileLines)]
+                        if not detectionResultsFileLines:
+                            filteredFileLines = fileLines[:]
+                        else:
+                            filteredFileLines = [item for item in fileLines if not all(substring in item for substring in detectionResultsFileLines)]
+                        print(f'filteredFileLines: {filteredFileLines}')
                         # New result came, need to generate new detectionResults.txt file
                         # just append new results to the .ext file
                         # The format of the detectionResultsLogs.txt file is: videoFileName(videoDirection-datetime,(No Incident.) or (Incident Detected!)\n)
@@ -461,6 +477,7 @@ def emitOutputFiles(outputFiles, threadShutdwonEvent):
                         # 确保'latitude'和'longitude'列为float64类型
                         gpsDf['latitude'] = gpsDf['latitude'].astype('float64')
                         gpsDf['longitude'] = gpsDf['longitude'].astype('float64')
+                        # print(f"gpsDf Len: {len(gpsDf)}")
                         for i in range(0, len(filteredFileLines)):
                             datetimeIdx = datetime.strptime(filteredFileLines[i].split(',')[0].split('-')[0], "%Y%m%d_%H%M%S")
                             # 创建时间区间
@@ -468,9 +485,11 @@ def emitOutputFiles(outputFiles, threadShutdwonEvent):
                             end_time = datetimeIdx + timedelta(seconds=math.ceil(float(filteredFileLines[i].split(',')[1])))
                             # 过滤df以获取datetime列在指定时间区间内的记录
                             filtered_df = gpsDf[(gpsDf['datetime'] >= start_time) & (gpsDf['datetime'] <= end_time)]
+                            # print(f"filtered_df Len: {len(filtered_df)}")
                             # 计算过滤后的记录的latitude和longitude的平均值
                             latitude_mean = filtered_df['latitude'].mean()
                             longitude_mean = filtered_df['longitude'].mean()
+                            print(f'latitude_mean: {latitude_mean}, longitude_mean: {longitude_mean}')
                             # 检查平均值是否为NaN
                             if ((not pd.isna(latitude_mean)) and (not pd.isna(longitude_mean))):
                                 # splicing results
@@ -480,7 +499,7 @@ def emitOutputFiles(outputFiles, threadShutdwonEvent):
                                     file.write(resStr + '\n')
                                     portalocker.unlock(file)
                         # Read file content of detectionResultsFile and emit
-                        with open(detectionResultsFile, 'a') as file:
+                        with open(detectionResultsFile, 'r') as file:
                             portalocker.lock(file, portalocker.LOCK_SH)
                             fileContent = file.read()
                             portalocker.unlock(file)

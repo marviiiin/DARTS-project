@@ -95,7 +95,7 @@ def autoProcessing(rootFolder, shutdown_event, outputFile, resFileName):
     setup_seed(199)
 
     # make sure every folder exists
-    filePath = rootFolder + "\\.cacheFiles\\"
+    filePath = rootFolder + ".cacheFiles/"
     watchFolder = rootFolder + '/watchFolder/'
     # print("Current file path is: %s" % rootFolder)
     with open(outputFile, 'a') as file:
@@ -103,21 +103,21 @@ def autoProcessing(rootFolder, shutdown_event, outputFile, resFileName):
         file.write("Current file path is: %s\n" % rootFolder)
         portalocker.unlock(file)
     # Prevent to run the darknet executable file for multiple times and save time.
-    # darknetResPath = filePath + "darknetRes\\uploadFolder\\"
-    darknetResPathProcessed = filePath + "darknetRes\\"
+    # darknetResPath = filePath + "darknetRes/uploadFolder/"
+    darknetResPathProcessed = filePath + "darknetRes/"
     # os.makedirs(darknetResPath, exist_ok=True)
     os.makedirs(darknetResPathProcessed, exist_ok=True)
-    # middleFilePathPre = filePath + "middleFiles\\uploadFolder\\"
-    middleFilePathPreProcessed = filePath + "middleFiles\\"
+    # middleFilePathPre = filePath + "middleFiles/uploadFolder/"
+    middleFilePathPreProcessed = filePath + "middleFiles/"
     # os.makedirs(middleFilePathPre, exist_ok=True)
     os.makedirs(middleFilePathPreProcessed, exist_ok=True)
-    # datasetFilePathPre = filePath + "dataset\\uploadFolder\\"
-    datasetFilePathPreProcessed = filePath + "dataset\\"
+    # datasetFilePathPre = filePath + "dataset/uploadFolder/"
+    datasetFilePathPreProcessed = filePath + "dataset/"
     # os.makedirs(datasetFilePathPre, exist_ok=True)
     os.makedirs(datasetFilePathPreProcessed, exist_ok=True)
-    modelResFolder = filePath + "\\MLresultsFolder\\"
-    modelResFolderPerVideo = modelResFolder # + "perVideo\\"
-    # modelResFolderPerRunning = modelResFolder + "\\detailedRes\\perRunning\\"
+    modelResFolder = filePath + "/MLresultsFolder/"
+    modelResFolderPerVideo = modelResFolder # + "perVideo/"
+    # modelResFolderPerRunning = modelResFolder + "/detailedRes/perRunning/"
     os.makedirs(modelResFolder, exist_ok=True)
     os.makedirs(modelResFolderPerVideo, exist_ok=True)
     # os.makedirs(modelResFolderPerRunning, exist_ok=True)
@@ -148,24 +148,29 @@ def autoProcessing(rootFolder, shutdown_event, outputFile, resFileName):
                     criteria = (cv.TERM_CRITERIA_EPS | cv.TERM_CRITERIA_COUNT, 10, 0.03))
 
     detect_interval = 5
-    video_frame = 25
+
+    # # Recording Files
+    # video_frame = 25
+    # video_width = 640
+    # video_height = 512
+    # speed_background = 2.40 # pixels/frame at 10mph
+
+    # YouTube Live
+    video_frame = 30
+    video_width = 600
+    video_height = 480
+    speed_background = 2  # 2.40*<recording_frame>/<live_frame>
+
     trajectory_len = video_frame * 15
     slidingWindow_frame = video_frame
     # Used to prevent unnecessary part of the beginning of the video
     videoStartSkip = {}
-    # # Original
-    # video_width = 640
-    # video_height = 512
-    # Live
-    video_width = 600
-    video_height = 480
+
     grayfigFlag = False
-    speed_background = 2.40 # pixels/frame at 10mph
 
-
-
-    # CNNmodelFile = filePath + "bailiRes\\dataset\\slidingWin_" + str(slidingWindow_frame) + '_trajectoryLen_' + str(trajectory_len) + '.pt'
-    CNNmodelFile = "C:\\Users\\baili\\Documents\\GitHub\\Drone_project\\bailiRes\\dataset\\slidingWin_" + str(slidingWindow_frame) + '_trajectoryLen_' + str(trajectory_len) + '.pt'
+    # CNNmodelFile = filePath + "bailiRes/dataset/slidingWin_" + str(slidingWindow_frame) + '_trajectoryLen_' + str(trajectory_len) + '.pt'
+    # CNNmodelFile = "C:/Users/baili/Documents/GitHub/Drone_project/bailiRes/dataset/slidingWin_" + str(slidingWindow_frame) + '_trajectoryLen_' + str(trajectory_len) + '.pt'
+    CNNmodelFile = "C:/Users/baili/Documents/GitHub/Drone_project/bailiRes/dataset/slidingWin_25_trajectoryLen_375.pt"
     # Load model
     model = torch.jit.load(CNNmodelFile)
     # model = Net()
@@ -302,9 +307,9 @@ def autoProcessing(rootFolder, shutdown_event, outputFile, resFileName):
                     portalocker.lock(file, portalocker.LOCK_EX)
                     file.write('*'*10 + '   Trajectories generating   ' + '*'*10 + '\n')
                     portalocker.unlock(file)
-                middleFilePath = middleFilePathPre + original_filename_split + "\\"
+                middleFilePath = middleFilePathPre + original_filename_split + "/"
                 os.makedirs(middleFilePath, exist_ok=True)
-                datasetFilePath = datasetFilePathPre + original_filename_split + "\\"
+                datasetFilePath = datasetFilePathPre + original_filename_split + "/"
                 os.makedirs(datasetFilePath, exist_ok=True)
 
                 # print('Generate trajectory figures...')
@@ -325,12 +330,12 @@ def autoProcessing(rootFolder, shutdown_event, outputFile, resFileName):
                 total_count = []
                 avg_median_speed = []
                 
-                # middleFilePathDetailed = middleFilePath + 'detectInterval_' + str(detect_interval) + '-trajLen_' + str(trajectory_len) + '\\'
+                # middleFilePathDetailed = middleFilePath + 'detectInterval_' + str(detect_interval) + '-trajLen_' + str(trajectory_len) + '/'
                 # print("Improving middle folder: %s" % middleFilePathDetailed)
                 # os.makedirs(middleFilePath, exist_ok=True)
-                middleFilePathCSV = middleFilePath + 'csv\\'
-                middleFilePathFIG = middleFilePath + 'fig\\'
-                middleFilePathGRAY = middleFilePath + 'gray\\'
+                middleFilePathCSV = middleFilePath + 'csv/'
+                middleFilePathFIG = middleFilePath + 'fig/'
+                middleFilePathGRAY = middleFilePath + 'gray/'
                 os.makedirs(middleFilePathCSV, exist_ok=True)
                 os.makedirs(middleFilePathFIG, exist_ok=True)
                 os.makedirs(middleFilePathGRAY, exist_ok=True)
@@ -565,7 +570,7 @@ def autoProcessing(rootFolder, shutdown_event, outputFile, resFileName):
                     file.write('*'*10 + '   ML model processing   ' + '*'*10 + '\n')
                     portalocker.unlock(file)
                 # original_filename_split = "left-4_26_23_I_4_at_MLK10"
-                # datasetFilePath = "C:\\Users\\baili\\Documents\\GitHub\\Drone_project\\bailiRes\\dataset\\processedFolder\\left-4_26_23_I_4_at_MLK10\\"
+                # datasetFilePath = "C:/Users/baili/Documents/GitHub/Drone_project/bailiRes/dataset/processedFolder/left-4_26_23_I_4_at_MLK10/"
                 # Load dataset
                 # testset = torchvision.datasets.ImageFolder(middleFilePathGRAY, transform=transforms.ToTensor(), loader=default_loader)
                 testset = MyDataset(txt=datasetFilePath, transform=transforms.ToTensor())
@@ -608,9 +613,9 @@ def autoProcessing(rootFolder, shutdown_event, outputFile, resFileName):
                 else:
                     tempWriteStr = original_filename_split + ',' + str(videoDuration) + ",No Incident."
                 with open(resFileName, 'a') as tempWriter:
-                    portalocker.lock(file, portalocker.LOCK_EX)
+                    portalocker.lock(tempWriter, portalocker.LOCK_EX)
                     tempWriter.write(tempWriteStr + '\n')
-                    portalocker.unlock(file)
+                    portalocker.unlock(tempWriter)
                 with open(outputFile, 'a') as file:
                     portalocker.lock(file, portalocker.LOCK_EX)
                     file.write(tempWriteStr + '\n')

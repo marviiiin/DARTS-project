@@ -78,30 +78,39 @@
   <h2 class="text-center mb-3">Based on UAV and Machine Learning</h2>
   
   <div class="row"> <!-- 行容器，包含两个列 -->
-    <div class="col-md-4"> <!-- 第一个列，中等屏幕及以上设备占半宽 -->
+    <div class="col-md-3"> <!-- 第一个列，中等屏幕及以上设备占半宽 -->
       <div class="form-group">
         <label for="youtubeUrl">Highway Number:</label>
-        <input type="text" class="form-control" id="highwayName" aria-describedby="basic-addon" value="Fowler Avenue">
+        <input type="text" class="form-control" id="highwayName" aria-describedby="basic-addon" value="FowlerAvenue">
       </div>
     </div>
-    <div class="col-md-4"> <!-- 第一个列，中等屏幕及以上设备占半宽 -->
+    <div class="col-md-3"> <!-- 第一个列，中等屏幕及以上设备占半宽 -->
       <div class="form-group">
         <label for="youtubeUrl">YouTube Streaming URL:</label>
         <div class="input-group">
-          <div class="input-group-prepend">
+          <!-- <div class="input-group-prepend">
             <span class="input-group-text" id="basic-addon">https://youtu.be/</span>
-          </div>
-          <input type="text" class="form-control" id="youtubeUrl" placeholder="y8FFP3bSrWc" aria-describedby="basic-addon">
+          </div> -->
+          <input type="text" class="form-control" id="youtubeUrl" placeholder="https://youtu.be/xxxxxx" aria-describedby="basic-addon">
         </div>
       </div>
     </div>
-    <div class="col-md-4"> <!-- 第二个列，中等屏幕及以上设备占半宽 -->
+    <div class="col-md-3"> <!-- 第二个列，中等屏幕及以上设备占半宽 -->
       <div class="form-group">
         <label for="droneDirection">The Flying Direction of the Drone?</label>
         <select class="form-control" id="droneDirection">
-          <option>Omission</option>
+          <option selected>Omission</option>
           <option>From left to right</option>
           <option>From right to left</option>
+        </select>
+      </div>
+    </div>
+    <div class="col-md-3"> <!-- 第二个列，中等屏幕及以上设备占半宽 -->
+      <div class="form-group">
+        <label for="videoDuration">Expected Duration of Videos?</label>
+        <select class="form-control" id="videoDuration">
+          <option>1 minute</option>
+          <option selected>2 minutes</option>
         </select>
       </div>
     </div>
@@ -182,10 +191,10 @@
 
           lines.forEach(line => {
               const columns = line.split(',');
-              if(columns.length >= 4) {
-                  const flag = columns[1].trim() === 'Incident Detected!';
-                  const lat = parseFloat(columns[2].trim());
-                  const lng = parseFloat(columns[3].trim());
+              if(columns.length >= 5) {
+                  const flag = columns[2].trim() === 'Incident Detected!';
+                  const lat = parseFloat(columns[3].trim());
+                  const lng = parseFloat(columns[4].trim());
 
                   latSum += lat;
                   lngSum += lng;
@@ -351,11 +360,12 @@
         var youtubeUrl = document.getElementById('youtubeUrl').value;
         var droneDirection = document.getElementById('droneDirection').value;
         var highwayName = document.getElementById('highwayName').value;
+        var videoDuration = document.getElementById('videoDuration').value;
         showDetectionResults('');
         initMap();
         fetch('/start-detection', {
             method: 'POST',
-            body: JSON.stringify({highwayName: highwayName, youtubeUrl: youtubeUrl, droneDirection: droneDirection}),
+            body: JSON.stringify({highwayName: highwayName, youtubeUrl: youtubeUrl, droneDirection: droneDirection, videoDuration: videoDuration}),
             headers: {
                 'Content-Type': 'application/json'
             }
