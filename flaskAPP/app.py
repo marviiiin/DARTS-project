@@ -34,13 +34,16 @@ processHandler = {'stream': None, 'video': None}
 # videoProcessingParentPipe = None
 # videoProcessingChildPipe = None
 youtube_url = None
+video_duration = None
+drone_direction = None
+highwayName = None
 video_direction = None
-video_duration = 120
 rtmp_url = "rtmp://131.247.15.242:8888/live/video01"
 # rtmp_url = "rtmp://127.0.0.1:8888/live/video01"
 detectionOperationFlags = {'start': False, 'stop': False, 'pause': False}
 # Statue variables for status of the detection program and each process
-statusDict = {'detectionStatus': False, 'pauseStatus': False, 'streamCaptureStatus': False, 'videoProcessingStatus': False, 'gpsFetchStatus': False}
+statusDict = {'detectionStatus': False, 'pauseStatus': False, 'streamCaptureStatus': False, 'videoProcessingStatus': False, 'gpsFetchStatus': False,
+               'youtubeUrl': youtube_url, 'droneDirection': drone_direction, 'videoDuration': video_duration, 'highwayName': highwayName}
 
 shutdownEvents = {'stream': Event(), 'video': Event(), 'thread': threading.Event()}
 
@@ -112,6 +115,15 @@ def on_join(data):
     join_room(room)
     if(room=='detection'):
         socketio.emit('updateStatus', statusDict, room=room)
+        # if detection results exist, show that.
+        if(detectionResultsFile):
+            detectionResultsFileContent = None
+            with open(detectionResultsFile, 'r') as file:
+                portalocker.lock(file, portalocker.LOCK_SH)
+                detectionResultsFileContent = file.read()
+                portalocker.unlock(file)
+            if(detectionResultsFileContent):
+                socketio.emit('detectionResults', {'message': detectionResultsFileContent}, room='detection')
     elif(room=='logs'):
         # print(outputFiles)
         if outputFiles:
@@ -220,7 +232,7 @@ def receive_gps_data():
 @app.route('/start-detection', methods=['POST'])
 @login_required
 def start_detection():
-    global processHandler, statusDict, youtube_url, video_direction, video_duration, \
+    global processHandler, statusDict, youtube_url, drone_direction, highwayName, video_direction, video_duration, \
         detectionOperationFlags, experimentFolder, outputFiles, detectionResultsFile
     if(detectionOperationFlags['start'] or detectionOperationFlags['stop'] or detectionOperationFlags['pause']):
         return jsonify({'error': 'Operation in progress, please wait...'}), 429
@@ -278,6 +290,10 @@ def start_detection():
     # socketio.start_background_task(emitVideoProcessingResults, videoProcessingParentPipe, threadShutdwonEvent)
     socketio.start_background_task(emitOutputFiles, outputFiles, shutdownEvents['thread'])
     statusDict['detectionStatus'] = True
+    statusDict['youtubeUrl'] = youtube_url
+    statusDict['highwayName'] = highwayName
+    statusDict['droneDirection'] = drone_direction
+    statusDict['videoDuration'] = video_duration
     socketio.emit('updateStatus', statusDict, room="detection")
     detectionOperationFlags['start'] = False
     # Process the data here or call other Python functions with these values
@@ -332,7 +348,7 @@ def stop_detection():
 @app.route('/toggle-state', methods=['POST'])
 @login_required
 def toggle_state():
-    global processHandler, detectionOperationFlags, statusDict
+    global processHandler, detectionOperationFlags, statusDict, youtube_url, drone_direction, highwayName, video_duration
     if (detectionOperationFlags['start'] or detectionOperationFlags['stop'] or detectionOperationFlags['pause']):
         return jsonify({'error': 'Operation in progress, please wait...'}), 429
     if(not statusDict['detectionStatus']):
@@ -342,6 +358,29 @@ def toggle_state():
     if statusDict['pauseStatus']:
         # 在这里添加代码来恢复你的程序
         # new_state = 'Pause Detection'
+        data = request.json
+        print(data)
+        youtube_url = data['youtubeUrl']
+        drone_direction = data['droneDirection']
+        # highwayName = data['highwayName']
+        videoDuration = data['videoDuration']
+        if(videoDuration=="1 minute"):
+            video_duration = 60
+        elif (videoDuration=="2 minutes"):
+            video_duration = 120
+        else:
+            video_duration = 120 # default value
+        if(drone_direction=="From left to right"):
+            video_direction = "left"
+        elif(drone_direction=="From right to left"):
+            video_direction = "right"
+        else:
+            video_direction = "Omission" # default value
+        statusDict['youtubeUrl'] = youtube_url
+        # statusDict['highwayName'] = highwayName
+        statusDict['droneDirection'] = drone_direction
+        statusDict['videoDuration'] = video_duration
+        # Start the stream capture process
         shutdownEvents['stream'].clear()
         processHandler['stream'] = Process(target=streamCaptureYouTube, args=(youtube_url, experimentFolder, video_direction, shutdownEvents['stream'], outputFiles['streamCaptureLogs'], video_duration))
         processHandler['stream'].start()

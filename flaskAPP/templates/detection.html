@@ -80,7 +80,7 @@
   <div class="row"> <!-- 行容器，包含两个列 -->
     <div class="col-md-3"> <!-- 第一个列，中等屏幕及以上设备占半宽 -->
       <div class="form-group">
-        <label for="youtubeUrl">Highway Number:</label>
+        <label for="youtubeUrl">Highway Name:</label>
         <input type="text" class="form-control" id="highwayName" aria-describedby="basic-addon" value="FowlerAvenue">
       </div>
     </div>
@@ -254,6 +254,8 @@
       }
 
       document.addEventListener('DOMContentLoaded', () => {
+          // showDetectionResults('');
+          // initMap();
           var socket = io.connect(location.protocol + '//' + document.domain + ':' + location.port);
           socket.on('connect', () => {
               // socket.emit('initMessage', {'message': 'From HTML: We are connected'});
@@ -273,9 +275,17 @@
                 if(data.pauseStatus) {
                   document.getElementById('pauseResumeDetection').disabled = false;
                   document.getElementById('pauseResumeDetection').textContent = "Resume Detection";
+                  document.getElementById('youtubeUrl').disabled = false;
+                  document.getElementById('droneDirection').disabled = false;
+                  document.getElementById('highwayName').disabled = true;
+                  document.getElementById('videoDuration').disabled = false;
                 } else {
                   document.getElementById('pauseResumeDetection').disabled = false;
                   document.getElementById('pauseResumeDetection').textContent = "Pause Detection";
+                  document.getElementById('youtubeUrl').disabled = true;
+                  document.getElementById('droneDirection').disabled = true;
+                  document.getElementById('highwayName').disabled = true;
+                  document.getElementById('videoDuration').disabled = true;
                 }
               } else {
                 // detection Stoped
@@ -283,6 +293,10 @@
                 stopButton.disabled = true;
                 document.getElementById('pauseResumeDetection').disabled = true;
                 document.getElementById('pauseResumeDetection').textContent = "Pause Detection";
+                document.getElementById('youtubeUrl').disabled = false;
+                document.getElementById('droneDirection').disabled = false;
+                document.getElementById('highwayName').disabled = false;
+                document.getElementById('videoDuration').disabled = false;
               }
               //streamCaptureStatus
               if(data.streamCaptureStatus) {
@@ -307,6 +321,31 @@
               } else {
                 document.getElementById('gpsFetchStatus').className = 'status-indicator red';
                 document.getElementById('gpsFetchStatusText').className = 'normal-text';
+              }
+              //highwayName
+              if(data.highwayName !== null) {
+                document.getElementById('highwayName').value = data.highwayName;
+              }
+              if(data.youtubeUrl !== null) {
+                document.getElementById('youtubeUrl').value = data.youtubeUrl;
+              }
+              if(data.droneDirection !== null) {
+                var selectElement = document.getElementById('droneDirection');
+                for (var i = 0; i < selectElement.options.length; i++) {
+                  if (selectElement.options[i].text === data.droneDirection) {
+                      selectElement.selectedIndex = i;
+                      break;
+                  }
+                }
+              }
+              if(data.videoDuration) {
+                var selectElement = document.getElementById('videoDuration');
+                for (var i = 0; i < selectElement.options.length; i++) {
+                  if (selectElement.options[i].text === data.videoDuration) {
+                      selectElement.selectedIndex = i;
+                      break;
+                  }
+                }
               }
           });
           
@@ -353,38 +392,49 @@
 
     document.getElementById('startDetection').addEventListener('click', function() {
         // 立即禁用按钮
-        this.disabled = true;
-        document.getElementById('stopDetection').disabled = true;
-        document.getElementById('pauseResumeDetection').textContent = "Pause Detection";
-        document.getElementById('pauseResumeDetection').disabled = true;
         var youtubeUrl = document.getElementById('youtubeUrl').value;
         var droneDirection = document.getElementById('droneDirection').value;
         var highwayName = document.getElementById('highwayName').value;
         var videoDuration = document.getElementById('videoDuration').value;
-        showDetectionResults('');
-        initMap();
-        fetch('/start-detection', {
-            method: 'POST',
-            body: JSON.stringify({highwayName: highwayName, youtubeUrl: youtubeUrl, droneDirection: droneDirection, videoDuration: videoDuration}),
-            headers: {
-                'Content-Type': 'application/json'
-            }
-        }).then(response => {
-          // 检查响应的状态码是否表示错误（例如，429）
-          if (!response.ok) {
-            // 假设服务器返回的错误信息是JSON格式
-            return response.json().then(errorData => {
-              // 使用弹窗显示错误信息
-              alert(`Error: ${errorData.error}`);
-              // 抛出错误，以便可以被后续的catch块捕获
-              throw new Error(errorData.error);
-            });
+        // 使用正则表达式检查输入值是否包含空格
+        if (/\s/.test(highwayName)) {
+            // 如果包含至少一个空格，弹出警告窗口
+            alert("The highway name cannot contain spaces, please check and re-enter.");
+        } else {
+            // 如果不包含空格，继续执行fetch操作
+            this.disabled = true;
+            document.getElementById('stopDetection').disabled = true;
+            document.getElementById('pauseResumeDetection').textContent = "Pause Detection";
+            document.getElementById('pauseResumeDetection').disabled = true;
+            document.getElementById('youtubeUrl').disabled = true;
+            document.getElementById('droneDirection').disabled = true;
+            document.getElementById('highwayName').disabled = true;
+            document.getElementById('videoDuration').disabled = true;
+            showDetectionResults('');
+            initMap();
+            fetch('/start-detection', {
+                method: 'POST',
+                body: JSON.stringify({highwayName: highwayName, youtubeUrl: youtubeUrl, droneDirection: droneDirection, videoDuration: videoDuration}),
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            }).then(response => {
+              // 检查响应的状态码是否表示错误（例如，429）
+              if (!response.ok) {
+                // 假设服务器返回的错误信息是JSON格式
+                return response.json().then(errorData => {
+                  // 使用弹窗显示错误信息
+                  alert(`Error: ${errorData.error}`);
+                  // 抛出错误，以便可以被后续的catch块捕获
+                  throw new Error(errorData.error);
+                });
+              }
+              // 处理正常响应
+              return response.json();
+            })
+            .then(data => {console.log(data)})
+            .catch(error => {console.error('Error:', error)});
           }
-          // 处理正常响应
-          return response.json();
-        })
-        .then(data => {console.log(data)})
-        .catch(error => {console.error('Error:', error)});
     });
 
     document.getElementById('stopDetection').addEventListener('click', function() {
@@ -419,36 +469,44 @@
       document.getElementById('startDetection').disabled = true;
       document.getElementById('stopDetection').disabled = true;
       // var currentState = this.textContent || this.innerText; // 兼容不同浏览器
-
-        fetch('/toggle-state', {
-            method: 'POST',
-            // headers: {
-            //     'Content-Type': 'application/json',
-            // },
-            // body: JSON.stringify({ 'current_state': currentState }),
-        })
-        .then(response => {
-          // 检查响应的状态码是否表示错误（例如，429）
-          if (!response.ok) {
-            // this.textContent = currentState;
-            // 假设服务器返回的错误信息是JSON格式
-            return response.json().then(errorData => {
-              // 使用弹窗显示错误信息
-              alert(`Error: ${errorData.error}`);
-              // 抛出错误，以便可以被后续的catch块捕获
-              throw new Error(errorData.error);
-            });
+      var youtubeUrl = document.getElementById('youtubeUrl').value;
+      var droneDirection = document.getElementById('droneDirection').value;
+      // var highwayName = document.getElementById('highwayName').value;
+      var videoDuration = document.getElementById('videoDuration').value;
+      document.getElementById('youtubeUrl').disabled = true;
+      document.getElementById('droneDirection').disabled = true;
+      // document.getElementById('highwayName').disabled = true;
+      document.getElementById('videoDuration').disabled = true;
+      fetch('/toggle-state', {
+        method: 'POST',
+          // body: JSON.stringify({highwayName: highwayName, youtubeUrl: youtubeUrl, droneDirection: droneDirection, videoDuration: videoDuration}),
+          body: JSON.stringify({youtubeUrl: youtubeUrl, droneDirection: droneDirection, videoDuration: videoDuration}),
+          headers: {
+              'Content-Type': 'application/json'
           }
-          // 处理正常响应
-          return response.json();
-        })
-        .then(data => {
-            // this.textContent = data.new_state; // 更新按钮文本
-            console.log(data.message);
-        })
-        .catch((error) => {
-            console.error('Error:', error);
-        });
+      })
+      .then(response => {
+        // 检查响应的状态码是否表示错误（例如，429）
+        if (!response.ok) {
+          // this.textContent = currentState;
+          // 假设服务器返回的错误信息是JSON格式
+          return response.json().then(errorData => {
+            // 使用弹窗显示错误信息
+            alert(`Error: ${errorData.error}`);
+            // 抛出错误，以便可以被后续的catch块捕获
+            throw new Error(errorData.error);
+          });
+        }
+        // 处理正常响应
+        return response.json();
+      })
+      .then(data => {
+          // this.textContent = data.new_state; // 更新按钮文本
+          console.log(data.message);
+      })
+      .catch((error) => {
+          console.error('Error:', error);
+      });
     });
 
     // document.getElementById("restartServer").addEventListener("click", function() {
