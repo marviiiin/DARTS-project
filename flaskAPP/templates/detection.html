@@ -147,7 +147,26 @@
     </div>
   </div>
 
-  <div id="map" style="height:400px;width:100%;"></div>
+  <hr class="border-success my-3">
+
+  <div class="row">
+    <div class="col-12 col-md-6 d-flex flex-column justify-content-center align-items-center" style="height:400px;">
+      <!-- class="mb-3 mt-3" is used to control the top and bottom margin-->
+      <!-- <div class="form-group d-flex" style="flex: 1;"> -->
+        <label for="liveStreamContainer" style="text-align: left; width: 100%;">Live Streaming:</label>
+        <!-- <textarea class="form-control" id="detectionResults" rows="4"></textarea> -->
+        <div id="liveStreamContainer" style="display: flex; justify-content: center; align-items: center; flex-grow: 1; font-size: 24px; font-weight: bold;">Live Streaming Here...</div>
+      <!-- </div> -->
+    </div>
+    <div class="col-12 col-md-6 d-flex flex-column justify-content-center align-items-center" style="height:400px;">
+      <!-- <div class="form-group d-flex" style="flex: 1;"> -->
+        <label for="map" style="text-align: left; width: 100%;">Visualization Map:</label>
+        <!-- <textarea class="form-control" id="detectionResults" rows="4"></textarea> -->
+        <div id="map" style="flex-grow: 1;width:100%;"></div>
+      <!-- </div> -->
+    </div>
+  </div>
+
   
   <!-- <div class="row">
     <div class="col-6 text-left d-flex align-items-center">
@@ -167,7 +186,6 @@
 
 {% block scripts %}
   {{ super() }}
-  <script async defer src="https://maps.googleapis.com/maps/api/js?key=AIzaSyACdWVzSXQcbGZjZ0DNifrobgeK1nmz7Yk&callback=initMap"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
   <script type="text/javascript" charset="utf-8">
       let map;
@@ -251,6 +269,48 @@
                 detectionResults.innerHTML += `<span>${line}</span><br>`;
             }
         });
+      }
+
+      function embedYouTubeLive(url, targetElementId) {
+        
+        if(url) {
+          let videoId;
+
+        // 检查URL是否是youtu.be短链接
+        if (url.includes('youtu.be')) {
+            videoId = url.split('youtu.be/')[1];
+        }
+        // 检查URL是否是标准的youtube.com链接
+        else if (url.includes('youtube.com')) {
+            const urlObj = new URL(url);
+            videoId = urlObj.searchParams.get('v');
+        }
+
+        // 如果视频ID存在，则创建并插入iframe
+        if (videoId) {
+            const iframeHTML = `<iframe width="560" height="315" src="https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+
+            // 获取目标元素，并插入iframe
+            const targetElement = document.getElementById(targetElementId);
+            if (targetElement) {
+                targetElement.innerHTML = iframeHTML;
+            }
+        } else {
+          // 获取目标元素，并插入iframe
+          const targetElement = document.getElementById(targetElementId);
+            if (targetElement) {
+                targetElement.innerHTML = 'Live Streaming Here...';
+            }
+        }
+        }
+        else {
+          // 获取目标元素，并插入iframe
+          const targetElement = document.getElementById(targetElementId);
+          if (targetElement) {
+              targetElement.innerHTML = 'Live Streaming Here...';
+          }
+        }
+        
       }
 
       document.addEventListener('DOMContentLoaded', () => {
@@ -432,7 +492,10 @@
               // 处理正常响应
               return response.json();
             })
-            .then(data => {console.log(data)})
+            .then(data => {
+              console.log(data);
+              embedYouTubeLive(youtubeUrl, 'liveStreamContainer');
+            })
             .catch(error => {console.error('Error:', error)});
           }
     });
@@ -459,7 +522,10 @@
           // 处理正常响应
           return response.json();
         })
-        .then(data => {console.log(data.message)})
+        .then(data => {
+          console.log(data.message);
+          embedYouTubeLive('', 'liveStreamContainer');
+        })
         .catch(error => {console.error('Error:', error)});
     });
 
@@ -518,5 +584,6 @@
     //     .catch(error => console.error('Error:', error));
     // });
   </script>
+  <script async defer src="https://maps.googleapis.com/maps/api/js?key=AIzaSyACdWVzSXQcbGZjZ0DNifrobgeK1nmz7Yk&callback=initMap"></script>
 
 {% endblock %}

@@ -78,6 +78,10 @@ def home():
 # 登录路由
 @app.route('/login', methods=['GET', 'POST'])
 def login():
+    # 检查用户是否已经登录
+    if current_user.is_authenticated:
+        # 如果已经登录，重定向到detection页面
+        return redirect(url_for('detection'))
     if request.method == 'POST':
         username = request.form['username']
         password = request.form['password']
