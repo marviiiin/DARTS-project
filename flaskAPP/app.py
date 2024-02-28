@@ -298,6 +298,7 @@ def start_detection():
     statusDict['highwayName'] = highwayName
     statusDict['droneDirection'] = drone_direction
     statusDict['videoDuration'] = video_duration
+    statusDict['pauseStatus'] = False
     socketio.emit('updateStatus', statusDict, room="detection")
     detectionOperationFlags['start'] = False
     # Process the data here or call other Python functions with these values
@@ -344,6 +345,7 @@ def stop_detection():
 
     socketio.emit('mainOutput', {'message': 'All processes stoped.'}, room='logs')
     statusDict['detectionStatus'] = False
+    statusDict['pauseStatus'] = False
     shutdownEvents['thread'].set()
     socketio.emit('updateStatus', statusDict, room='detection')
     detectionOperationFlags['stop'] = False
