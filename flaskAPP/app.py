@@ -510,7 +510,10 @@ def emitOutputFiles(outputFiles, threadShutdwonEvent):
                         if not detectionResultsFileLines:
                             filteredFileLines = fileLines[:]
                         else:
-                            filteredFileLines = [item for item in fileLines if not all(substring in item for substring in detectionResultsFileLines)]
+                            # 提取detectionResultsFileLines中每项的基础部分（前三个组成部分）
+                            base_detection_results = [','.join(line.split(',')[:3]) for line in detectionResultsFileLines]
+                            filteredFileLines = [item for item in fileLines if item not in base_detection_results]
+                            # filteredFileLines = [item for item in fileLines if not all(substring in item for substring in detectionResultsFileLines)]
                         print(f'filteredFileLines: {filteredFileLines}')
                         # New result came, need to generate new detectionResults.txt file
                         # just append new results to the .ext file
