@@ -184,42 +184,42 @@ def receive_gps_data():
     print(data)
     if(not data.isascii()):
         return 'Data received\n', 200
-    if((len(data)<45) or (len(data)>60)):
+    if((len(data)<35) or (len(data)>55)):
         return 'Data received\n', 200
-    dataSlices = data.split(',')
-    if(len(dataSlices)!=9):
-        return 'Data received\n', 200
-    if((not dataSlices[1]=='N') and (not dataSlices[1]=='S')):
-        return 'Data received\n', 200
-    if((not dataSlices[3]=='W') and (not dataSlices[3]=='E')):
-        return 'Data received\n', 200
-    if(('.' not in dataSlices[0]) and ('.' not in dataSlices[2])):
-        return 'Data received\n', 200
-    # Begin processing
-    # if (not shutdownEvents['video'].is_set() and outputFiles):
-    # print('Begin to process...')
-    latDD = dataSlices[0][0:2]
-    latMM = dataSlices[0][2:]
-    latitudeRes = int(latDD) + ((float(latMM))/60)
-    if(dataSlices[1]=='S'):
-        latitudeRes = -latitudeRes
-    lonDD = dataSlices[2][0:3]
-    lonMM = dataSlices[2][3:]
-    longitudeRes = int(lonDD) + (float(lonMM)/60)
-    if(dataSlices[3]=='W'):
-        longitudeRes = -longitudeRes
-    datetimeStr = dataSlices[4] + '_' + dataSlices[5].split('.')[0]
-    datetimeRes = datetime.strptime(datetimeStr, '%d%m%y_%H%M%S')
-    # 首先将时间本地化为UTC（如果原始时间代表的是UTC时间），然后转换到"America/New_York"时区
-    datetimeRes = datetimeRes.replace(tzinfo=ZoneInfo("UTC")).astimezone(ZoneInfo("America/New_York"))
-    datetimeStr = datetime.strftime(datetimeRes, '%Y%m%d_%H%M%S')
-    # finalStr = datetimeStr + ',' + str(latitudeRes) + ',' + str(longitudeRes)
-    finalStr = datetimeStr + f",{latitudeRes:.9f}" + f",{longitudeRes:.9f}"
-    # print(f"Final result to save in a csv file is: {finalStr}\n")
+    # dataSlices = data.split(',')
+    # if(len(dataSlices)!=9):
+    #     return 'Data received\n', 200
+    # if((not dataSlices[1]=='N') and (not dataSlices[1]=='S')):
+    #     return 'Data received\n', 200
+    # if((not dataSlices[3]=='W') and (not dataSlices[3]=='E')):
+    #     return 'Data received\n', 200
+    # if(('.' not in dataSlices[0]) and ('.' not in dataSlices[2])):
+    #     return 'Data received\n', 200
+    # # Begin processing
+    # # if (not shutdownEvents['video'].is_set() and outputFiles):
+    # # print('Begin to process...')
+    # latDD = dataSlices[0][0:2]
+    # latMM = dataSlices[0][2:]
+    # latitudeRes = int(latDD) + ((float(latMM))/60)
+    # if(dataSlices[1]=='S'):
+    #     latitudeRes = -latitudeRes
+    # lonDD = dataSlices[2][0:3]
+    # lonMM = dataSlices[2][3:]
+    # longitudeRes = int(lonDD) + (float(lonMM)/60)
+    # if(dataSlices[3]=='W'):
+    #     longitudeRes = -longitudeRes
+    # datetimeStr = dataSlices[4] + '_' + dataSlices[5].split('.')[0]
+    # datetimeRes = datetime.strptime(datetimeStr, '%d%m%y_%H%M%S')
+    # # 首先将时间本地化为UTC（如果原始时间代表的是UTC时间），然后转换到"America/New_York"时区
+    # datetimeRes = datetimeRes.replace(tzinfo=ZoneInfo("UTC")).astimezone(ZoneInfo("America/New_York"))
+    # datetimeStr = datetime.strftime(datetimeRes, '%Y%m%d_%H%M%S')
+    # # finalStr = datetimeStr + ',' + str(latitudeRes) + ',' + str(longitudeRes)
+    # finalStr = datetimeStr + f",{latitudeRes:.9f}" + f",{longitudeRes:.9f}"
+    # # print(f"Final result to save in a csv file is: {finalStr}\n")
     if (not shutdownEvents['video'].is_set() and outputFiles):
         with open(outputFiles['gpsFetchResults'], 'a') as file:
             portalocker.lock(file, portalocker.LOCK_EX)
-            file.write(finalStr + '\n')
+            file.write(data + '\n')
             portalocker.unlock(file)
     return 'Data received\n', 200
     # if (not shutdownEvents['video'].is_set() and outputFiles):
