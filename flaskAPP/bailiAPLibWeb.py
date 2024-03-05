@@ -155,10 +155,16 @@ def autoProcessing(rootFolder, shutdown_event, outputFile, resFileName):
     # video_height = 512
     # speed_background = 2.40 # pixels/frame at 10mph
 
-    # YouTube Live
+    # # YouTube Live
+    # video_frame = 30
+    # video_width = 600
+    # video_height = 480
+    # speed_background = 2  # 2.40*<recording_frame>/<live_frame>
+
+    # RTMP Live
     video_frame = 30
-    video_width = 600
-    video_height = 480
+    video_width = 640
+    video_height = 512
     speed_background = 2  # 2.40*<recording_frame>/<live_frame>
 
     trajectory_len = video_frame * 15
