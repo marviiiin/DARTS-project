@@ -2,10 +2,12 @@
 # import os, sys
 # import portalocker
 # from datetime import datetime
+# import subprocess
+# import time
 
 
 
-# def streamCaptureRTMP(rtmp_url, rootFolder, childPipe, segment_length=120):
+# def streamCaptureRTMP(rtmp_url, rootFolder, childPipe, segment_length=60):
 #     # 检测直播是否在进行的逻辑在这里可能需要更复杂的方法
 #     # 以下是一个简单的循环，需要根据实际情况调整
 #     streamFlag = True
@@ -57,66 +59,140 @@
 
 
 
+# import av
+# import os
+# import time
+# from datetime import datetime
+
+# rtmp_url = "rtmp://131.247.15.242/live/drone01"
+# save_path = "C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/LiveStreaming/streamingFolder"
+# retry_interval = 5  # Seconds before trying to reconnect
+# segment_duration = 60  # Duration of each video segment in seconds
+
+# def generate_filename(prefix, suffix=".mp4"):
+#     """Generate a filename with the current datetime."""
+#     now = datetime.now()
+#     date_time = now.strftime("%y%m%d_%H%M%S")
+#     return f"{prefix}{date_time}{suffix}"
+
+# def capture_stream_segmented(rtmp_url, save_path, segment_duration):
+#     next_segment_time = time.time() + segment_duration
+#     output_stream = None
+
+#     while True:
+#         output_filename = generate_filename("", "-omission.mp4")
+#         output_filepath = os.path.join(save_path, output_filename)
+
+#         try:
+#             input_stream = av.open(rtmp_url)
+#             video_stream = next(s for s in input_stream.streams if s.type == 'video')
+#             output_stream = av.open(output_filepath, mode='w')
+#             output_container = output_stream.add_stream(template=video_stream)
+
+#             for packet in input_stream.demux(video_stream):
+#                 if time.time() >= next_segment_time:
+#                     break
+#                 if packet.dts is not None:  # Ensure proper decoding
+#                     packet.stream = output_container
+#                     output_stream.mux(packet)
+
+#             # Close the current file and start a new one
+#             output_stream.close()
+#             print(f"Segment saved: {output_filename}")
+#             if time.time() >= next_segment_time:
+#                 next_segment_time = time.time() + segment_duration
+
+#         except Exception as e:           # av.AVError
+#             print(f"Error occurred: {e}")
+#             if output_stream is not None:
+#                 output_stream.close()
+#             time.sleep(retry_interval)
+#             continue
+
+#         except KeyboardInterrupt:
+#             print("Exiting...")
+#             if output_stream is not None:
+#                 output_stream.close()
+#             break
+
+#         finally:
+#             if output_stream is not None:
+#                 output_stream.close()
+
+# if not os.path.exists(save_path):
+#     os.makedirs(save_path)
+
+# capture_stream_segmented(rtmp_url, save_path, segment_duration)
+
+
 import av
-import datetime
+import os
 import time
+from datetime import datetime
 
-root_folder = "C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/LiveStreaming/"
 rtmp_url = "rtmp://131.247.15.242/live/drone01"
-resolution = (640, 412)
-frame_rate = 25
-segment_duration = 120  # 2分钟
+save_path = "C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/LiveStreaming/streamingFolder"
+retry_interval = 5  # Seconds before trying to reconnect
+segment_duration = 60  # Duration of each video segment in seconds
 
-def record_segment(start_time):
-    filename = root_folder + f"omission-{start_time.strftime('%Y%m%d_%H%M%S')}.mp4"
-    output = av.open(filename, mode='w')
-    stream = output.add_stream('h264', rate=frame_rate)
-    stream.width, stream.height = resolution
-    stream.pix_fmt = 'yuv420p'
-    return output, stream
+def generate_filename(prefix, suffix=".mp4"):
+    """Generate a filename with the current datetime."""
+    now = datetime.now()
+    date_time = now.strftime("%y%m%d_%H%M%S")
+    return f"{prefix}{date_time}{suffix}"
 
-def main():
-    while True:  # 外层循环：持续监测直播状态
+def capture_stream_segmented(rtmp_url, save_path, segment_duration):
+    next_segment_time = time.time() + segment_duration
+    output_stream = None
+
+    while True:
+        output_filename = generate_filename("", "-omission.mp4")
+        output_filepath = os.path.join(save_path, output_filename)
+
         try:
-            # 尝试打开RTMP流
             input_stream = av.open(rtmp_url)
-            # 检查是否有视频流
-            if not input_stream.streams.video:
-                raise av.AVError("No video stream found in the RTMP stream.")
-            
-            start_time = datetime.datetime.now()
-            output, stream = record_segment(start_time)
-            frame_count = 0
+            video_stream = next(s for s in input_stream.streams if s.type == 'video')
+            output_stream = av.open(output_filepath, mode='w')
+            output_container = output_stream.add_stream(template=video_stream)
 
-            try:
-                for packet in input_stream.demux():
-                    if not packet.stream.type == 'video':
-                        continue  # 忽略非视频包
-                    for frame in packet.decode():
-                        if frame_count % (int(input_stream.streams.video[0].average_rate // frame_rate)) == 0:
-                            frame.pts = None  # 重置时间戳
-                            output.mux(stream.encode(frame))
-                        frame_count += 1
-                        
-                        # 检查是否到达分段时间
-                        if (datetime.datetime.now() - start_time).total_seconds() >= segment_duration:
-                            output.mux(stream.encode())
-                            output.close()
-                            start_time = datetime.datetime.now()
-                            output, stream = record_segment(start_time)
-                            frame_count = 0
-            except av.AVError as e:
-                print(f"Error while processing stream: {e}")
-            finally:
-                if output:
-                    output.mux(stream.encode())
-                    output.close()
-                print("Current segment recording ended. Checking for new live stream...")
-        except (av.AVError, TypeError) as e:
-            print(f"Failed to open RTMP stream or no video stream found: {e}. Retrying in 5 seconds...")
-            time.sleep(5)
+            first_pts = None
+            print(f"Segment saving: {output_filename}")
+            for packet in input_stream.demux(video_stream):
+                if time.time() >= next_segment_time:
+                    break
+                if packet.dts is not None:  # Ensure proper decoding
+                    # Reset timestamps for each segment to start from 0
+                    if first_pts is None:
+                        first_pts = packet.pts
+                    packet.pts -= first_pts
+                    packet.dts -= first_pts
+                    packet.stream = output_container
+                    output_stream.mux(packet)
 
-if __name__ == "__main__":
-    main()
+            # Close the current file and start a new one
+            output_stream.close()
+            print(f"Segment saved: {output_filename}")
+            if time.time() >= next_segment_time:
+                next_segment_time = time.time() + segment_duration
 
+        except av.AVError as e:
+            print(f"Error occurred: {e}")
+            if output_stream is not None:
+                output_stream.close()
+            time.sleep(retry_interval)
+            continue
 
+        except KeyboardInterrupt:
+            print("Exiting...")
+            if output_stream is not None:
+                output_stream.close()
+            break
+
+        finally:
+            if output_stream is not None:
+                output_stream.close()
+
+if not os.path.exists(save_path):
+    os.makedirs(save_path)
+
+capture_stream_segmented(rtmp_url, save_path, segment_duration)
