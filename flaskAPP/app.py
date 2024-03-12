@@ -8,6 +8,7 @@ from multiprocessing import Process, Pipe, Event
 import portalocker
 from bailiAPLibWeb import autoProcessing
 from streamCaptureYouTube import streamCaptureYouTube
+from streamCaptureRTMP import streamCaptureRTMP
 import os, sys
 import threading
 from datetime import datetime, timedelta
@@ -33,17 +34,18 @@ detectionResultsFile = None
 processHandler = {'stream': None, 'video': None}
 # videoProcessingParentPipe = None
 # videoProcessingChildPipe = None
-youtube_url = None
+# youtube_url = None
 video_duration = None
 drone_direction = None
 highwayName = None
 video_direction = None
-rtmp_url = "rtmp://131.247.15.242:8888/live/video01"
-# rtmp_url = "rtmp://127.0.0.1:8888/live/video01"
+rtmp_url = "rtmp://131.247.15.242/live/drone01"
 detectionOperationFlags = {'start': False, 'stop': False, 'pause': False}
 # Statue variables for status of the detection program and each process
+# statusDict = {'detectionStatus': False, 'pauseStatus': False, 'streamCaptureStatus': False, 'videoProcessingStatus': False, 'gpsFetchStatus': False,
+#                'youtubeUrl': youtube_url, 'droneDirection': drone_direction, 'videoDuration': video_duration, 'highwayName': highwayName}
 statusDict = {'detectionStatus': False, 'pauseStatus': False, 'streamCaptureStatus': False, 'videoProcessingStatus': False, 'gpsFetchStatus': False,
-               'youtubeUrl': youtube_url, 'droneDirection': drone_direction, 'videoDuration': video_duration, 'highwayName': highwayName}
+                'droneDirection': drone_direction, 'videoDuration': video_duration, 'highwayName': highwayName}
 
 shutdownEvents = {'stream': Event(), 'video': Event(), 'thread': threading.Event()}
 
@@ -236,7 +238,9 @@ def receive_gps_data():
 @app.route('/start-detection', methods=['POST'])
 @login_required
 def start_detection():
-    global processHandler, statusDict, youtube_url, drone_direction, highwayName, video_direction, video_duration, \
+    # global processHandler, statusDict, youtube_url, drone_direction, highwayName, video_direction, video_duration, \
+    #     detectionOperationFlags, experimentFolder, outputFiles, detectionResultsFile
+    global processHandler, statusDict, drone_direction, highwayName, video_direction, video_duration, \
         detectionOperationFlags, experimentFolder, outputFiles, detectionResultsFile
     if(detectionOperationFlags['start'] or detectionOperationFlags['stop'] or detectionOperationFlags['pause']):
         return jsonify({'error': 'Operation in progress, please wait...'}), 429
@@ -246,7 +250,7 @@ def start_detection():
     socketio.emit('clear', {})
     data = request.json
     print(data)
-    youtube_url = data['youtubeUrl']
+    # youtube_url = data['youtubeUrl']
     drone_direction = data['droneDirection']
     highwayName = data['highwayName']
     videoDuration = data['videoDuration']
@@ -282,7 +286,9 @@ def start_detection():
     for key, value in shutdownEvents.items():
         value.clear()
     # streamCaptureProcess = Process(target=streamCaptureRTMP, args=(rtmp_url, rootFolder, streamChildPipe))
-    processHandler['stream'] = Process(target=streamCaptureYouTube, args=(youtube_url, experimentFolder, video_direction, shutdownEvents['stream'], outputFiles['streamCaptureLogs'], video_duration))
+    # processHandler['stream'] = Process(target=streamCaptureYouTube, args=(youtube_url, experimentFolder, video_direction, shutdownEvents['stream'], outputFiles['streamCaptureLogs'], video_duration))
+    # processHandler['stream'] = Process(target=streamCaptureYouTube, args=("https://youtu.be/", experimentFolder, video_direction, shutdownEvents['stream'], outputFiles['streamCaptureLogs'], video_duration))
+    processHandler['stream'] = Process(target=streamCaptureRTMP, args=(rtmp_url, experimentFolder, video_direction, shutdownEvents['stream'], outputFiles['streamCaptureLogs'], video_duration))
     processHandler['video'] = Process(target = autoProcessing, args = (experimentFolder, shutdownEvents['video'], outputFiles['videoProcessingLogs'], outputFiles['detectionResultsLogs']))
     processHandler['stream'].start()
     statusDict['streamCaptureStatus'] = True
@@ -294,7 +300,7 @@ def start_detection():
     # socketio.start_background_task(emitVideoProcessingResults, videoProcessingParentPipe, threadShutdwonEvent)
     socketio.start_background_task(emitOutputFiles, outputFiles, shutdownEvents['thread'])
     statusDict['detectionStatus'] = True
-    statusDict['youtubeUrl'] = youtube_url
+    # statusDict['youtubeUrl'] = youtube_url
     statusDict['highwayName'] = highwayName
     statusDict['droneDirection'] = drone_direction
     statusDict['videoDuration'] = video_duration
@@ -302,7 +308,8 @@ def start_detection():
     socketio.emit('updateStatus', statusDict, room="detection")
     detectionOperationFlags['start'] = False
     # Process the data here or call other Python functions with these values
-    return jsonify({'status': 'success', 'youtubeUrl': youtube_url, 'droneDirection': drone_direction}), 200
+    # return jsonify({'status': 'success', 'youtubeUrl': youtube_url, 'droneDirection': drone_direction}), 200
+    return jsonify({'status': 'success', 'droneDirection': drone_direction}), 200
 
 
 @app.route('/stop-detection', methods=['POST'])
@@ -354,7 +361,8 @@ def stop_detection():
 @app.route('/toggle-state', methods=['POST'])
 @login_required
 def toggle_state():
-    global processHandler, detectionOperationFlags, statusDict, youtube_url, drone_direction, highwayName, video_duration
+    # global processHandler, detectionOperationFlags, statusDict, youtube_url, drone_direction, highwayName, video_duration
+    global processHandler, detectionOperationFlags, statusDict, drone_direction, highwayName, video_duration
     if (detectionOperationFlags['start'] or detectionOperationFlags['stop'] or detectionOperationFlags['pause']):
         return jsonify({'error': 'Operation in progress, please wait...'}), 429
     if(not statusDict['detectionStatus']):
@@ -366,7 +374,7 @@ def toggle_state():
         # new_state = 'Pause Detection'
         data = request.json
         print(data)
-        youtube_url = data['youtubeUrl']
+        # youtube_url = data['youtubeUrl']
         drone_direction = data['droneDirection']
         # highwayName = data['highwayName']
         videoDuration = data['videoDuration']
@@ -382,13 +390,15 @@ def toggle_state():
             video_direction = "right"
         else:
             video_direction = "Omission" # default value
-        statusDict['youtubeUrl'] = youtube_url
+        # statusDict['youtubeUrl'] = youtube_url
         # statusDict['highwayName'] = highwayName
         statusDict['droneDirection'] = drone_direction
         statusDict['videoDuration'] = video_duration
         # Start the stream capture process
         shutdownEvents['stream'].clear()
-        processHandler['stream'] = Process(target=streamCaptureYouTube, args=(youtube_url, experimentFolder, video_direction, shutdownEvents['stream'], outputFiles['streamCaptureLogs'], video_duration))
+        # processHandler['stream'] = Process(target=streamCaptureYouTube, args=(youtube_url, experimentFolder, video_direction, shutdownEvents['stream'], outputFiles['streamCaptureLogs'], video_duration))
+        # processHandler['stream'] = Process(target=streamCaptureYouTube, args=('https://youtu.be/', experimentFolder, video_direction, shutdownEvents['stream'], outputFiles['streamCaptureLogs'], video_duration))
+        processHandler['stream'] = Process(target=streamCaptureRTMP, args=(rtmp_url, experimentFolder, video_direction, shutdownEvents['stream'], outputFiles['streamCaptureLogs'], video_duration))
         processHandler['stream'].start()
         socketio.emit('mainOutput', {'message': 'Stream Capture & GPS fetch process started from pausing.'}, room='logs')
         statusDict['streamCaptureStatus'] = True
