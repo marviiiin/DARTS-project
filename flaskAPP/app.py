@@ -344,7 +344,7 @@ def start_detection():
     # statusDict['youtubeUrl'] = youtube_url
     statusDict['highwayName'] = highwayName
     statusDict['droneDirection'] = drone_direction
-    statusDict['videoDuration'] = video_duration
+    statusDict['videoDuration'] = videoDuration
     statusDict['pauseStatus'] = False
     socketio.emit('updateStatus', statusDict, room="detection")
     detectionOperationFlags['start'] = False
@@ -434,7 +434,7 @@ def toggle_state():
         # statusDict['youtubeUrl'] = youtube_url
         # statusDict['highwayName'] = highwayName
         statusDict['droneDirection'] = drone_direction
-        statusDict['videoDuration'] = video_duration
+        statusDict['videoDuration'] = videoDuration
         # Start the stream capture process
         shutdownEvents['stream'].clear()
         # processHandler['stream'] = Process(target=streamCaptureYouTube, args=(youtube_url, experimentFolder, video_direction, shutdownEvents['stream'], outputFiles['streamCaptureLogs'], video_duration))
