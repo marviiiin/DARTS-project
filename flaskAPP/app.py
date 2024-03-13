@@ -1,4 +1,4 @@
-from flask import Flask, redirect, url_for, render_template, request, jsonify, Response
+from flask import Flask, redirect, url_for, render_template, request, jsonify, Response, send_from_directory
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 from flask_bootstrap import Bootstrap
 from flask_socketio import SocketIO, join_room
@@ -9,6 +9,7 @@ import portalocker
 from bailiAPLibWeb import autoProcessing
 from streamCaptureYouTube import streamCaptureYouTube
 from streamCaptureRTMP import streamCaptureRTMP
+from streamCaptureTwitch import streamCaptureTwitch
 import os, sys
 import threading
 from datetime import datetime, timedelta
@@ -16,12 +17,45 @@ import pandas as pd
 from zoneinfo import ZoneInfo
 import math
 import base64
+from flask_talisman import Talisman
+from flask import g
 
 app = Flask(__name__)
+
+# # 初始化 Flask-Talisman
+# csp_policy = {
+#     'default-src': [
+#         '\'self\'',
+#         'https://player.twitch.tv',
+#         'http://localhost:*',
+#         'https://localhost:*',
+#         '\'unsafe-inline\''
+#     ],
+#     'style-src': [
+#         '\'self\'',
+#         # 允许 'unsafe-inline' 可以替换为具体的 nonce 策略，这里仅为演示
+#         '\'unsafe-inline\''
+#     ]
+# }
+# # 初始化 Flask-Talisman，这里暂时不设置 CSP，稍后在 before_request 中动态设置
+# talisman = Talisman(app, content_security_policy=csp_policy)
+# # 使用 before_request 钩子在每个请求中生成 nonce
+# @app.before_request
+# def before_request():
+#     g.nonce = base64.b64encode(os.urandom(16)).decode()
+
+# # 在每个响应后添加 CSP 头
+# @app.after_request
+# def add_csp(response):
+#     nonce = getattr(g, 'nonce', '')
+#     csp = f"default-src 'self'; script-src 'self' 'nonce-{nonce}'; style-src 'self' 'nonce-{nonce}';"
+#     response.headers['Content-Security-Policy'] = csp
+#     return response
+
+
 bootstrap=Bootstrap(app)
 app.config['SECRET_KEY'] = 'secret!'
 socketio = SocketIO(app)
-
 
 # Variables set up
 rootFolder = "C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/realtimeProcessing/"
@@ -149,6 +183,13 @@ def on_join(data):
 def handle_disconnect():
     print('From app.py: Client disconnected')
 
+# Certificate Steps!
+# @app.route('/.well-known/pki-validation/<filename>')
+# def well_known_pki_validation(filename):
+#     # 提供文件的目录路径
+#     directory = 'static/.well-known/pki-validation/'
+#     # 使用 send_from_directory 安全地发送文件内容
+#     return send_from_directory(directory, filename, as_attachment=False)
 
 # Router set up
 @app.route('/detection')
@@ -285,10 +326,10 @@ def start_detection():
         file.write('')
     for key, value in shutdownEvents.items():
         value.clear()
-    # streamCaptureProcess = Process(target=streamCaptureRTMP, args=(rtmp_url, rootFolder, streamChildPipe))
     # processHandler['stream'] = Process(target=streamCaptureYouTube, args=(youtube_url, experimentFolder, video_direction, shutdownEvents['stream'], outputFiles['streamCaptureLogs'], video_duration))
     # processHandler['stream'] = Process(target=streamCaptureYouTube, args=("https://youtu.be/", experimentFolder, video_direction, shutdownEvents['stream'], outputFiles['streamCaptureLogs'], video_duration))
-    processHandler['stream'] = Process(target=streamCaptureRTMP, args=(rtmp_url, experimentFolder, video_direction, shutdownEvents['stream'], outputFiles['streamCaptureLogs'], video_duration))
+    # processHandler['stream'] = Process(target=streamCaptureRTMP, args=(rtmp_url, experimentFolder, video_direction, shutdownEvents['stream'], outputFiles['streamCaptureLogs'], video_duration))
+    processHandler['stream'] = Process(target=streamCaptureTwitch, args=(experimentFolder, video_direction, shutdownEvents['stream'], outputFiles['streamCaptureLogs'], video_duration))
     processHandler['video'] = Process(target = autoProcessing, args = (experimentFolder, shutdownEvents['video'], outputFiles['videoProcessingLogs'], outputFiles['detectionResultsLogs']))
     processHandler['stream'].start()
     statusDict['streamCaptureStatus'] = True
@@ -398,7 +439,8 @@ def toggle_state():
         shutdownEvents['stream'].clear()
         # processHandler['stream'] = Process(target=streamCaptureYouTube, args=(youtube_url, experimentFolder, video_direction, shutdownEvents['stream'], outputFiles['streamCaptureLogs'], video_duration))
         # processHandler['stream'] = Process(target=streamCaptureYouTube, args=('https://youtu.be/', experimentFolder, video_direction, shutdownEvents['stream'], outputFiles['streamCaptureLogs'], video_duration))
-        processHandler['stream'] = Process(target=streamCaptureRTMP, args=(rtmp_url, experimentFolder, video_direction, shutdownEvents['stream'], outputFiles['streamCaptureLogs'], video_duration))
+        # processHandler['stream'] = Process(target=streamCaptureRTMP, args=(rtmp_url, experimentFolder, video_direction, shutdownEvents['stream'], outputFiles['streamCaptureLogs'], video_duration))
+        processHandler['stream'] = Process(target=streamCaptureTwitch, args=(experimentFolder, video_direction, shutdownEvents['stream'], outputFiles['streamCaptureLogs'], video_duration))
         processHandler['stream'].start()
         socketio.emit('mainOutput', {'message': 'Stream Capture & GPS fetch process started from pausing.'}, room='logs')
         statusDict['streamCaptureStatus'] = True
@@ -569,10 +611,8 @@ def emitOutputFiles(outputFiles, threadShutdwonEvent):
     socketio.emit('mainOutput', {'message': 'emitOutputFiles thread stopped!'}, room='logs')
 
 
-
-
 if __name__ == '__main__':
     # app.run(debug=True, host='0.0.0.0', port=80)
-    socketio.run(app, debug=True, host='0.0.0.0', port=80)
+    socketio.run(app, debug=True, host='0.0.0.0', ssl_context=("C:/Users/baili/Documents/MEGA/detection.duckdns.org/combined.crt", "C:/Users/baili/Documents/MEGA/detection.duckdns.org/private.key"), port=443)
 
 

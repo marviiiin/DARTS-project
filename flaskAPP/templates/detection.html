@@ -193,6 +193,8 @@
   {{ super() }}
   <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <!-- Load the Twitch embed script -->
+  <script src="https://embed.twitch.tv/embed/v1.js"></script>
   <script type="text/javascript" charset="utf-8">
       let map;
       var videoPlayFlag = false;
@@ -305,6 +307,46 @@
 
       }
 
+      function embedTwitchLive(url, targetElementId) {
+        if (url) {
+          // 清除默认文字
+          var container = document.getElementById(targetElementId);
+          container.innerHTML = '';
+
+          // container.innerHTML = `<iframe
+          //     src="https://player.twitch.tv/?channel=${url}&parent=localhost"
+          //     height="100%"
+          //     width="100%"
+          //     frameborder="0"
+          //     scrolling="no"
+          //     allowfullscreen="true"
+          //     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture">
+          // </iframe>`;
+
+          // 创建Twitch嵌入对象
+          new Twitch.Embed(targetElementId, {
+              width: "100%",
+              height: "100%",
+              channel: url, // 替换为你的Twitch频道名称
+              // 可选参数
+              layout: "video",
+              autoplay: true, // 播放按钮点击后自动播放
+              muted: true
+          });
+        } else {
+          // 获取目标元素，并插入iframe
+          const targetElement = document.getElementById(targetElementId);
+            if (targetElement) {
+                // targetElement.innerHTML = 'Live Streaming Here...';
+                targetElement.innerHTML = `
+                <div style="flex-grow: 0; z-index: 2; position: relative;">
+                    <p style="font-size: 24px; font-weight: bold; text-align: center;">Live Streaming Here...</p>
+                </div>
+                `;
+            }
+        }
+      }
+
       function embedYouTubeLive(url, targetElementId) {
         // Below is for YouTube Live Streaming
         //
@@ -354,7 +396,7 @@
         }
       }
 
-      function embedRTMPStream(url, targetElementId) {
+      function embedRTMPLive(url, targetElementId) {
         if (url) {
             // For RTMP Live Streaming
             var videoContainer = document.getElementById(targetElementId);
@@ -424,7 +466,8 @@
                 if(!videoPlayFlag) {
                   // embedYouTubeLive(data.youtubeUrl, 'liveStreamContainer');
                   // playLocalVideo('liveStreamContainer');
-                  embedRTMPStream("http://131.247.15.242:8081/live_hls/drone01.m3u8", 'liveStreamContainer');
+                  // embedRTMPLive("http://131.247.15.242:8081/live_hls/drone01.m3u8", 'liveStreamContainer');
+                  embedTwitchLive("lbdhr", 'liveStreamContainer');
                   videoPlayFlag = true;
                 }
                 if(data.pauseStatus) {
@@ -453,7 +496,8 @@
                 document.getElementById('highwayName').disabled = false;
                 document.getElementById('videoDuration').disabled = false;
                 // embedYouTubeLive('', 'liveStreamContainer');
-                embedRTMPStream("", 'liveStreamContainer');
+                // embedRTMPLive("", 'liveStreamContainer');
+                embedTwitchLive("", 'liveStreamContainer');
                 videoPlayFlag = false;
               }
               //streamCaptureStatus
