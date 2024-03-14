@@ -116,7 +116,8 @@ def streamCaptureTwitch(rootFolder, video_direction, shutdown_event, outputFile,
                         portalocker.lock(file, portalocker.LOCK_EX)
                         file.write('Interrupted by user. Exiting...\n')
                         portalocker.unlock(file)
-                    raise Exception(f"inner try ends: {e}")
+                    # raise Exception(f"inner try ends: {e}")
+                    raise
                 finally:
                     # Original code
                     output.close()
