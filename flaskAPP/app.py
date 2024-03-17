@@ -21,38 +21,6 @@ from flask_talisman import Talisman
 from flask import g
 
 app = Flask(__name__)
-
-# # 初始化 Flask-Talisman
-# csp_policy = {
-#     'default-src': [
-#         '\'self\'',
-#         'https://player.twitch.tv',
-#         'http://localhost:*',
-#         'https://localhost:*',
-#         '\'unsafe-inline\''
-#     ],
-#     'style-src': [
-#         '\'self\'',
-#         # 允许 'unsafe-inline' 可以替换为具体的 nonce 策略，这里仅为演示
-#         '\'unsafe-inline\''
-#     ]
-# }
-# # 初始化 Flask-Talisman，这里暂时不设置 CSP，稍后在 before_request 中动态设置
-# talisman = Talisman(app, content_security_policy=csp_policy)
-# # 使用 before_request 钩子在每个请求中生成 nonce
-# @app.before_request
-# def before_request():
-#     g.nonce = base64.b64encode(os.urandom(16)).decode()
-
-# # 在每个响应后添加 CSP 头
-# @app.after_request
-# def add_csp(response):
-#     nonce = getattr(g, 'nonce', '')
-#     csp = f"default-src 'self'; script-src 'self' 'nonce-{nonce}'; style-src 'self' 'nonce-{nonce}';"
-#     response.headers['Content-Security-Policy'] = csp
-#     return response
-
-
 bootstrap=Bootstrap(app)
 app.config['SECRET_KEY'] = 'secret!'
 socketio = SocketIO(app)
