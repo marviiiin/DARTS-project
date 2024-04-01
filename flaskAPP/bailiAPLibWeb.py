@@ -89,18 +89,20 @@ def get_video_duration(filename):
 #     return duration
 
 
-def autoProcessing(rootFolder, shutdown_event, outputFile, resFileName):
+def autoProcessing(rootFolder, watchFolder, shutdown_event, outputFile, resFileName):
 
     # Set seed to ensure reproductivity
     setup_seed(199)
 
+    folderKeyWord = watchFolder.split('/')[-2] + ": "
+
     # make sure every folder exists
     filePath = rootFolder + ".cacheFiles/"
-    watchFolder = rootFolder + '/watchFolder/'
+    # watchFolder = rootFolder + '/watchFolder/'
     # print("Current file path is: %s" % rootFolder)
     with open(outputFile, 'a') as file:
         portalocker.lock(file, portalocker.LOCK_EX)
-        file.write("Current file path is: %s\n" % rootFolder)
+        file.write(folderKeyWord + "Video Processing %s starts! Current file path is: %s\n" % (folderKeyWord, rootFolder))
         portalocker.unlock(file)
     # Prevent to run the darknet executable file for multiple times and save time.
     # darknetResPath = filePath + "darknetRes/uploadFolder/"
@@ -195,10 +197,10 @@ def autoProcessing(rootFolder, shutdown_event, outputFile, resFileName):
 
         # Judge whether any video been uploaded or not
         if len(videoFiles) > 0:
-            print("Detected %d video(s)...Processing..." % len(videoFiles))
+            print(folderKeyWord + "Detected %d video(s)...Processing..." % len(videoFiles))
             with open(outputFile, 'a') as file:
                 portalocker.lock(file, portalocker.LOCK_EX)
-                file.write("Detected %d video(s)...Processing...\n" % len(videoFiles))
+                file.write(folderKeyWord + "Detected %d video(s)...Processing...\n" % len(videoFiles))
                 portalocker.unlock(file)
             # Process video in the folder one by one
             for original_filename in videoFiles:
@@ -209,10 +211,10 @@ def autoProcessing(rootFolder, shutdown_event, outputFile, resFileName):
                 
                 videoDuration = get_video_duration(video_path)
                 if(videoDuration<((trajectory_len/video_frame)+1.0)):
-                    print(f'video with name: {original_filename} is too short (less than {trajectory_len/video_frame} seconds) for analyzing')
+                    print(folderKeyWord + f'video with name: {original_filename} is too short (less than {trajectory_len/video_frame} seconds) for analyzing')
                     with open(outputFile, 'a') as file:
                         portalocker.lock(file, portalocker.LOCK_EX)
-                        file.write(f'video with name: {original_filename} is too short (less than {trajectory_len/video_frame} seconds) to analyze\n')
+                        file.write(folderKeyWord + f'video with name: {original_filename} is too short (less than {trajectory_len/video_frame} seconds) to analyze\n')
                         portalocker.unlock(file)
                     shutil.move(videoFolder + original_filename, videoFolderProcessed + original_filename)
                     continue
@@ -225,10 +227,10 @@ def autoProcessing(rootFolder, shutdown_event, outputFile, resFileName):
                 background_direction = original_filename.split('.')[0].split('-')[1]
                 # background_direction = "left"
                 original_filename_split = original_filename.split('.')[0]
-                print("Filename: %s with background direction of: %s\n\n" % (original_filename_split, background_direction))
+                print(folderKeyWord + "Filename: %s with background direction of: %s\n\n" % (original_filename_split, background_direction))
                 with open(outputFile, 'a') as file:
                     portalocker.lock(file, portalocker.LOCK_EX)
-                    file.write("Filename: %s with background direction of: %s\n" % (original_filename_split, background_direction))
+                    file.write(folderKeyWord + "Filename: %s with background direction of: %s\n" % (original_filename_split, background_direction))
                     portalocker.unlock(file)
                 # original_filename = '2_14_23_I_75_exit_265_3_C'
                 original_coordinates_filename = original_filename_split + '_original'
@@ -245,23 +247,23 @@ def autoProcessing(rootFolder, shutdown_event, outputFile, resFileName):
                     file.write(final_command + '\n')
                     portalocker.unlock(file)
                 os.chdir("C:/yoloV4/thermal_90_degrees_phase1/darknet/")
-                print('Now the folder direction is: %s' % os.getcwd())
+                print(folderKeyWord + 'Now the folder direction is: %s' % os.getcwd())
                 os.system(str(final_command))
                 
                 # Give the command some time to finish
                 # time.sleep(3)
-                print('Darknet processing finished!')
+                print(folderKeyWord + 'Darknet processing finished!')
                 with open(outputFile, 'a') as file:
                     portalocker.lock(file, portalocker.LOCK_EX)
-                    file.write('Darknet processing finished!\n')
+                    file.write(folderKeyWord + 'Darknet processing finished!\n')
                     portalocker.unlock(file)
                 os.chdir(watchFolder)
-                print('Now the folder direction is: %s' % os.getcwd())
+                print(folderKeyWord + 'Now the folder direction is: %s' % os.getcwd())
                 
                 # 2. convert those original coordinates to the format we want
                 # inFile  = open(path + "original_cord/" + original_coordinates_filename + '.txt', 'r');
                 # outFile = open(path + "formatted_cord/" + formatted_coordinates_filename + '.txt', 'w');
-                print('Convert darknet file format...')
+                print(folderKeyWord + 'Convert darknet file format...')
                 inFile  = open(darknetResPath + original_coordinates_filename + '.txt', 'r')
                 outFile = open(darknetResPath + formatted_coordinates_filename + '.txt', 'w')
                 
@@ -303,15 +305,15 @@ def autoProcessing(rootFolder, shutdown_event, outputFile, resFileName):
                 outFile.close()
                 inFile.close()
                 # print('Converted file format with vechile records of: %d' % counter)
-                print('Converted file format with vechile records')
+                print(folderKeyWord + 'Converted file format with vechile records')
                 # darknetTime = time.perf_counter()
                 
                 ######################################################################## Generate trajectories Figure ##############################################################################
                 # print('Making middle files folder...\n')
-                print('*'*10 + '   Trajectories generating   ' + '*'*10)
+                print(folderKeyWord + '*'*10 + '   Trajectories generating   ' + '*'*10)
                 with open(outputFile, 'a') as file:
                     portalocker.lock(file, portalocker.LOCK_EX)
-                    file.write('*'*10 + '   Trajectories generating   ' + '*'*10 + '\n')
+                    file.write(folderKeyWord + '*'*10 + '   Trajectories generating   ' + '*'*10 + '\n')
                     portalocker.unlock(file)
                 middleFilePath = middleFilePathPre + original_filename_split + "/"
                 os.makedirs(middleFilePath, exist_ok=True)
@@ -546,10 +548,10 @@ def autoProcessing(rootFolder, shutdown_event, outputFile, resFileName):
                         #     break
                     
                     else:
-                        print("end of video: %s" % (original_filename))
+                        print(folderKeyWord + "end of video: %s" % (original_filename))
                         with open(outputFile, 'a') as file:
                             portalocker.lock(file, portalocker.LOCK_EX)
-                            file.write("end of video: %s\n" % (original_filename))
+                            file.write(folderKeyWord + "end of video: %s\n" % (original_filename))
                             portalocker.unlock(file)
                         break
                 
@@ -570,10 +572,10 @@ def autoProcessing(rootFolder, shutdown_event, outputFile, resFileName):
                 # trajectoryTime = time.perf_counter()
 
                 ##########################################################  CNN Model Processing  ####################################################
-                print('*'*10 + '   ML model processing   ' + '*'*10)
+                print(folderKeyWord + '*'*10 + '   ML model processing   ' + '*'*10)
                 with open(outputFile, 'a') as file:
                     portalocker.lock(file, portalocker.LOCK_EX)
-                    file.write('*'*10 + '   ML model processing   ' + '*'*10 + '\n')
+                    file.write(folderKeyWord + '*'*10 + '   ML model processing   ' + '*'*10 + '\n')
                     portalocker.unlock(file)
                 # original_filename_split = "left-4_26_23_I_4_at_MLK10"
                 # datasetFilePath = "C:/Users/baili/Documents/GitHub/Drone_project/bailiRes/dataset/processedFolder/left-4_26_23_I_4_at_MLK10/"
@@ -599,10 +601,10 @@ def autoProcessing(rootFolder, shutdown_event, outputFile, resFileName):
                     preds = torch.cat(preds, dim=0).numpy()     # concatenate all predictions and convert to a numpy array
                     ''' Save predictions to specified file '''
                     modelPredFile = modelResFolderPerVideo+original_filename_split+'_pred.csv'
-                    print('Saving prediction results to {}'.format(modelPredFile))
+                    print(folderKeyWord + 'Saving prediction results to {}'.format(modelPredFile))
                     with open(outputFile, 'a') as file:
                         portalocker.lock(file, portalocker.LOCK_EX)
-                        file.write('Saving prediction results to {}\n'.format(modelPredFile))
+                        file.write(folderKeyWord + 'Saving prediction results to {}\n'.format(modelPredFile))
                         portalocker.unlock(file)
                     with open(modelPredFile, 'w', newline='', encoding='utf-8') as fp:
                         writer = csv.writer(fp)
@@ -631,6 +633,10 @@ def autoProcessing(rootFolder, shutdown_event, outputFile, resFileName):
 
                 # Move video to the processed folder
                 shutil.move(videoFolder + original_filename, videoFolderProcessed + original_filename)
+                with open(outputFile, 'a') as file:
+                    portalocker.lock(file, portalocker.LOCK_EX)
+                    file.write(f"Video Processing {folderKeyWord} {original_filename} ends, move video to processed folder!\n")
+                    portalocker.unlock(file)
 
                 # try:
                 #     childPipe.send(tempWriteStr)
@@ -667,22 +673,30 @@ def autoProcessing(rootFolder, shutdown_event, outputFile, resFileName):
                 # print('#'*20 + '   Writing Duration to File Done   ' + '#'*20)
 
                 # sys.exit(0)
-                print('Video processing process Listening...')
-                with open(outputFile, 'a') as file:
-                    portalocker.lock(file, portalocker.LOCK_EX)
-                    file.write('Video processing process Listening...\n')
-                    portalocker.unlock(file)
+                # print(folderKeyWord + 'Video processing process Listening...')
+                # with open(outputFile, 'a') as file:
+                #     portalocker.lock(file, portalocker.LOCK_EX)
+                #     file.write(folderKeyWord + 'Video processing process Listening...\n')
+                #     portalocker.unlock(file)
                 
                 if(shutdown_event.is_set()):
+                    with open(outputFile, 'a') as file:
+                        portalocker.lock(file, portalocker.LOCK_EX)
+                        file.write(f"Video Processing {folderKeyWord} ends!\n")
+                        portalocker.unlock(file)
                     break
 
         else:
-            print('Video processing process Listening...')
-            with open(outputFile, 'a') as file:
-                portalocker.lock(file, portalocker.LOCK_EX)
-                file.write('Video processing process Listening...\n')
-                portalocker.unlock(file)
+            # print(folderKeyWord + 'Video processing process Listening...')
+            # with open(outputFile, 'a') as file:
+            #     portalocker.lock(file, portalocker.LOCK_EX)
+            #     file.write(folderKeyWord + 'Video processing process Listening...\n')
+            #     portalocker.unlock(file)
             if(shutdown_event.is_set()):
+                with open(outputFile, 'a') as file:
+                    portalocker.lock(file, portalocker.LOCK_EX)
+                    file.write(f"Video Processing {folderKeyWord} ends!\n")
+                    portalocker.unlock(file)
                 break
             
         time.sleep(3)

@@ -16,8 +16,12 @@
     <textarea class="form-control" id="streamCaptureLogs" rows="4" placeholder="Formatted Outputs..."></textarea>
   </div>
   <div class="form-group">
-    <label for="videoProcessingLogs">Video Processing Process</label>
-    <textarea class="form-control" id="videoProcessingLogs" rows="4" placeholder="Formatted Outputs..."></textarea>
+    <label for="videoProcessingLogs">Video Processing Process 1</label>
+    <textarea class="form-control" id="videoProcessingLogs1" rows="4" placeholder="Formatted Outputs..."></textarea>
+  </div>
+  <div class="form-group">
+    <label for="videoProcessingLogs">Video Processing Process 2</label>
+    <textarea class="form-control" id="videoProcessingLogs2" rows="4" placeholder="Formatted Outputs..."></textarea>
   </div>
   <div class="form-group">
     <label for="gpsFetchResults">GPS Fetch Process</label>
@@ -52,30 +56,35 @@
                 socket.emit('join', {room: 'logs'});
             });
             socket.on('mainOutput', (data) => {
+              // console.log('mainOutput' + data.message);
               const programStatus2 = document.getElementById('mainOutput');
-              programStatus2.value += data.message + '\n';
+              programStatus2.value = data.message + '\n';
             });
-            socket.on('videoProcessingLogs', (data) => {
-              const videoProcessingProcess = document.getElementById('videoProcessingLogs');
-              videoProcessingProcess.value = data.message;
+            socket.on('videoProcessingLogs1', (data) => {
+              const videoProcessingProcess1 = document.getElementById('videoProcessingLogs1');
+              videoProcessingProcess1.value = data.message;
+            });
+            socket.on('videoProcessingLogs2', (data) => {
+              const videoProcessingProcess2 = document.getElementById('videoProcessingLogs2');
+              videoProcessingProcess2.value = data.message;
             });
             socket.on('streamCaptureLogs', (data) => {
-              // console.log(data); // 查看接收到的数据
+              // console.log('streamCaptureLogs' + data.message); // 查看接收到的数据
               const streamCaptureProcess = document.getElementById('streamCaptureLogs');
               streamCaptureProcess.value = data.message;
             });
             socket.on('gpsFetchResults', (data) => {
-              // console.log(data); // 查看接收到的数据
+              // console.log('gpsFetchResults' + data.message); // 查看接收到的数据
               const streamCaptureProcess = document.getElementById('gpsFetchResults');
               streamCaptureProcess.value = data.message;
             });
             socket.on('detectionResultsLogs', (data) => {
               // console.log(data); // 查看接收到的数据
-              document.getElementById('detectionResultsLogs').value += data.message + '\n';
+              document.getElementById('detectionResultsLogs').value = data.message + '\n';
             });
             socket.on('emitOutputFiles', (data) => {
               // console.log(data); // 查看接收到的数据
-              document.getElementById('emitOutputFiles').value += data.message + '\n';
+              document.getElementById('emitOutputFiles').value = data.message + '\n';
             });
             socket.on('clear', () => {
                 // 查找文档中所有的textarea元素
