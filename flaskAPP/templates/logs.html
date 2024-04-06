@@ -24,6 +24,10 @@
     <textarea class="form-control" id="videoProcessingLogs2" rows="4" placeholder="Formatted Outputs..."></textarea>
   </div>
   <div class="form-group">
+    <label for="videoProcessingLogs">Video Processing Process 3</label>
+    <textarea class="form-control" id="videoProcessingLogs3" rows="4" placeholder="Formatted Outputs..."></textarea>
+  </div>
+  <div class="form-group">
     <label for="gpsFetchResults">GPS Fetch Process</label>
     <textarea class="form-control" id="gpsFetchResults" rows="4" placeholder="Formatted Outputs..."></textarea>
   </div>
@@ -67,6 +71,10 @@
             socket.on('videoProcessingLogs2', (data) => {
               const videoProcessingProcess2 = document.getElementById('videoProcessingLogs2');
               videoProcessingProcess2.value = data.message;
+            });
+            socket.on('videoProcessingLogs3', (data) => {
+              const videoProcessingProcess3 = document.getElementById('videoProcessingLogs3');
+              videoProcessingProcess3.value = data.message;
             });
             socket.on('streamCaptureLogs', (data) => {
               // console.log('streamCaptureLogs' + data.message); // 查看接收到的数据

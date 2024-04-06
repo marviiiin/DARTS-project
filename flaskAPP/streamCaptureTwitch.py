@@ -47,7 +47,7 @@ def streamCaptureTwitch(rootFolder, video_direction, shutdown_event, outputFile,
     output_folder = rootFolder+'streamingFolder/'
     watch_folder_1 = rootFolder+'watchFolder1/'
     watch_folder_2 = rootFolder+'watchFolder2/'
-    # watch_folder_3 = rootFolder+'watchFolder3/'
+    watch_folder_3 = rootFolder+'watchFolder3/'
     # watch_folder_4 = rootFolder+'watchFolder4/'
     os.makedirs(output_folder, exist_ok=True)
     os.makedirs(watch_folder_1, exist_ok=True)
@@ -86,11 +86,11 @@ def streamCaptureTwitch(rootFolder, video_direction, shutdown_event, outputFile,
                 processHandler = Process(target=stream_recording, args=(locals()[f'watch_folder_{watch_folder_num}'], shutdown_event, outputFile, output_folder, video_direction, segment_duration))
                 processHandler.start()
                 watch_folder_num += 1
-                # every 30s, open a process to capture live stream.
-                if (watch_folder_num > 2):
+                # every 40s, open a process to capture live stream.
+                if (watch_folder_num > 3):
                     watch_folder_num = 1
                 # update dispatch time
-                restart_time = time.time() + segment_duration/2
+                restart_time = time.time() + segment_duration/3
                 print(f'next recording time: {datetime.fromtimestamp(restart_time).strftime("%Y-%m-%d %H:%M:%S")}, folder_num: {watch_folder_num}')
                 with open(outputFile, 'a') as file:
                     portalocker.lock(file, portalocker.LOCK_EX)

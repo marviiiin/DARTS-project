@@ -23,7 +23,8 @@ from torchvision import transforms
 import torchvision
 from torch.utils.data import Dataset, DataLoader
 from matplotlib.ticker import MaxNLocator
-device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+# device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+device = "cpu"
 
 
 def default_loader(path):

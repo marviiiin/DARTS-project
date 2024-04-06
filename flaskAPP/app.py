@@ -28,12 +28,12 @@ socketio = SocketIO(app)
 # Variables set up
 rootFolder = "C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/realtimeProcessing/"
 experimentFolder = None
-subFolders = ['.cacheFiles/', 'recordsFolder/', 'processedFolder/', 'streamingFolder/', 'watchFolder1/', 'watchFolder2/']
+subFolders = ['.cacheFiles/', 'recordsFolder/', 'processedFolder/', 'streamingFolder/', 'watchFolder1/', 'watchFolder2/', 'watchFolder3/']
 outputFiles = {}
-outputFilesName = ['streamCaptureLogs', 'videoProcessingLogs1', 'videoProcessingLogs2', 'gpsFetchResults', 'detectionResultsLogs', 'mainOutput']
+outputFilesName = ['streamCaptureLogs', 'videoProcessingLogs1', 'videoProcessingLogs2', 'videoProcessingLogs3', 'gpsFetchResults', 'detectionResultsLogs', 'mainOutput']
 detectionResultsFile = None
 
-processHandler = {'stream': None, 'video1': None, 'video2': None, 'video3': None, 'video4': None}
+processHandler = {'stream': None, 'video1': None, 'video2': None, 'video3': None}
 # videoProcessingParentPipe = None
 # videoProcessingChildPipe = None
 # youtube_url = None
@@ -300,7 +300,7 @@ def start_detection():
     processHandler['stream'] = Process(target=streamCaptureTwitch, args=(experimentFolder, video_direction, shutdownEvents['stream'], outputFiles['streamCaptureLogs'], video_duration))
     processHandler['video1'] = Process(target = autoProcessing, args = (experimentFolder, experimentFolder+'watchFolder1/', shutdownEvents['video'], outputFiles['videoProcessingLogs1'], outputFiles['detectionResultsLogs']))
     processHandler['video2'] = Process(target = autoProcessing, args = (experimentFolder, experimentFolder+'watchFolder2/', shutdownEvents['video'], outputFiles['videoProcessingLogs2'], outputFiles['detectionResultsLogs']))
-    # processHandler['video3'] = Process(target = autoProcessing, args = (experimentFolder, experimentFolder+'watchFolder3/', shutdownEvents['video'], outputFiles['videoProcessingLogs3'], outputFiles['detectionResultsLogs']))
+    processHandler['video3'] = Process(target = autoProcessing, args = (experimentFolder, experimentFolder+'watchFolder3/', shutdownEvents['video'], outputFiles['videoProcessingLogs3'], outputFiles['detectionResultsLogs']))
     # processHandler['video4'] = Process(target = autoProcessing, args = (experimentFolder, experimentFolder+'watchFolder4/', shutdownEvents['video'], outputFiles['videoProcessingLogs4'], outputFiles['detectionResultsLogs']))
     processHandler['stream'].start()
     statusDict['streamCaptureStatus'] = True
@@ -312,7 +312,7 @@ def start_detection():
         portalocker.unlock(file)
     processHandler['video1'].start()
     processHandler['video2'].start()
-    # processHandler['video3'].start()
+    processHandler['video3'].start()
     # processHandler['video4'].start()
     statusDict['videoProcessingStatus'] = True
     # socketio.emit('mainOutput', {'message': 'Video processing process started.'}, room='logs')
@@ -347,7 +347,7 @@ def stop_detection():
     shutdownEvents['stream'].set()
     shutdownEvents['video'].set()
     # STOP part code here
-    if((processHandler['video1'] is not None) or (processHandler['video2'] is not None)):
+    if((processHandler['video1'] is not None) or (processHandler['video2'] is not None) or (processHandler['video3'] is not None)):
         # socketio.emit('mainOutput', {'message': 'Waiting for Video Processing process to stop.'}, room='logs')
         with open(outputFiles['mainOutput'], 'a') as file:
             portalocker.lock(file, portalocker.LOCK_EX)
@@ -368,7 +368,7 @@ def stop_detection():
         socketio.emit('updateStatus', statusDict, room='detection')
     while (statusDict['videoProcessingStatus'] or statusDict['streamCaptureStatus']):
         # print("stop detection checking...")
-        if(statusDict['videoProcessingStatus'] and (not processHandler['video1'].is_alive()) and (not processHandler['video2'].is_alive())):
+        if(statusDict['videoProcessingStatus'] and (not processHandler['video1'].is_alive()) and (not processHandler['video2'].is_alive()) and (not processHandler['video3'].is_alive())):
             # socketio.emit('mainOutput', {'message': 'Video Processing process stoped.'}, room='logs')
             with open(outputFiles['mainOutput'], 'a') as file:
                 portalocker.lock(file, portalocker.LOCK_EX)
