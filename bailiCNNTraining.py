@@ -10,10 +10,14 @@ from torch.utils.data import Dataset, DataLoader
 from PIL import Image
 import matplotlib.pyplot as plt
 from matplotlib.ticker import MaxNLocator
+import matplotlib
 import numpy as np
 device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
 # from skimage import io
 # import torchvision.datasets.mnist as mnist
+
+matplotlib.rcParams['font.family'] = 'Times New Roman'
+
 
 def setup_seed(seed):
     torch.manual_seed(seed)
@@ -22,7 +26,7 @@ def setup_seed(seed):
     random.seed(seed)
     torch.backends.cudnn.deterministic = True
     
-setup_seed(199)
+setup_seed(313)
 
 root=os.getcwd() + '\\bailiRes\\dataset\\'
 figSavePath = os.getcwd() + '\\bailiRes\\CNNFigs\\'
@@ -30,6 +34,9 @@ os.makedirs(figSavePath, exist_ok=True)
 datasetPaths = ['slidingWin_25_trajectoryLen_75', 'slidingWin_25_trajectoryLen_125',
                   'slidingWin_25_trajectoryLen_250', 'slidingWin_25_trajectoryLen_375',
                   'slidingWin_25_trajectoryLen_500']
+figureNames = {'slidingWin_25_trajectoryLen_75': "3s trajectory length", 'slidingWin_25_trajectoryLen_125': "5s trajectory length",
+                  'slidingWin_25_trajectoryLen_250': "10s trajectory length", 'slidingWin_25_trajectoryLen_375': "15s trajectory length",
+                  'slidingWin_25_trajectoryLen_500': "20s trajectory length"}
 # datasetPaths = ['slidingWin_25_trajectoryLen_125']
 
 # validationFlag = False
@@ -142,7 +149,7 @@ for myPath in datasetPaths:
     validation_loader = DataLoader(dataset=validation_data, batch_size=64)
 
     model = Net().to(device)
-    print(model)
+    # print(model)
     
     optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
     loss_func = torch.nn.CrossEntropyLoss()
@@ -235,31 +242,35 @@ for myPath in datasetPaths:
     # model_scripted.save(root+myPath+'.pt') # Save
     # torch.save(model, root+myPath+'.pth')
     # Begin to plot figures
-    plt.figure()
-    plt.plot(train_loss_list, 'o-', color='steelblue', label='train')
-    plt.plot(test_loss_list, 'o-', color='orange', label='test')
-    plt.plot(validation_loss_list, 'o-', color='red', label='validation')
+    plt.figure(figsize=(6, 4))
+    plt.plot(train_loss_list, 'o-', color='steelblue', label='Train')
+    plt.plot(test_loss_list, 'o-', color='orange', label='Test')
+    # plt.plot(validation_loss_list, 'o-', color='red', label='validation')
     epochMax = math.ceil(epoch*1.3)
     # plt.xticks(np.linspace(0, epochNum, math.ceil((epochNum+1)/2)))
     plt.xlabel('Epoch')
+    plt.ylabel('Loss')
     plt.xlim([-0.5, epochMax])
+    plt.ylim([0, 0.014])
     plt.legend()
-    plt.title('Loss of ' + myPath)
+    plt.title('Loss of ' + figureNames[myPath])
     plt.savefig(figSavePath+myPath+'_loss.png', dpi=200)
-    plt.show()
+    # plt.show()
 
-    plt.figure()
-    plt.plot(train_acc_list, 'o-', color='steelblue', label='train')
-    plt.plot(test_acc_list, 'o-', color='orange', label='test')
-    plt.plot(validation_acc_list, 'o-', color='red', label='validation')
+    plt.figure(figsize=(6, 4))
+    plt.plot(train_acc_list, 'o-', color='steelblue', label='Train')
+    plt.plot(test_acc_list, 'o-', color='orange', label='Test')
+    # plt.plot(validation_acc_list, 'o-', color='red', label='validation')
     # plt.xticks(np.linspace(0, epochNum, math.ceil((epochNum+1)/2)))
     plt.xlabel('Epoch')
+    plt.ylabel('Accuracy')
     plt.xlim([-0.5, epochMax])
-    plt.yticks(np.linspace(0.5, 1, 11))
+    plt.ylim([0.3, 1.0])
+    plt.yticks(np.linspace(0.3, 1.0, 8))
     plt.legend()
-    plt.title('Accuracy of ' + myPath)
+    plt.title('Accuracy of ' + figureNames[myPath])
     plt.savefig(figSavePath+myPath+'_acc.png', dpi=200)
-    plt.show()
+    # plt.show()
     
     print('Processed dataset: %s\n' % myPath)
     # time.sleep(3)

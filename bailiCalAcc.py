@@ -3,6 +3,8 @@ import numpy as np
 import os, sys
 import csv
 import matplotlib.pyplot as plt
+import matplotlib
+matplotlib.rcParams['font.family'] = 'Times New Roman'
 
 filePath = os.getcwd() + "\\"
 
@@ -99,6 +101,7 @@ plt.annotate('Max accuracy: ' + str(round(criterionResList[2], 2)), xy=(0.3, cri
 plt.xlabel('Thresholds')
 plt.ylabel('Prediction Accuracy')
 plt.title('Accuracy Distribution under Different Thresholds')
+plt.savefig('AccFig.png', dpi=200)
 plt.show()
 
 

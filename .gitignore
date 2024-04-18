@@ -5,6 +5,7 @@ Desktop.ini
 
 *.pth
 *.zip
+*.png
 
 .ipynb_checkpoints
 .vscode
