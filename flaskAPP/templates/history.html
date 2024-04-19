@@ -308,6 +308,7 @@
             .then(data => {
                 // const finalResult = document.getElementById('detectionResults');
                 // finalResult.innerHTML = `最终结果: ${data.results}`;
+                initMap();
                 showDetectionResults(data.results);
                 parseCSVAndAddMarkers(data.results);
                 
