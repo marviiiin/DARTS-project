@@ -290,14 +290,14 @@
         // iframe.id = 'video-iframe';
         // iframe.width = "100%";
         // iframe.height = "100%";
-        // iframe.src = "/static/left-4_26_23_I_4_at_MLK6.MP4"; // 使用静态文件路径
+        // iframe.src = "/static/20240418_171445-Omission.MP4"; // 使用静态文件路径
         // iframe.frameBorder = "0";
         // iframe.allowFullscreen = true;
 
         // // 将iframe元素添加到页面的指定<div>中
         // document.getElementById(targetElementId).appendChild(iframe);
         
-        const iframeHTML = `<iframe width="100%" height="100%" src="/static/left-4_26_23_I_4_at_MLK6.MP4" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+        const iframeHTML = `<iframe width="100%" height="100%" src="/static/20240418_171445-Omission.MP4" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
 
         // 获取目标元素，并插入iframe
         const targetElement = document.getElementById(targetElementId);
@@ -474,9 +474,9 @@
                 stopButton.disabled = false;
                 if(!videoPlayFlag) {
                   // embedYouTubeLive(data.youtubeUrl, 'liveStreamContainer');
-                  // playLocalVideo('liveStreamContainer');
                   // embedRTMPLive("http://131.247.15.242:8081/live_hls/drone01.m3u8", 'liveStreamContainer');
                   embedTwitchLive("lbdhr", 'liveStreamContainer');
+                  // playLocalVideo('liveStreamContainer');
                   videoPlayFlag = true;
                 }
                 if(data.pauseStatus) {

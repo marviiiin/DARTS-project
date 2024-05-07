@@ -560,6 +560,8 @@ def emitOutputFiles(outputFiles, threadShutdwonEvent):
                         portalocker.lock(file, portalocker.LOCK_SH)
                         detectionResultsFileContent = file.read()
                         portalocker.unlock(file)
+                    # For play local videos
+                    # socketio.emit('detectionResults', {'message': detectionResultsFileContent}, room='detection')
                     detectionResultsFileLines = detectionResultsFileContent.split('\n')
                     # Begin to process and combine the GPS coordinates
                     fileLines = fileContent.split('\n')
