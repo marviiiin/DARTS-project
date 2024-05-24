@@ -1,4 +1,4 @@
-from flask import Flask, redirect, url_for, render_template, request, jsonify, Response, send_from_directory
+from flask import Flask, redirect, url_for, render_template, request, jsonify, Response, send_from_directory, abort
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 from flask_bootstrap import Bootstrap
 from flask_socketio import SocketIO, join_room
@@ -518,7 +518,22 @@ def get_final_result():
     else:
         return jsonify({'error': 'No detection results file found under this option'}), 404
     # 根据selectedItem查询并返回最终结果，示例为静态文本
-    
+
+@app.route('/video/<path:filename>')  # 使用 path: 来匹配包含斜杠的路径
+def video(filename):
+    # 定义基础目录，确保路径规范化
+    base_directory = os.path.normpath(rootFolder)
+    # 安全地构建完整的文件路径
+    filepath = os.path.normpath(os.path.join(base_directory, filename))
+    # 使用规范化后的路径进行安全检查
+    if os.path.commonpath([base_directory, filepath]) != base_directory:
+        abort(403)  # 如果文件路径超出了基础目录，则返回403禁止访问错误
+    # 检查文件是否真实存在
+    # print(filepath)
+    if os.path.exists(filepath) and os.path.isfile(filepath):
+        return send_from_directory(base_directory, filename)
+    else:
+        abort(404)  # 文件不存在时返回404错误
 
 # Customized funtions
 # # show detection results based on Pipes.

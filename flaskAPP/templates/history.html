@@ -96,7 +96,33 @@
         </div>
       </div>
     
-      <div id="map" style="height:400px;width:100%;"></div>
+      <!-- <div id="map" style="height:400px;width:100%;"></div> -->
+
+      <hr class="border-success my-3">
+
+    <div class="row">
+        <div class="col-12 col-md-6 d-flex flex-column justify-content-center align-items-center" style="height:400px;">
+        <!-- class="mb-3 mt-3" is used to control the top and bottom margin-->
+        <!-- <div class="form-group d-flex" style="flex: 1;"> -->
+            <label for="videoContainer" style="text-align: left; width: 100%; height: 50px">Video Playback:</label>
+            <!-- <textarea class="form-control" id="detectionResults" rows="4"></textarea> -->
+            <div id="videoContainer" style="display: flex; flex-direction: column; justify-content: center; align-items: center; height:100%; width: 100%;">
+            <!-- 文本容器 -->
+            <div style="flex-grow: 0; z-index: 2; position: relative;">
+                <p style="font-size: 24px; font-weight: bold; text-align: center;">Click any dot on the map to show its related thermal video here.</p>
+            </div>
+        </div>
+        
+        <!-- </div> -->
+        </div>
+        <div class="col-12 col-md-6 d-flex flex-column justify-content-center align-items-center" style="height:400px;">
+        <!-- <div class="form-group d-flex" style="flex: 1;"> -->
+            <label for="map" style="text-align: left; width: 100%;">Visualization Map:</label>
+            <!-- <textarea class="form-control" id="detectionResults" rows="4"></textarea> -->
+            <div id="map" style="flex-grow: 1;width:100%;"></div>
+        <!-- </div> -->
+        </div>
+    </div>
       
       <!-- <div class="row">
         <div class="col-6 text-left d-flex align-items-center">
@@ -121,6 +147,7 @@
   <script async defer src="https://maps.googleapis.com/maps/api/js?key=AIzaSyACdWVzSXQcbGZjZ0DNifrobgeK1nmz7Yk&callback=initMap"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
     <script type="text/javascript" charset="utf-8">
+        let selectedHighwayDatetime = null;
         document.addEventListener('DOMContentLoaded', () => {
         //     var socket = io.connect(location.protocol + '//' + document.domain + ':' + location.port);
         //     var messageShown = false;
@@ -173,6 +200,7 @@
 
                 const highwayName = document.getElementById('highwayList').dataset.selected;
                 const highwayDatetime = highwayName + "/" + selectedItemText + "/";
+                selectedHighwayDatetime = highwayDatetime;
                 
                 // 发送选中的项目名称给服务器
                 fetchFinalResult(highwayDatetime); 
@@ -204,6 +232,7 @@
                     const flag = columns[2].trim() === 'Incident Detected!';
                     const lat = parseFloat(columns[3].trim());
                     const lng = parseFloat(columns[4].trim());
+                    const videoName = columns[0].trim();
 
                     latSum += lat;
                     lngSum += lng;
@@ -214,7 +243,7 @@
                     }
 
                     // 在这一步，map 实例已经存在，可以添加标记
-                    addMarker({lat, lng, flag});
+                    addMarker({lat, lng, flag, videoName});
                     
                     if (count > 0) {
                         map.setCenter({lat: latSum / count, lng: lngSum / count});
@@ -238,8 +267,32 @@
                     fillColor: location.flag ? '#ff0000' : '#00ff00',
                     fillOpacity: 0.8,
                     strokeWeight: 2
-                }
+                },
+                id: location.videoName
             });
+
+            // 添加点击事件监听器
+            google.maps.event.addListener(marker, 'click', function() {
+                const iframeHTML = `<iframe width="100%" height="100%" src="/video/${selectedHighwayDatetime+"processedFolder/"+location.videoName+'.mp4'}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+                // 获取目标元素，并插入iframe
+                const targetElement = document.getElementById('videoContainer');
+                    if (targetElement) {
+                        targetElement.innerHTML = iframeHTML;
+                    }
+            });
+
+        }
+
+        function clearVideoPlayback() {
+            // 获取目标元素，并插入iframe
+          const targetElement = document.getElementById('videoContainer');
+            if (targetElement) {
+                targetElement.innerHTML = `
+                <div style="flex-grow: 0; z-index: 2; position: relative;">
+                    <p style="font-size: 24px; font-weight: bold; text-align: center;">Click any dot on the map to show its related thermal video here.</p>
+                </div>
+                `;
+            }
         }
 
         // 从服务器获取列表A数据并显示
@@ -278,6 +331,7 @@
                 });
                 showDetectionResults('');
                 initMap();
+                clearVideoPlayback();
             });
         }
 
@@ -296,6 +350,7 @@
                     return response.json().then(errorData => {
                         showDetectionResults('');
                         initMap();
+                        clearVideoPlayback();
                         setTimeout(() => {
                             // 使用弹窗显示错误信息
                             alert(`Error: ${errorData.error}`);
@@ -310,6 +365,7 @@
                 // finalResult.innerHTML = `最终结果: ${data.results}`;
                 showDetectionResults('');
                 initMap();
+                clearVideoPlayback();
                 showDetectionResults(data.results);
                 parseCSVAndAddMarkers(data.results);
                 
