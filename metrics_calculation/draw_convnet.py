@@ -35,6 +35,7 @@ import numpy as np
 import matplotlib
 matplotlib.rcParams['font.family'] = 'Times New Roman'
 import matplotlib.pyplot as plt
+plt.rcParams['font.size'] = 12
 plt.rcdefaults()
 from matplotlib.lines import Line2D
 from matplotlib.patches import Rectangle
@@ -246,7 +247,7 @@ if __name__ == '__main__':
     plt.show()
     fig.set_size_inches(12, 6)
 
-    fig_dir = './'
+    fig_dir = os.path.dirname(os.path.realpath(__file__))
     fig_ext = '.png'
     fig.savefig(os.path.join(fig_dir, 'convnet_fig' + fig_ext),
                 bbox_inches='tight', pad_inches=0, dpi=200)

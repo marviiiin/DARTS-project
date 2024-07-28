@@ -5,8 +5,10 @@ import csv
 import matplotlib.pyplot as plt
 import matplotlib
 matplotlib.rcParams['font.family'] = 'Times New Roman'
+plt.rcParams['font.size'] = 12
 
-filePath = os.getcwd() + "\\"
+full_path = os.path.dirname(os.path.realpath(__file__))
+filePath = full_path + "/../"
 
 incidentVideos = ['left-2_14_23_I_75_exit_265_1_C.MP4', 'right-2_14_23_I_75_exit_265_4.MP4',
                     'right-4_20_22_Road_Ranger_Incident_2_1_C.MP4', 'right-4_20_22_Road_Ranger_Incident_2_2_C.MP4', 
@@ -92,16 +94,16 @@ for testCriterion in criterionList:
     criterionResList.append(calRatio)
     print('The acc of critetion: ' + str(testCriterion) + ' is: ' + str(calRatio))
 
-plt.figure()
+plt.figure(figsize=(6,4))
 plt.plot(criterionList, criterionResList, 'o-')
-plt.annotate('Max accuracy: ' + str(round(criterionResList[2], 2)), xy=(0.3, criterionResList[2]), xytext=(0.15, 0.85),
+plt.annotate('Max Accuracy: ' + str(round(criterionResList[2], 2)), xy=(0.3, criterionResList[2]), xytext=(0.15, 0.85),
             xycoords='data',
             arrowprops=dict(facecolor='black', arrowstyle = "->")
             )
 plt.xlabel('Thresholds')
 plt.ylabel('Prediction Accuracy')
 plt.title('Accuracy Distribution under Different Thresholds')
-plt.savefig('AccFig.png', dpi=200)
+plt.savefig(os.path.join(full_path, 'AccFig.png'), dpi=200)
 plt.show()
 
 
