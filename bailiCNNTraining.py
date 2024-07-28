@@ -17,6 +17,7 @@ device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
 # import torchvision.datasets.mnist as mnist
 
 matplotlib.rcParams['font.family'] = 'Times New Roman'
+plt.rcParams['font.size'] = 12
 
 
 def setup_seed(seed):
@@ -254,7 +255,7 @@ for myPath in datasetPaths:
     plt.ylim([0, 0.014])
     plt.legend()
     plt.title('Loss of ' + figureNames[myPath])
-    plt.savefig(figSavePath+myPath+'_loss.png', dpi=200)
+    plt.savefig(figSavePath+myPath+'_loss.png', dpi=300, bbox_inches="tight")
     # plt.show()
 
     plt.figure(figsize=(6, 4))
@@ -269,7 +270,7 @@ for myPath in datasetPaths:
     plt.yticks(np.linspace(0.3, 1.0, 8))
     plt.legend()
     plt.title('Accuracy of ' + figureNames[myPath])
-    plt.savefig(figSavePath+myPath+'_acc.png', dpi=200)
+    plt.savefig(figSavePath+myPath+'_acc.png', dpi=300, bbox_inches="tight")
     # plt.show()
     
     print('Processed dataset: %s\n' % myPath)

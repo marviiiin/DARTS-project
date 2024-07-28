@@ -101,10 +101,12 @@ plt.annotate('Max Accuracy: ' + str(round(criterionResList[2], 2)), xy=(0.3, cri
             arrowprops=dict(facecolor='black', arrowstyle = "->")
             )
 plt.xlabel('Thresholds')
-plt.ylabel('Prediction Accuracy')
-plt.title('Accuracy Distribution under Different Thresholds')
-plt.savefig(os.path.join(full_path, 'AccFig.png'), dpi=200)
-plt.show()
+plt.ylabel('Accuracy')
+plt.title('Accuracy distribution under different thresholds')
+plt.savefig(os.path.join(full_path, 'AccFig.png'), dpi=300, bbox_inches='tight')
+plt.show(block=False)
+plt.pause(1)
+plt.close()
 
 
 
