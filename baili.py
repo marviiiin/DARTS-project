@@ -10,7 +10,7 @@ from shutil import copy
 import os, sys
 from datetime import datetime
 import re
-import cv2 as cv
+# import cv2 as cv
 import time
 import numpy as np
 import math
@@ -38,7 +38,7 @@ darknetResPath = filePath + "bailiRes\\darknetRes\\"
 
 # change current path to the path of the yolo model being used to detect coordinates
 # os.chdir("C:/yoloV4/RGB_model_phase3_higher_resolution/darknet/")
-os.chdir("C:/yoloV4/thermal_90_degrees_phase1/darknet/")
+# os.chdir("C:/yoloV4/thermal_90_degrees_phase1/darknet/")
 
 # background_direction = 'left' #set as right or left
 # parameters
@@ -157,6 +157,25 @@ validationVideos = ['left-downstream_300_West_10_IRX(3).MP4', 'left-downstream_3
 
 print("Number of incident Videos: {}".format(len(incidentVideos)))
 print("Number of non-incident Videos: {}".format(len(noIncidentVideos)))
+print("Number of training Videos: {}".format(len(trainVideos)))
+print("Number of test Videos: {}".format(len(testVideos)))
+print("\n")
+# Function to count incidents and noincidents in a dataset
+def count_incidents(dataset, incident_videos, noincident_videos):
+    incident_count = len([video for video in dataset if video in incident_videos])
+    noincident_count = len([video for video in dataset if video in noincident_videos])
+    return incident_count, noincident_count
+
+# Count for each dataset
+train_incident, train_noincident = count_incidents(trainVideos, incidentVideos, noIncidentVideos)
+test_incident, test_noincident = count_incidents(testVideos, incidentVideos, noIncidentVideos)
+validation_incident, validation_noincident = count_incidents(validationVideos, incidentVideos, noIncidentVideos)
+
+# Print results
+print(f"Train set: {train_incident} incident, {train_noincident} noincident")
+print(f"Test set: {test_incident} incident, {test_noincident} noincident")
+print(f"Validation set: {validation_incident} incident, {validation_noincident} noincident")
+
 sys.exit(0)
 
 ##### Selected videos
