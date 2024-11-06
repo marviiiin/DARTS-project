@@ -154,6 +154,11 @@ validationVideos = ['left-downstream_300_West_10_IRX(3).MP4', 'left-downstream_3
                     'right-downstream_300_East_10_IRX(3).MP4', 'right-downstream_300_East_10_IRX.MP4', 
                     'right-upstream_300_East_10_IRX(2).MP4', 'right-upstream_300_East_10_IRX.MP4']
 
+
+print("Number of incident Videos: {}".format(len(incidentVideos)))
+print("Number of non-incident Videos: {}".format(len(noIncidentVideos)))
+sys.exit(0)
+
 ##### Selected videos
 # trainVideos = ['left-2_14_23_I_75_exit_265_1_C.MP4', 'right-2_14_23_I_75_exit_265_4.MP4',
 #                     'right-4_20_22_Road_Ranger_Incident_2_1_C.MP4', 'right-4_20_22_Road_Ranger_Incident_2_2_C.MP4', 
