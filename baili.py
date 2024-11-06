@@ -22,7 +22,7 @@ import matplotlib.image as mpimg
 import matplotlib.cm as cm
 from PIL import Image
 
-filePath = os.getcwd() + "\\"
+filePath = os.path.join(os.path.abspath(os.path.dirname(__file__)), "/")
 middleFilePathPrimary = filePath + "bailiRes\\middleFiles\\"
 datasetFilePathPrimary = filePath + "bailiRes\\dataset\\"
 print("Current file path is: %s" % filePath)
