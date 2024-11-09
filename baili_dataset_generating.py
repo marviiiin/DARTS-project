@@ -381,10 +381,12 @@ for trajectory_len in trajectory_len_list:
         # 3. retrieve spatial temporal fatures of the trajectories
         
         # read data
+
         if darknetFlag:
             file_path = middleFilePath + formatted_coordinates_filename + '.txt'
         else:
-            file_path = darknetResPath + formatted_coordinates_filename + '.txt'
+            # file_path = darknetResPath + formatted_coordinates_filename + '.txt'
+            file_path = middleFilePath + formatted_coordinates_filename + '.txt'
         
         df = pd.read_csv(file_path)
         
