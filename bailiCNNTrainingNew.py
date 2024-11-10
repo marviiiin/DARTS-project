@@ -290,7 +290,7 @@ for imageType in imageTypes:
         plt.savefig(os.path.join(modelFolder, imageType + "_" + datasetName + '_acc.png'), dpi=300, bbox_inches="tight")
         # plt.show()
         
-        print('============= Trained dataset: %s\n ===================' % datasetName)
+        print('============= Trained dataset: %s ===================' % datasetName)
         time.sleep(2)
 
 test_df.to_csv(os.path.join(modelFolder, "test_dataframe.csv"), index=False)

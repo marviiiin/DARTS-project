@@ -69,42 +69,73 @@ noIncidentVideoDurations = {'left-2_14_23_I_75_exit_265_5.mp4': 89.12, 'left-5_3
                             'right-4_26_23_I_4_at_MLK7.MP4': 114.4, 'right-Congested_conditions_Videos.MP4': 32.84, 
                             'right-Dual_Controller_Test_3_8_23_I_4_ramp_to_I_75_N2.MP4': 82.0}
 
+# train_files = ['left-2_14_23_I_75_exit_265_1_C.MP4', 'right-2_14_23_I_75_exit_265_4.MP4',
+#                 'right-4_20_22_Road_Ranger_Incident_2_1_C.MP4', 'left-4_26_23_I_4_at_MLK2.MP4', 
+#                 'left-4_26_23_I_4_at_MLK4.MP4', 
+#                 'left-8_24_22_I_75_incidentUpstream3_C.MP4', 'left-9_19_22_Bearss_Ave_I_275_S_Ramp1_C.MP4', 
+#                 'left-2_14_23_I_75_exit_265_3_C.MP4', 'left-4_20_22_Road_Ranger_Incident_2_4.MP4', 
+#                 'right-4_26_23_I_4_at_MLK9.MP4', 
+#                 'right-8_24_22_I_75_incidentDownstream1.MP4', 'right-8_24_22_I_75_incidentUpstream4.MP4', 
+#                 'left-9_19_22_Bearss_Ave_I_275_S_Ramp2.MP4', 'right-9_19_22_Bearss_Ave_I_275_S_Ramp4.MP4',
+#                 # 'left-upstream_300_West_10_IRX(2).MP4', 'left-upstream_300_West_10_IRX.MP4', 
+#                 # 'right-upstream_300_East_10_IRX(2).MP4', 'right-upstream_300_East_10_IRX.MP4',
+#                 # the following downstream videos need to be recognized as indicating incidents causing they captured the incident scene
+#                 # 'right-downstream_300_East_10_IRX(3).MP4', 'right-downstream_300_East_10_IRX.MP4', 
+#                 # 'left-downstream_300_West_10_IRX(3).MP4', 'left-downstream_300_West_10_IRX.MP4', 
+#                 # validation_files
+#                 # 'left-downstream_300_West_10_IRX(1).MP4', 'right-downstream_300_East_10_IRX(2).MP4',
+#                 # test files
+#                 # 'left-downstream_300_West_10_IRX(2).MP4', 'right-downstream_300_East_10_IRX(1).MP4',
+#                 # no incident videos
+#                 'left-2_14_23_I_75_exit_265_5.mp4', 'left-5_31_22_Road_Ranger_3.MP4',
+#                 'left-Dual_Controller_Test_3_8_23_I_75_N1.MP4', 'right-2_14_23_I_75_exit_265_2.MP4',
+#                 'right-2_14_23_I_75_exit_265_6.MP4', 
+#                 'right-4_26_23_I_4_at_MLK5.MP4', 
+#                 'right-Congested_conditions_Videos.MP4', 'left-Uncongested_conditions_videos1.MP4'
+#                 'right-4_26_23_I_4_at_MLK7.MP4']
+
+# validation_files = ['left-4_20_22_Road_Ranger_Incident_2_3.MP4', 'right-8_24_22_I_75_incidentUpstream1_C.MP4', 
+#                     # 'left-upstream_300_West_10_IRX(1).MP4', 'right-upstream_300_East_10_(3).MP4', 
+#                     'left-4_26_23_I_4_at_MLK6.MP4', 'left-4_26_23_I_4_at_MLK10.MP4', 
+#                     # no incident videos
+#                     'left-Dual_Controller_Test_3_8_23_I_4_ramp_to_I_75_N1.MP4', 'right-4_26_23_I_4_at_MLK1.MP4']
+
+# test_files = ['right-4_20_22_Road_Ranger_Incident_2_2_C.MP4', 'right-8_24_22_I_75_incidentUpstream5.MP4', 
+#             # 'left-upstream_300_West_10_IRX(3).MP4', 'right-upstream_300_East_10_IRX(1).MP4', 
+#             'left-4_26_23_I_4_at_MLK8.MP4', 'left-4_26_23_I_4_at_MLK12.MP4', 
+#             # no incidnet videos
+#             'right-Dual_Controller_Test_3_8_23_I_4_ramp_to_I_75_N2.MP4', 'right-4_26_23_I_4_at_MLK3.MP4']
+
 train_files = ['left-2_14_23_I_75_exit_265_1_C.MP4', 'right-2_14_23_I_75_exit_265_4.MP4',
-                'right-4_20_22_Road_Ranger_Incident_2_1_C.MP4', 'left-4_26_23_I_4_at_MLK2.MP4', 
-                'left-4_26_23_I_4_at_MLK4.MP4', 
-                'left-8_24_22_I_75_incidentUpstream3_C.MP4', 'left-9_19_22_Bearss_Ave_I_275_S_Ramp1_C.MP4', 
-                'left-2_14_23_I_75_exit_265_3_C.MP4', 'left-4_20_22_Road_Ranger_Incident_2_4.MP4', 
-                'right-4_26_23_I_4_at_MLK9.MP4', 
-                'right-8_24_22_I_75_incidentDownstream1.MP4', 'right-8_24_22_I_75_incidentUpstream4.MP4', 
-                'left-9_19_22_Bearss_Ave_I_275_S_Ramp2.MP4', 'right-9_19_22_Bearss_Ave_I_275_S_Ramp4.MP4',
-                # 'left-upstream_300_West_10_IRX(2).MP4', 'left-upstream_300_West_10_IRX.MP4', 
-                # 'right-upstream_300_East_10_IRX(2).MP4', 'right-upstream_300_East_10_IRX.MP4',
-                # the following downstream videos need to be recognized as indicating incidents causing they captured the incident scene
-                # 'right-downstream_300_East_10_IRX(3).MP4', 'right-downstream_300_East_10_IRX.MP4', 
-                # 'left-downstream_300_West_10_IRX(3).MP4', 'left-downstream_300_West_10_IRX.MP4', 
-                # validation_files
-                # 'left-downstream_300_West_10_IRX(1).MP4', 'right-downstream_300_East_10_IRX(2).MP4',
-                # test files
-                # 'left-downstream_300_West_10_IRX(2).MP4', 'right-downstream_300_East_10_IRX(1).MP4',
-                # no incident videos
-                'left-2_14_23_I_75_exit_265_5.mp4', 'left-5_31_22_Road_Ranger_3.MP4',
-                'left-Dual_Controller_Test_3_8_23_I_75_N1.MP4', 'right-2_14_23_I_75_exit_265_2.MP4',
-                'right-2_14_23_I_75_exit_265_6.MP4', 
-                'right-4_26_23_I_4_at_MLK5.MP4', 
-                'right-Congested_conditions_Videos.MP4', 'left-Uncongested_conditions_videos1.MP4'
-                'right-4_26_23_I_4_at_MLK7.MP4']
+                    'right-4_20_22_Road_Ranger_Incident_2_1_C.MP4', 'right-4_20_22_Road_Ranger_Incident_2_2_C.MP4', 
+                    'left-4_26_23_I_4_at_MLK2.MP4', 'left-4_26_23_I_4_at_MLK4.MP4', 
+                    'left-4_26_23_I_4_at_MLK6.MP4', 'right-8_24_22_I_75_incidentUpstream1_C.MP4', 
+                    'left-8_24_22_I_75_incidentUpstream3_C.MP4', 'left-9_19_22_Bearss_Ave_I_275_S_Ramp1_C.MP4', 
+                    'left-2_14_23_I_75_exit_265_3_C.MP4', 'left-4_20_22_Road_Ranger_Incident_2_3.MP4', 
+                    'left-4_20_22_Road_Ranger_Incident_2_4.MP4', 'left-4_26_23_I_4_at_MLK8.MP4', 
+                    'right-4_26_23_I_4_at_MLK9.MP4', 'left-4_26_23_I_4_at_MLK10.MP4', 
+                    'left-4_26_23_I_4_at_MLK12.MP4', 'right-8_24_22_I_75_incidentDownstream1.MP4',
+                    'left-2_14_23_I_75_exit_265_5.mp4', 'left-5_31_22_Road_Ranger_3.MP4',
+                    'left-Dual_Controller_Test_3_8_23_I_4_ramp_to_I_75_N1.MP4', 'left-Dual_Controller_Test_3_8_23_I_75_N1.MP4',
+                    'left-Uncongested_conditions_videos1.MP4', 'right-2_14_23_I_75_exit_265_2.MP4',
+                    'right-2_14_23_I_75_exit_265_6.MP4', 'right-4_26_23_I_4_at_MLK1.MP4',
+                    'right-4_26_23_I_4_at_MLK3.MP4', 'right-4_26_23_I_4_at_MLK5.MP4',
+                    'left-downstream_300_West_10_IRX(1).MP4', 'left-downstream_300_West_10_IRX(2).MP4',
+                    'left-upstream_300_West_10_IRX(1).MP4', 'left-upstream_300_West_10_IRX(2).MP4', 
+                    'right-downstream_300_East_10_IRX(1).MP4', 'right-downstream_300_East_10_IRX(2).MP4',
+                    'right-upstream_300_East_10_(3).MP4', 'right-upstream_300_East_10_IRX(1).MP4']
+                    # 'right-9_19_22_Bearss_Ave_I_275_S_Ramp4.MP4']
 
-validation_files = ['left-4_20_22_Road_Ranger_Incident_2_3.MP4', 'right-8_24_22_I_75_incidentUpstream1_C.MP4', 
-                    # 'left-upstream_300_West_10_IRX(1).MP4', 'right-upstream_300_East_10_(3).MP4', 
-                    'left-4_26_23_I_4_at_MLK6.MP4', 'left-4_26_23_I_4_at_MLK10.MP4', 
-                    # no incident videos
-                    'left-Dual_Controller_Test_3_8_23_I_4_ramp_to_I_75_N1.MP4', 'right-4_26_23_I_4_at_MLK1.MP4']
+validation_files = ['right-8_24_22_I_75_incidentUpstream4.MP4', 'right-8_24_22_I_75_incidentUpstream5.MP4',
+              'left-9_19_22_Bearss_Ave_I_275_S_Ramp2.MP4',
+              'right-4_26_23_I_4_at_MLK7.MP4', 'right-Congested_conditions_Videos.MP4',
+              'right-Dual_Controller_Test_3_8_23_I_4_ramp_to_I_75_N2.MP4']
 
-test_files = ['right-4_20_22_Road_Ranger_Incident_2_2_C.MP4', 'right-8_24_22_I_75_incidentUpstream5.MP4', 
-            # 'left-upstream_300_West_10_IRX(3).MP4', 'right-upstream_300_East_10_IRX(1).MP4', 
-            'left-4_26_23_I_4_at_MLK8.MP4', 'left-4_26_23_I_4_at_MLK12.MP4', 
-            # no incidnet videos
-            'right-Dual_Controller_Test_3_8_23_I_4_ramp_to_I_75_N2.MP4', 'right-4_26_23_I_4_at_MLK3.MP4']
+test_files = ['left-downstream_300_West_10_IRX(3).MP4', 'left-downstream_300_West_10_IRX.MP4', 
+                    'left-upstream_300_West_10_IRX(3).MP4', 'left-upstream_300_West_10_IRX.MP4', 
+                    'right-downstream_300_East_10_IRX(3).MP4', 'right-downstream_300_East_10_IRX.MP4', 
+                    'right-upstream_300_East_10_IRX(2).MP4', 'right-upstream_300_East_10_IRX.MP4']
+
 
 dataset_files = {"train": train_files, "validation": validation_files, "test": test_files}
 print(f"Train video num: {len(train_files)}, Validation video num: {len(validation_files)}. Test video num: {len(test_files)}")
