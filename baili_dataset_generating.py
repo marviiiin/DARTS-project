@@ -112,7 +112,7 @@ incidentVideos = ['left-2_14_23_I_75_exit_265_1_C.MP4', 'right-2_14_23_I_75_exit
                     'left-upstream_300_West_10_IRX(3).MP4', 'left-upstream_300_West_10_IRX.MP4', 
                     'right-upstream_300_East_10_(3).MP4', 'right-upstream_300_East_10_IRX(1).MP4', 
                     'right-upstream_300_East_10_IRX(2).MP4', 'right-upstream_300_East_10_IRX.MP4',
-                    # the following downstream videos need to be recognized as indicating incidents
+                    # the following downstream videos need to be recognized as indicating incidents causing they captured the incident scene
                     'left-downstream_300_West_10_IRX(1).MP4', 'left-downstream_300_West_10_IRX(2).MP4', 
                     'left-downstream_300_West_10_IRX(3).MP4', 'left-downstream_300_West_10_IRX.MP4', 
                     'right-downstream_300_East_10_IRX(1).MP4', 'right-downstream_300_East_10_IRX(2).MP4', 
