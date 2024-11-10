@@ -165,7 +165,7 @@ for imageType in imageTypes:
         optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
         loss_func = torch.nn.CrossEntropyLoss()
         epochNum = 30
-        patience=5
+        patience=10
         n_patience = 0
 
         train_loss_list = []
