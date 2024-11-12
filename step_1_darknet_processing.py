@@ -17,7 +17,7 @@ from PIL import Image
 filePath = os.path.abspath(os.path.dirname(__file__))
 print("Current file path is: %s" % filePath)
 # Prevent to run the darknet executable file for multiple times and save time.
-darknetResPath = os.path.join(filePath, "bailiRes", "darknetRes", "original")
+darknetResPath = os.path.join(filePath, "bailiRes", "darknetRes")
 os.makedirs(darknetResPath, exist_ok=True)
 
 # startTime = datetime.now();
@@ -71,9 +71,11 @@ validationVideos = ['left-downstream_300_West_10_IRX(1).MP4', 'left-downstream_3
 # videoFiles = ['right-9_19_22_Bearss_Ave_I_275_S_Ramp4.MP4']                # This file cannot be processed.
 # videoFiles = ['left-downstream_300_West_10_IRX(1).MP4']
 
-videoFiles = os.listdir(videoFolder)
-if('.DS_Store' in videoFiles):
-    videoFiles.remove('.DS_Store')
+# videoFiles = os.listdir(videoFolder)
+# if('.DS_Store' in videoFiles):
+#     videoFiles.remove('.DS_Store')
+
+videoFiles = ["right-9_19_22_Bearss_Ave_I_275_S_Ramp4.mp4"]
     
 for original_filename in videoFiles:
     background_direction = original_filename.split('-')[0]
@@ -117,51 +119,51 @@ for original_filename in videoFiles:
     # 2. convert those original coordinates to the format we want
     # input("\nPlease check the original coordinates file. If there is a 'Stream closed' follow a 'vheicles: ', just delete it. \n")
     
-    # inFile  = open(darknetResPath + original_coordinates_filename + '.txt', 'r')
-    # outFile = open(darknetResPath + formatted_coordinates_filename + '.txt', 'w')
+    inFile  = open(darknetResPath + "\\" + original_coordinates_filename + '.txt', 'r')
+    outFile = open(darknetResPath + "\\" + formatted_coordinates_filename + '.txt', 'w')
     
-    # frame = 0
-    # counter = 0
-    # nextLineFlag = False
-    # outFile.write('frame,x,y,width,height' + "\n")
-    # for line in inFile:
-    #     if line[0] == 'F':
-    #         frame += 1
+    frame = 0
+    counter = 0
+    nextLineFlag = False
+    outFile.write('frame,x,y,width,height' + "\n")
+    for line in inFile:
+        if line[0] == 'F':
+            frame += 1
         
-    #     if line[0:8] == "vehicle:" or nextLineFlag:
-    #         if not nextLineFlag:
-    #             # print(line)
-    #             # print('\n')
-    #             tempStr = line.split('%')[0]
-    #             tempNum = int(tempStr.split(' ')[1])
-    #             # print("tempNum is: %d" % tempNum)
-    #             # sys.exit(0)
+        if line[0:8] == "vehicle:" or nextLineFlag:
+            if not nextLineFlag:
+                # print(line)
+                # print('\n')
+                tempStr = line.split('%')[0]
+                tempNum = int(tempStr.split(' ')[1])
+                # print("tempNum is: %d" % tempNum)
+                # sys.exit(0)
             
-    #         if "Stream" in line:
-    #             nextLineFlag = True
-    #             continue
+            if "Stream" in line:
+                nextLineFlag = True
+                continue
             
-    #         if(tempNum>=70):
-    #             result1 = re.search('left_x:(.*?)top_y:', line)
-    #             result2 = re.search('top_y:(.*?)width:', line)
-    #             result3 = re.search('width:(.*?)height:', line)
-    #             result4 = line[(line.index("height:")+7):len(line)-2]
+            if(tempNum>=70):
+                result1 = re.search('left_x:(.*?)top_y:', line)
+                result2 = re.search('top_y:(.*?)width:', line)
+                result3 = re.search('width:(.*?)height:', line)
+                result4 = line[(line.index("height:")+7):len(line)-2]
             
-    #             newLine =str(frame) + ", " + str(int(result1.group(1))) + ", " + str(int(result2.group(1))) + ", " + str(int(result3.group(1))) + ", " + str(int(result4)) + "\n"
-    #             outFile.write(newLine)
-    #             counter += 1
+                newLine =str(frame) + ", " + str(int(result1.group(1))) + ", " + str(int(result2.group(1))) + ", " + str(int(result3.group(1))) + ", " + str(int(result4)) + "\n"
+                outFile.write(newLine)
+                counter += 1
                 
-    #             if nextLineFlag:
-    #                 nextLineFlag = False
+                if nextLineFlag:
+                    nextLineFlag = False
     
     
-    # #close file
-    # outFile.close()
-    # inFile.close()
-    # print(counter)
+    #close file
+    outFile.close()
+    inFile.close()
+    print(counter)
     
-    # print("Done with the video: %s" % original_filename)
-    # time.sleep(2)
+    print("Done with the video: %s" % original_filename)
+    time.sleep(2)
 
 
     

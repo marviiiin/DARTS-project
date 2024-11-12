@@ -13,6 +13,7 @@ from matplotlib.ticker import MaxNLocator
 import matplotlib
 import numpy as np
 import pandas as pd
+from sklearn.model_selection import train_test_split
 device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
 # from skimage import io
 # import torchvision.datasets.mnist as mnist
@@ -30,20 +31,28 @@ def setup_seed(seed):
     
 setup_seed(313)
 
-datasetFolder = "D:/WorkSpace/NICR/datasets/"
+fileFolder = os.path.abspath(os.path.dirname(__file__))
+datasetFolder = os.path.join(fileFolder, "bailiRes", "wholeDataset", "dataset")
 os.chdir(datasetFolder)
 print(f"current workspace: {os.getcwd()}")
 modelFolder = os.path.join(os.getcwd(), "..", "modelResults", "CNN") # os.getcwd() + '\\bailiRes\\CNNFigs\\'
 os.makedirs(modelFolder, exist_ok=True)
 imageTypes = ["gray", "RGB"]
-datasetNames = ['trajectory_duration_75', 'trajectory_duration_125', 'trajectory_duration_250', 'trajectory_duration_375', 'trajectory_duration_500']
+datasetNames = ['trajectory_duration_75'] # , 'trajectory_duration_125', 'trajectory_duration_250', 'trajectory_duration_375', 'trajectory_duration_500']
 figureNames = {'trajectory_duration_75': "3s trajectory duration", 'trajectory_duration_125': "5s trajectory duration",
                   'trajectory_duration_250': "10s trajectory duration", 'trajectory_duration_375': "15s trajectory duration",
                   'trajectory_duration_500': "20s trajectory duration"}
 durationDict = {'trajectory_duration_75': 3, 'trajectory_duration_125': 5,
                   'trajectory_duration_250': 10, 'trajectory_duration_375': 15,
                   'trajectory_duration_500': 20}
-# datasetPaths = ['slidingWin_25_trajectoryLen_125']
+
+# 设置随机种子
+random_seed = 42
+
+# 读取 CSV 文件并进行分割
+data = pd.read_csv('path/to/your/file.csv')  # 替换为你的 CSV 文件路径
+train_data, temp_data = train_test_split(data, test_size=0.4, random_state=random_seed)
+val_data, test_data = train_test_split(temp_data, test_size=0.5, random_state=random_seed)
 
 # validationFlag = False
 

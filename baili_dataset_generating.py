@@ -20,7 +20,7 @@ import matplotlib.pyplot as plt
 import pylab as p
 import matplotlib.image as mpimg
 import matplotlib.cm as cm
-from PIL import Image
+from PIL import Image, ImageOps
 
 filePath = os.path.abspath(os.path.dirname(__file__)) + "/"
 middleFilePathPrimary = filePath + "bailiRes\\wholeDataset\\middleFiles\\"
@@ -32,7 +32,7 @@ os.makedirs(middleFilePathPrimary, exist_ok=True)
 os.makedirs(datasetFilePathPrimary, exist_ok=True)
 # Prevent to run the darknet executable file for multiple times and save time.
 darknetFlag = False
-darknetResPath = filePath + "bailiRes\\wholeDataset\\darknetRes\\"
+darknetResPath = filePath + "bailiRes\\darknetRes\\"
 
 # startTime = datetime.now();
 
@@ -80,7 +80,6 @@ incidentTimePeriodWITHDirection = {'left-2_14_23_I_75_exit_265_1_C.MP4': (0, 999
                         'left-upstream_300_West_10_IRX(3).MP4': (0, 999), 'left-upstream_300_West_10_IRX.MP4': (0, 999), 
                         'right-upstream_300_East_10_(3).MP4': (0, 999), 'right-upstream_300_East_10_IRX(1).MP4': (0, 999), 
                         'right-upstream_300_East_10_IRX(2).MP4': (0, 90), 'right-upstream_300_East_10_IRX.MP4': (0, 45),
-                        'right-9_19_22_Bearss_Ave_I_275_S_Ramp4.MP4': (0, 999),
                         'left-downstream_300_West_10_IRX(1).MP4': (22, 81), 'left-downstream_300_West_10_IRX(2).MP4': (22, 81), 
                         'left-downstream_300_West_10_IRX(3).MP4': (25, 84), 'left-downstream_300_West_10_IRX.MP4': (23, 82), 
                         'right-downstream_300_East_10_IRX(1).MP4': (34, 93), 'right-downstream_300_East_10_IRX(2).MP4': (44, 103), 
@@ -274,6 +273,7 @@ for trajectory_len in trajectory_len_list:
     os.makedirs(middleFilePathOri, exist_ok=True)
     os.makedirs(datasetFilePathOri, exist_ok=True)
     figIdx = 0
+    txtResDf = pd.DataFrame(columns=['path', 'incidentFlag'])
     # for key, value in videoFiles.items():
     #     print('Processing %s dataset first...\n' % key)
     #     middleFilePathPre = middleFilePathOri + key + '\\'
@@ -283,7 +283,9 @@ for trajectory_len in trajectory_len_list:
     for idx in range(0, len(videoFiles)):
         middleFilePathPre = middleFilePathOri
         datasetFilePath = datasetFilePathOri
-        txtResDf = pd.DataFrame(columns=['path', 'incidentFlag'])
+        # txtResDf = pd.DataFrame(columns=['path', 'incidentFlag'])
+        # figIdx = 0
+        videoFigIdx = 0
         incidentFlag = 0
 
         original_filename = videoFiles[idx]
@@ -385,8 +387,8 @@ for trajectory_len in trajectory_len_list:
         if darknetFlag:
             file_path = middleFilePath + formatted_coordinates_filename + '.txt'
         else:
-            # file_path = darknetResPath + formatted_coordinates_filename + '.txt'
-            file_path = middleFilePath + formatted_coordinates_filename + '.txt'
+            file_path = darknetResPath + formatted_coordinates_filename + '.txt'
+            # file_path = middleFilePath + formatted_coordinates_filename + '.txt'
         
         df = pd.read_csv(file_path)
         
@@ -547,10 +549,10 @@ for trajectory_len in trajectory_len_list:
                         
                         # Determine whether this time step locates in the incident happending period.
                         if (original_filename in incidentTimePeriodWITHDirection):
-                            incidentStartTime = incidentTimePeriodWITHDirection[original_filename][0] - delaySeconds
-                            incidentEndTime = incidentTimePeriodWITHDirection[original_filename][1] - delaySeconds
-                            if (math.floor((frame_idx-detect_interval-trajectory_len) / video_frame) >= incidentEndTime) or \
-                            (math.floor((frame_idx-detect_interval) / video_frame) <= incidentStartTime):
+                            incidentStartTime = incidentTimePeriodWITHDirection[original_filename][0]
+                            incidentEndTime = incidentTimePeriodWITHDirection[original_filename][1]
+                            if (math.floor((frame_idx-trajectory_len) / video_frame) >= incidentEndTime) or \
+                            (math.ceil((frame_idx) / video_frame) <= incidentStartTime):
                                 incidentFlag = 0
                             else:
                                 incidentFlag = 1
@@ -561,7 +563,7 @@ for trajectory_len in trajectory_len_list:
                         # print("The section is: %d to %d" % (incidentTimePeriodWITHDirection[original_filename][0], incidentTimePeriodWITHDirection[original_filename][1]))
                     
                         trajectories_df = pd.DataFrame(trajectories)
-                        trajectories_df.to_csv(middleFilePathCSV + "trajectories_%d_%d_figNum_%d.csv" % (trajectory_len, frame_idx-detect_interval, figIdx))
+                        trajectories_df.to_csv(middleFilePathCSV + "second_%d_figNum_%d.csv" % ((frame_idx-detect_interval-delaySeconds*video_frame)/video_frame, videoFigIdx))
                         # Begin to draw the figure
                         # plt.figure(figsize=((640+speed_background*detect_interval)/100, 5.12))
                         selectedTrajectories = []
@@ -586,9 +588,9 @@ for trajectory_len in trajectory_len_list:
                             if(len(x)>0):
                                 selectedTrajectories.append([x, y])
                         if(len(selectedTrajectories)>0):
-                            saveFigNameRGB = middleFilePathRGB + "trajectories_%d_%d_incident_%d_figNum_%d.png" % (trajectory_len, frame_idx-detect_interval, incidentFlag, figIdx)
-                            saveFigNameBLACK = middleFilePathBLACK + "trajectories_%d_%d_incident_%d_figNum_%d_black.png" % (trajectory_len, frame_idx-detect_interval, incidentFlag, figIdx)
-                            saveFigNameGray = middleFilePathGRAY + "trajectories_%d_%d_incident_%d_figNum_%d_grayed.png" % (trajectory_len, frame_idx-detect_interval, incidentFlag, figIdx)
+                            saveFigNameRGB = middleFilePathRGB + "second_%d_figNum_%d_incident_%d.png" % ((frame_idx-detect_interval-delaySeconds*video_frame)/video_frame, videoFigIdx, incidentFlag)
+                            saveFigNameBLACK = middleFilePathBLACK + "second_%d_figNum_%d_black_incident_%d.png" % ((frame_idx-detect_interval-delaySeconds*video_frame)/video_frame, videoFigIdx, incidentFlag)
+                            saveFigNameGray = middleFilePathGRAY + "second_%d_figNum_%d_grayed_incident_%d.png" % ((frame_idx-detect_interval-delaySeconds*video_frame)/video_frame, videoFigIdx, incidentFlag)
                             saveDatasetName = datasetFilePath + str(figIdx) + '.png'
                             saveGrayFigName = datasetFilePath + "gray/" + str(figIdx) + '.png'
                             saveRGBFigName = datasetFilePath + "RGB/" + str(figIdx) + '.png'
@@ -628,34 +630,32 @@ for trajectory_len in trajectory_len_list:
                             plt.close(fig)
 
                             # Convert the figure to grayed figure & Save gray figures to the dataset
-                            # figprops = dict(figsize=(4,4), dpi=14)
-                            # fig1 = p.figure(**figprops)
-                            image=Image.open(saveBLACKFigName)
-                            gray_image = image.convert("L")  # 转换为灰度
-                            # arr=np.asarray(image)
-                            # image.close()
-                            # p.figimage(arr,cmap=cm.Greys)
-                            gray_image.save(saveFigNameGray)
-                            gray_image.save(saveGrayFigName)
+                            # 打开图像并转换为灰度
+                            image = Image.open(saveBLACKFigName).convert("L")
+                            # 反转黑白颜色
+                            inverted_image = ImageOps.invert(image)
+                            # 保存为 8 位灰度图像
+                            inverted_image.save(saveFigNameGray, format="PNG")
+                            inverted_image.save(saveGrayFigName, format="PNG")
+                            # 关闭原始图像
                             image.close()
-                            gray_image.close()
-                            # plt.close(fig1)
                             # Increase the count of whole figures
                             figIdx += 1
+                            videoFigIdx += 1
                     
                 # frame_idx += 1
                 prev_gray = frame_gray
         
         
         
-                # # Show Results
-                # img = cv.resize(img, None, fx=0.5, fy=0.5)
-                # ## This is used to show the processed video
-                # cv.imshow('Optical Flow', img) #comment it if dont want to see the frame o/p
-                # ## cv2.imshow('Mask', mask)
+                # Show Results
+                img = cv.resize(img, None, fx=0.5, fy=0.5)
+                ## This is used to show the processed video
+                cv.imshow('Optical Flow', img) #comment it if dont want to see the frame o/p
+                ## cv2.imshow('Mask', mask)
         
-                # if cv.waitKey(1) & 0xFF == ord('q'): #change 0 to 1
-                #     break
+                if cv.waitKey(1) & 0xFF == ord('q'): #change 0 to 1
+                    break
             
             
             else:

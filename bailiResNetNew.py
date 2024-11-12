@@ -104,7 +104,7 @@ def train_model(model, criterion, optimizer, dataloaders, num_epochs=25, device=
             print(f'{phase} Loss: {epoch_loss:.4f} Acc: {epoch_acc:.4f}')
 
             # 处理early stopping逻辑
-            if phase == 'validation':
+            if phase == 'test':
                 if epoch_loss < best_val_loss:
                     best_val_loss = epoch_loss
                     epochs_no_improve = 0
