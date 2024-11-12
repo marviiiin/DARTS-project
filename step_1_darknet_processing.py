@@ -71,10 +71,12 @@ validationVideos = ['left-downstream_300_West_10_IRX(1).MP4', 'left-downstream_3
 # videoFiles = ['right-9_19_22_Bearss_Ave_I_275_S_Ramp4.MP4']                # This file cannot be processed.
 # videoFiles = ['left-downstream_300_West_10_IRX(1).MP4']
 
+# Choose all files or an individual file
+# Choose all files
 # videoFiles = os.listdir(videoFolder)
 # if('.DS_Store' in videoFiles):
 #     videoFiles.remove('.DS_Store')
-
+# Choose an individual file
 videoFiles = ["right-9_19_22_Bearss_Ave_I_275_S_Ramp4.mp4"]
     
 for original_filename in videoFiles:
