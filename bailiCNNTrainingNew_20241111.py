@@ -30,7 +30,7 @@ def setup_seed(seed):
     torch.backends.cudnn.benchmark = False  # 禁用自动选择最佳方法
 
 # 设置随机种子
-random_seed = 199
+random_seed = 7
 setup_seed(random_seed)
 
 fileFolder = os.path.abspath(os.path.dirname(__file__))
