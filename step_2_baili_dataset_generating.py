@@ -563,7 +563,7 @@ for trajectory_len in trajectory_len_list:
                         # print("The section is: %d to %d" % (incidentTimePeriodWITHDirection[original_filename][0], incidentTimePeriodWITHDirection[original_filename][1]))
                     
                         trajectories_df = pd.DataFrame(trajectories)
-                        trajectories_df.to_csv(middleFilePathCSV + "second_%d_figNum_%d.csv" % ((frame_idx-detect_interval-delaySeconds*video_frame)/video_frame, videoFigIdx))
+                        trajectories_df.to_csv(middleFilePathCSV + "second_%d_figNum_%d.csv" % ((frame_idx)/video_frame, videoFigIdx))
                         # Begin to draw the figure
                         # plt.figure(figsize=((640+speed_background*detect_interval)/100, 5.12))
                         selectedTrajectories = []
@@ -588,9 +588,9 @@ for trajectory_len in trajectory_len_list:
                             if(len(x)>0):
                                 selectedTrajectories.append([x, y])
                         if(len(selectedTrajectories)>0):
-                            saveFigNameRGB = middleFilePathRGB + "second_%d_figNum_%d_incident_%d.png" % ((frame_idx-detect_interval-delaySeconds*video_frame)/video_frame, videoFigIdx, incidentFlag)
-                            saveFigNameBLACK = middleFilePathBLACK + "second_%d_figNum_%d_black_incident_%d.png" % ((frame_idx-detect_interval-delaySeconds*video_frame)/video_frame, videoFigIdx, incidentFlag)
-                            saveFigNameGray = middleFilePathGRAY + "second_%d_figNum_%d_grayed_incident_%d.png" % ((frame_idx-detect_interval-delaySeconds*video_frame)/video_frame, videoFigIdx, incidentFlag)
+                            saveFigNameRGB = middleFilePathRGB + "second_%d_figNum_%d_incident_%d.png" % ((frame_idx)/video_frame, videoFigIdx, incidentFlag)
+                            saveFigNameBLACK = middleFilePathBLACK + "second_%d_figNum_%d_black_incident_%d.png" % ((frame_idx)/video_frame, videoFigIdx, incidentFlag)
+                            saveFigNameGray = middleFilePathGRAY + "second_%d_figNum_%d_grayed_incident_%d.png" % ((frame_idx)/video_frame, videoFigIdx, incidentFlag)
                             saveDatasetName = datasetFilePath + str(figIdx) + '.png'
                             saveGrayFigName = datasetFilePath + "gray/" + str(figIdx) + '.png'
                             saveRGBFigName = datasetFilePath + "RGB/" + str(figIdx) + '.png'
@@ -598,33 +598,39 @@ for trajectory_len in trajectory_len_list:
                             txtResDf.loc[figIdx, 'path'] = saveDatasetName
                             txtResDf.loc[figIdx, 'incidentFlag'] = incidentFlag
                             # draw RGB figure
-                            fig = plt.figure(figsize=(4, 4))
+                            # fig = plt.figure(figsize=(4, 4))
+                            fig, ax = plt.subplots(figsize=(4, 4))
                             for drawTrajectory in selectedTrajectories:
                                 # plt.plot(drawTrajectory[0], drawTrajectory[1], color='black', linewidth=4)
-                                plt.plot(drawTrajectory[0], drawTrajectory[1], linewidth=4)
+                                ax.plot(drawTrajectory[0], drawTrajectory[1], linewidth=4)
                             # Scale the generated figure
                             if background_direction == "left":
-                                plt.xlim([0, 640+speed_background*detect_interval])
+                                ax.set_xlim([0, 640+speed_background*detect_interval])
                             else:
-                                plt.xlim([-speed_background*detect_interval, 640])
-                            plt.ylim([0, 512])
-                            plt.axis('off')
+                                ax.set_xlim([-speed_background*detect_interval, 640])
+                            ax.set_ylim([0, 512])
+                            # invert y axis
+                            ax.invert_yaxis()
+                            ax.axis('off')
                             plt.savefig(saveFigNameRGB, dpi=14)
                             plt.savefig(saveRGBFigName, dpi=14)
                             plt.close(fig)
                             # plt.show()
 
                             # draw black lines figure
-                            fig = plt.figure(figsize=(4, 4))
+                            # fig = plt.figure(figsize=(4, 4))
+                            fig, ax = plt.subplots(figsize=(4, 4))
                             for drawTrajectory in selectedTrajectories:
-                                plt.plot(drawTrajectory[0], drawTrajectory[1], color='black', linewidth=4)
+                                ax.plot(drawTrajectory[0], drawTrajectory[1], color='black', linewidth=4)
                             # Scale the generated figure
                             if background_direction == "left":
-                                plt.xlim([0, 640+speed_background*detect_interval])
+                                ax.set_xlim([0, 640+speed_background*detect_interval])
                             else:
-                                plt.xlim([-speed_background*detect_interval, 640])
-                            plt.ylim([0, 512])
-                            plt.axis('off')
+                                ax.set_xlim([-speed_background*detect_interval, 640])
+                            ax.set_ylim([0, 512])
+                            # invert y axis
+                            ax.invert_yaxis()
+                            ax.axis('off')
                             plt.savefig(saveFigNameBLACK, dpi=14)
                             plt.savefig(saveBLACKFigName, dpi=14)
                             plt.close(fig)
@@ -665,15 +671,15 @@ for trajectory_len in trajectory_len_list:
         cap.release()
         cv.destroyAllWindows()
         # end of trajectory detection
-        print(f'##################### Finnished processing {idx} of {len(videoFiles)} ##################\n')
+        print(f'##################### Finnished processing {idx} of {len(videoFiles)} ##################')
         # time.sleep(1)
     
     print('Saving the Final Table!')
     txtResDf.to_csv(datasetFilePath + 'dataset.csv', index=False, header=False)
     # print('All %s Videos are Finished!\n' % key)
 
-    print(f"==============Processed trajectory length with: {trajectory_len/video_frame:.2f}\n\n====================")
     print(f"number of figures: {figIdx}")
+    print(f"==============Processed trajectory length with: {trajectory_len/video_frame:.2f}====================\n")
 
 # sys.exit(0)
 
