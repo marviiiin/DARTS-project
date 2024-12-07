@@ -38,7 +38,7 @@ fileFolder = "D:\CloudFiles\MEGA_Sync\IncidentDetectionProject\ProjectFiles"
 datasetFolder = os.path.join(fileFolder, "newDataset")
 os.chdir(datasetFolder)
 print(f"current workspace: {os.getcwd()}")
-modelFolder = os.path.join(fileFolder, "newModelRes", "ResNet34_batchsize64")
+modelFolder = os.path.join(fileFolder, "newModelRes", "ResNet50")
 os.makedirs(modelFolder, exist_ok=True)
 imageTypes = ["gray", "RGB"]
 datasetNames = ['slidingWin_25_trajectoryLen_75', 'slidingWin_25_trajectoryLen_125', 'slidingWin_25_trajectoryLen_250',
@@ -106,16 +106,16 @@ for imageType in imageTypes:
         test_dataset.dataset.transform = test_val_transform
 
         # 创建 DataLoader
-        train_loader = DataLoader(train_dataset, batch_size=64, shuffle=True)
-        val_loader = DataLoader(val_dataset, batch_size=64, shuffle=False)
-        test_loader = DataLoader(test_dataset, batch_size=64, shuffle=False)
+        train_loader = DataLoader(train_dataset, batch_size=32, shuffle=True)
+        val_loader = DataLoader(val_dataset, batch_size=32, shuffle=False)
+        test_loader = DataLoader(test_dataset, batch_size=32, shuffle=False)
         # 检查数据集的大小
         print(f"Train dataset size: {len(train_dataset)}")
         print(f"Val dataset size: {len(val_dataset)}")
         print(f"Test dataset size: {len(test_dataset)}")
 
         # 使用non预训练的ResNet18模型
-        model = models.resnet34(weights=None)
+        model = models.resnet50(weights=None)
         num_ftrs = model.fc.in_features
         model.fc = torch.nn.Linear(num_ftrs, 2)  # 根据分类数量修改最后一层
         model = model.to(device)
