@@ -38,7 +38,7 @@ fileFolder = "D:\CloudFiles\MEGA_Sync\IncidentDetectionProject\ProjectFiles"
 datasetFolder = os.path.join(fileFolder, "newDataset")
 os.chdir(datasetFolder)
 print(f"current workspace: {os.getcwd()}")
-modelFolder = os.path.join(fileFolder, "newModelRes", "ResNet18_batchsize64")
+modelFolder = os.path.join(fileFolder, "newModelRes", "ResNet18_augmentation")
 os.makedirs(modelFolder, exist_ok=True)
 imageTypes = ["gray", "RGB"]
 datasetNames = ['slidingWin_25_trajectoryLen_75', 'slidingWin_25_trajectoryLen_125', 'slidingWin_25_trajectoryLen_250',
@@ -73,6 +73,19 @@ test_val_transform = transforms.Compose([
     transforms.ToTensor()
 ])
 
+# 定义自定义的 Subset 来动态设置 transform
+class TransformSubset(Subset):
+    def __init__(self, dataset, indices, transform=None):
+        super().__init__(dataset, indices)
+        self.transform = transform
+
+    def __getitem__(self, idx):
+        img, target = super().__getitem__(idx)  # 获取原始数据
+        if self.transform:
+            img = self.transform(img)  # 确保 transform 被应用到 img 上
+        return img, target
+
+
 test_df = pd.DataFrame(columns=["Image_Type", "Trajectory_Duration", "Loss", "Accuracy"])
 test_df_idx = 0
 for imageType in imageTypes:
@@ -85,7 +98,6 @@ for imageType in imageTypes:
         print('Training dataset: %s' % datasetPath)
 
         # 加载数据集
-        # dataset = datasets.ImageFolder(root=datasetPath, transform=transform)
         dataset = datasets.ImageFolder(root=datasetPath)
         # 获取标签
         targets = [label for _, label in dataset.imgs]
@@ -94,25 +106,21 @@ for imageType in imageTypes:
             np.arange(len(targets)), test_size=0.4, stratify=targets, random_state=random_seed)
         val_indices, test_indices = train_test_split(
             temp_indices, test_size=0.5, stratify=np.array(targets)[temp_indices], random_state=random_seed)
+        
         # 创建分割后的子集
-        train_dataset = Subset(dataset, train_indices)
-        val_dataset = Subset(dataset, val_indices)
-        test_dataset = Subset(dataset, test_indices)
-
-        # 为训练集应用数据增强 transform
-        train_dataset.dataset.transform = test_val_transform
-        # 为验证集和测试集应用基本 transform
-        val_dataset.dataset.transform = test_val_transform
-        test_dataset.dataset.transform = test_val_transform
+        train_dataset = Subset(datasets.ImageFolder(root=datasetPath, transform=train_transform), train_indices)
+        val_dataset = Subset(datasets.ImageFolder(root=datasetPath, transform=test_val_transform), val_indices)
+        test_dataset = Subset(datasets.ImageFolder(root=datasetPath, transform=test_val_transform), test_indices)
 
         # 创建 DataLoader
-        train_loader = DataLoader(train_dataset, batch_size=64, shuffle=True)
-        val_loader = DataLoader(val_dataset, batch_size=64, shuffle=False)
-        test_loader = DataLoader(test_dataset, batch_size=64, shuffle=False)
+        train_loader = DataLoader(train_dataset, batch_size=32, shuffle=True)
+        val_loader = DataLoader(val_dataset, batch_size=32, shuffle=False)
+        test_loader = DataLoader(test_dataset, batch_size=32, shuffle=False)
         # 检查数据集的大小
         print(f"Train dataset size: {len(train_dataset)}")
         print(f"Val dataset size: {len(val_dataset)}")
         print(f"Test dataset size: {len(test_dataset)}")
+        print("Training Dataset Transform:", train_dataset.dataset.transform)
 
         # 使用non预训练的ResNet18模型
         model = models.resnet18(weights=None)
