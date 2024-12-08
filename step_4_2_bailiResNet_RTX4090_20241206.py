@@ -121,6 +121,10 @@ for imageType in imageTypes:
         print(f"Val dataset size: {len(val_dataset)}")
         print(f"Test dataset size: {len(test_dataset)}")
         print("Training Dataset Transform:", train_dataset.dataset.transform)
+        print("Validation Dataset Transform:", val_dataset.dataset.transform)
+        print("Test Dataset Transform:", test_dataset.dataset.transform)
+
+        # sys.exit(0)
 
         # 使用non预训练的ResNet18模型
         model = models.resnet18(weights=None)
