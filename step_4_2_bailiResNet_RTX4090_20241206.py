@@ -38,7 +38,7 @@ fileFolder = "D:\CloudFiles\MEGA_Sync\IncidentDetectionProject\ProjectFiles"
 datasetFolder = os.path.join(fileFolder, "newDataset")
 os.chdir(datasetFolder)
 print(f"current workspace: {os.getcwd()}")
-modelFolder = os.path.join(fileFolder, "newModelRes", "ResNet18_augmentation")
+modelFolder = os.path.join(fileFolder, "newModelRes", "ResNet34_augmentation")
 os.makedirs(modelFolder, exist_ok=True)
 imageTypes = ["gray", "RGB"]
 datasetNames = ['slidingWin_25_trajectoryLen_75', 'slidingWin_25_trajectoryLen_125', 'slidingWin_25_trajectoryLen_250',
@@ -72,18 +72,6 @@ test_val_transform = transforms.Compose([
     transforms.Lambda(convert_to_rgb),  # 转换为 RGB
     transforms.ToTensor()
 ])
-
-# 定义自定义的 Subset 来动态设置 transform
-class TransformSubset(Subset):
-    def __init__(self, dataset, indices, transform=None):
-        super().__init__(dataset, indices)
-        self.transform = transform
-
-    def __getitem__(self, idx):
-        img, target = super().__getitem__(idx)  # 获取原始数据
-        if self.transform:
-            img = self.transform(img)  # 确保 transform 被应用到 img 上
-        return img, target
 
 
 test_df = pd.DataFrame(columns=["Image_Type", "Trajectory_Duration", "Loss", "Accuracy"])
@@ -127,7 +115,7 @@ for imageType in imageTypes:
         # sys.exit(0)
 
         # 使用non预训练的ResNet18模型
-        model = models.resnet18(weights=None)
+        model = models.resnet34(weights=None)
         num_ftrs = model.fc.in_features
         model.fc = torch.nn.Linear(num_ftrs, 2)  # 根据分类数量修改最后一层
         model = model.to(device)
