@@ -155,7 +155,7 @@ def handle_disconnect():
 # @app.route('/.well-known/pki-validation/<filename>')
 # def well_known_pki_validation(filename):
 #     # 提供文件的目录路径
-#     directory = 'static/.well-known/pki-validation/'
+#     directory = 'static/'
 #     # 使用 send_from_directory 安全地发送文件内容
 #     return send_from_directory(directory, filename, as_attachment=False)
 
@@ -643,6 +643,6 @@ def emitOutputFiles(outputFiles, threadShutdwonEvent):
 
 if __name__ == '__main__':
     # app.run(debug=True, host='0.0.0.0', port=80)
-    socketio.run(app, debug=True, host='0.0.0.0', ssl_context=("C:/Users/baili/Documents/MEGA/detection.duckdns.org/combined.crt", "C:/Users/baili/Documents/MEGA/detection.duckdns.org/private.key"), port=443)
+    socketio.run(app, debug=True, host='0.0.0.0', ssl_context=("C:/Users/baili/Documents/MEGA_Sync/IncidentDetectionProject/detection.duckdns.org/combined.crt", "C:/Users/baili/Documents/MEGA_Sync/IncidentDetectionProject/detection.duckdns.org/private.key"), port=443)
 
 
