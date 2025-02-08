@@ -87,13 +87,29 @@
             </div>
         </div>
         
-        <div class="col-md-6">
+        <div class="col-md-4">
           <div class="form-group">
             <label for="detectionResults">Detection Results:</label>
             <!-- <textarea class="form-control" id="detectionResults" rows="4"></textarea> -->
             <div class="form-control" id="detectionResults" contenteditable="true"></div>
           </div>
         </div>
+
+        <div class="col-md-2">
+            <div class="form-group">
+                <label for="detectionResults">Congestion Length:</label>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                <div class="form-control" id="congestedLen" contenteditable="true">0.5023</div>
+                <label> miles</label>
+                </div>
+                <label for="detectionResults">Propagation Speed:</label>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                <div class="form-control" id="congestedSpeed" contenteditable="true">0.00856</div>
+                <label> miles/min</label>
+                </div>
+            </div>
+        </div>
+
       </div>
     
       <!-- <div id="map" style="height:400px;width:100%;"></div> -->

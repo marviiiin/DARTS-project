@@ -20,3 +20,4 @@ runs
 tensorboardRecord
 baili/data
 baili/ResNet*
+flaskAPP/static
