@@ -97,14 +97,14 @@
 
         <div class="col-md-2">
             <div class="form-group">
-                <label for="detectionResults">Congestion Length:</label>
+                <label for="congestionLen">Congestion Length:</label>
                 <div style="display: flex; align-items: center; gap: 8px;">
-                <div class="form-control" id="congestedLen" contenteditable="true">0.5023</div>
+                <div class="form-control" id="congestionLen" contenteditable="true">N/A</div>
                 <label> miles</label>
                 </div>
-                <label for="detectionResults">Propagation Speed:</label>
+                <label for="propagationSpeed">Propagation Speed:</label>
                 <div style="display: flex; align-items: center; gap: 8px;">
-                <div class="form-control" id="congestedSpeed" contenteditable="true">0.00856</div>
+                <div class="form-control" id="propagationSpeed" contenteditable="true">N/A</div>
                 <label> miles/min</label>
                 </div>
             </div>
@@ -117,7 +117,7 @@
       <hr class="border-success my-3">
 
     <div class="row">
-        <div class="col-12 col-md-6 d-flex flex-column justify-content-center align-items-center" style="height:400px;">
+        <div class="col-12 col-md-6 d-flex flex-column justify-content-center align-items-center" style="height:350px;">
         <!-- class="mb-3 mt-3" is used to control the top and bottom margin-->
         <!-- <div class="form-group d-flex" style="flex: 1;"> -->
             <label for="videoContainer" style="text-align: left; width: 100%; height: 50px">Video Playback:</label>
@@ -131,12 +131,33 @@
         
         <!-- </div> -->
         </div>
-        <div class="col-12 col-md-6 d-flex flex-column justify-content-center align-items-center" style="height:400px;">
+        <div class="col-12 col-md-6 d-flex flex-column justify-content-center align-items-center" style="height:350px;">
         <!-- <div class="form-group d-flex" style="flex: 1;"> -->
             <label for="map" style="text-align: left; width: 100%;">Visualization Map:</label>
             <!-- <textarea class="form-control" id="detectionResults" rows="4"></textarea> -->
             <div id="map" style="flex-grow: 1;width:100%;"></div>
         <!-- </div> -->
+        </div>
+    </div>
+
+    <hr class="border-success my-3">
+
+    <div class="row">
+        <div class="col-12 col-md-6 d-flex flex-column justify-content-center align-items-center" style="height:300px;">
+            <label for="sceneContainer" style="text-align: left; width: 100%; height: 50px">Potential Incident Scene:</label>
+            <div id="sceneContainer" style="display: flex; flex-direction: column; justify-content: center; align-items: center; height:100%; width: 100%;">
+            <div style="flex-grow: 0; z-index: 2; position: relative;">
+                <p style="font-size: 24px; font-weight: bold; text-align: center;">If a potential incident is detected, its scene will be displayed here.</p>
+            </div>
+        </div>
+        </div>
+        <div class="col-12 col-md-6 d-flex flex-column justify-content-center align-items-center" style="height:300px;">
+            <label for="sceneTextContainer" style="text-align: left; width: 100%;">Detailed Information:</label>
+            <div id="sceneTextContainer" style="display: flex; flex-direction: column; justify-content: center; align-items: center; height:100%; width: 100%;">
+                <div style="flex-grow: 0; z-index: 2; position: relative;">
+                    <p style="font-size: 24px; font-weight: bold; text-align: center;">If a potential incident is detected, the video segment and timestamp of its occurrence will be displayed here.</p>
+                </div>
+            </div>
         </div>
     </div>
       
@@ -255,7 +276,8 @@
                     count++;
 
                     if(flag) {
-                        alertIncidentFlag = true;
+                        // uncomment this sentence to show alert when incident is detected
+                        // alertIncidentFlag = true;
                     }
 
                     // 在这一步，map 实例已经存在，可以添加标记
@@ -379,14 +401,84 @@
             .then(data => {
                 // const finalResult = document.getElementById('detectionResults');
                 // finalResult.innerHTML = `最终结果: ${data.results}`;
+                // console.log(data.images);
                 showDetectionResults('');
                 initMap();
                 clearVideoPlayback();
+                updateValuesFromText(data.congestion);
+                if (data.images.length > 0) {showIncidentScene(data.images);}
+                else {clearIncidentScene();}
                 showDetectionResults(data.results);
                 parseCSVAndAddMarkers(data.results);
                 
             })
             .catch(error => console.error('Error:', error));
+        }
+
+        function updateValuesFromText(text) {
+            // 如果 text 为空字符串，则直接设置 div 并返回
+            if (!text.trim()) {
+                document.getElementById("congestionLen").innerText = "N/A";
+                document.getElementById("propagationSpeed").innerText = "N/A";
+                return; // 直接返回，避免后续不必要的处理
+            }
+            // 拆分行
+            let lines = text.split("\n");
+
+            // 初始化变量
+            let lengthValue = "";
+            let propagationValue = "";
+
+            // 遍历行，查找 "length:" 和 "propagation:"
+            lines.forEach(line => {
+                if (line.startsWith("length:")) {
+                    lengthValue = line.split(":")[1].trim(); // 获取冒号后数据
+                } else if (line.startsWith("propagation:")) {
+                    propagationValue = line.split(":")[1].trim();
+                }
+            });
+
+            // 将数据填充到 HTML 的 div
+            document.getElementById("congestionLen").innerText = lengthValue;
+            document.getElementById("propagationSpeed").innerText = propagationValue;
+        }
+
+        function showIncidentScene(data) {
+            const sceneContainer = document.getElementById('sceneContainer');
+            sceneContainer.innerHTML = "";  // 清空旧图片
+            data.forEach(image => {
+                let img = document.createElement("img");
+                img.src = `/img/${selectedHighwayDatetime+image}`;  // 请确保 Flask 能正确提供这些图片
+                img.style.maxHeight = "95%";
+                sceneContainer.appendChild(img);
+            });
+            // Then, generate formatted text with line breaks
+            const formattedText = data.map(image => {
+                let match = image.match(/(\d{8}_\d{6})-(\d+)s/);
+                if (match) {
+                    return `Video segment: ${match[1]}, Timestamp: ${match[2]}s`;
+                }
+                return '';
+            }).filter(text => text).join('<br>');
+            // Update the text container with the formatted text
+            const sceneTextContainer = document.getElementById('sceneTextContainer');
+            sceneTextContainer.innerHTML = `
+                <div style="flex-grow: 0; z-index: 2; position: relative;">
+                    <p style="font-size: 20px; font-weight: bold; text-align: center;">${formattedText}</p>
+                </div>`;
+        }
+
+        function clearIncidentScene() {
+            const sceneContainer = document.getElementById('sceneContainer');
+            sceneContainer.innerHTML = `
+                <div style="flex-grow: 0; z-index: 2; position: relative;">
+                    <p style="font-size: 24px; font-weight: bold; text-align: center;">If an incident is detected, its scene will be displayed here.</p>
+                </div>`;  // 清空旧图片
+            const sceneTextContainer = document.getElementById('sceneTextContainer');
+            sceneTextContainer.innerHTML = `
+                <div style="flex-grow: 0; z-index: 2; position: relative;">
+                    <p style="font-size: 24px; font-weight: bold; text-align: center;">If an incident is detected, the video segment and timestamp of its occurrence will be displayed here.</p>
+                </div>`;  // 清空旧文本
         }
 
         function showDetectionResults(data) {

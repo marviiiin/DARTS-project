@@ -508,19 +508,47 @@ def get_final_result():
     selectedItem = data['selectedItem']
     # print(selectedItem)
     resultsFile = rootFolder + selectedItem + 'detectionResults.txt'
+    imageFolder = os.path.dirname(resultsFile)  # 获取 detectionResults.txt 所在文件夹
     if(os.path.exists(resultsFile)):
+        # read detectionResultsFile
         with open(resultsFile, 'r') as file:
             # print(f"{key} reading!\n")
             portalocker.lock(file, portalocker.LOCK_SH)
             fileContent = file.read()
             portalocker.unlock(file)
-        return jsonify({'results': fileContent}), 200
+        # 查找该文件夹下的 .png 图片
+        png_files = [f for f in os.listdir(imageFolder) if f.endswith('.png')]
+        # Search for congestion.txt file and get its content
+        congestion_path = os.path.join(imageFolder, 'congestion.txt')
+        congestion_content = ''
+        if os.path.exists(congestion_path):
+            with open(congestion_path, 'r') as f:
+                congestion_content = f.read()
+        return jsonify({'results': fileContent, 'images': png_files, 'congestion': congestion_content}), 200
     else:
         return jsonify({'error': 'No detection results file found under this option'}), 404
     # 根据selectedItem查询并返回最终结果，示例为静态文本
 
 @app.route('/video/<path:filename>')  # 使用 path: 来匹配包含斜杠的路径
+@login_required
 def video(filename):
+    # 定义基础目录，确保路径规范化
+    base_directory = os.path.normpath(rootFolder)
+    # 安全地构建完整的文件路径
+    filepath = os.path.normpath(os.path.join(base_directory, filename))
+    # 使用规范化后的路径进行安全检查
+    if os.path.commonpath([base_directory, filepath]) != base_directory:
+        abort(403)  # 如果文件路径超出了基础目录，则返回403禁止访问错误
+    # 检查文件是否真实存在
+    # print(filepath)
+    if os.path.exists(filepath) and os.path.isfile(filepath):
+        return send_from_directory(base_directory, filename)
+    else:
+        abort(404)  # 文件不存在时返回404错误
+
+@app.route('/img/<path:filename>')  # 使用 path: 来匹配包含斜杠的路径
+@login_required
+def img(filename):
     # 定义基础目录，确保路径规范化
     base_directory = os.path.normpath(rootFolder)
     # 安全地构建完整的文件路径

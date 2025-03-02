@@ -98,9 +98,9 @@
       <div class="form-group">
         <label for="droneDirection">The Flying Direction of the Drone?</label>
         <select class="form-control" id="droneDirection">
-          <option selected>Omission</option>
-          <option>From left to right</option>
-          <option>From right to left</option>
+          <option>Omission</option>
+          <option selected>ToRight</option>
+          <option>ToLeft</option>
         </select>
       </div>
     </div>
@@ -146,14 +146,14 @@
     </div>
     <div class="col-md-2">
       <div class="form-group">
-          <label for="detectionResults">Congestion Length:</label>
+          <label for="congestionLen">Congestion Length:</label>
           <div style="display: flex; align-items: center; gap: 8px;">
-          <div class="form-control" id="congestedLen" contenteditable="true">N/A</div>
+          <div class="form-control" id="congestionLen" contenteditable="true">N/A</div>
           <label> miles</label>
           </div>
-          <label for="detectionResults">Propagation Speed:</label>
+          <label for="propagationSpeed">Propagation Speed:</label>
           <div style="display: flex; align-items: center; gap: 8px;">
-          <div class="form-control" id="congestedSpeed" contenteditable="true">N/A</div>
+          <div class="form-control" id="propagationSpeed" contenteditable="true">N/A</div>
           <label> miles/min</label>
           </div>
       </div>
@@ -164,7 +164,7 @@
   <hr class="border-success my-3">
 
   <div class="row">
-    <div class="col-12 col-md-6 d-flex flex-column justify-content-center align-items-center" style="height:400px;">
+    <div class="col-12 col-md-6 d-flex flex-column justify-content-center align-items-center" style="height:350px;">
       <!-- class="mb-3 mt-3" is used to control the top and bottom margin-->
       <!-- <div class="form-group d-flex" style="flex: 1;"> -->
         <label for="liveStreamContainer" style="text-align: left; width: 100%; height: 50px">Live Streaming:</label>
@@ -178,7 +178,7 @@
       
       <!-- </div> -->
     </div>
-    <div class="col-12 col-md-6 d-flex flex-column justify-content-center align-items-center" style="height:400px;">
+    <div class="col-12 col-md-6 d-flex flex-column justify-content-center align-items-center" style="height:350px;">
       <!-- <div class="form-group d-flex" style="flex: 1;"> -->
         <label for="map" style="text-align: left; width: 100%;">Visualization Map:</label>
         <!-- <textarea class="form-control" id="detectionResults" rows="4"></textarea> -->
@@ -187,6 +187,25 @@
     </div>
   </div>
 
+  <hr class="border-success my-3">
+
+    <div class="row">
+        <div class="col-12 col-md-6 d-flex flex-column justify-content-center align-items-center" style="height:300px;">
+            <label for="sceneContainer" style="text-align: left; width: 100%; height: 50px">Potential Incident Scene:</label>
+            <div id="sceneContainer" style="display: flex; flex-direction: column; justify-content: center; align-items: center; height:100%; width: 100%;">
+            <div style="flex-grow: 0; z-index: 2; position: relative;">
+                <p style="font-size: 24px; font-weight: bold; text-align: center;">If a potential incident is detected, its scene will be displayed here.</p>
+            </div>
+        </div>
+        </div>
+        <div class="col-12 col-md-6 d-flex flex-column justify-content-center align-items-center" style="height:300px;">
+            <label for="sceneTextContainer" style="text-align: left; width: 100%;">Detailed Information:</label>
+            <div id="sceneTextContainer" style="display: flex; flex-direction: column; justify-content: center; align-items: center; height:100%; width: 100%;">
+                <div style="flex-grow: 0; z-index: 2; position: relative;">
+                    <p style="font-size: 24px; font-weight: bold; text-align: center;">If a potential incident is detected, the video segment and timestamp of its occurrence will be displayed here.</p>
+                </div>
+            </div>
+        </div>
   
   <!-- <div class="row">
     <div class="col-6 text-left d-flex align-items-center">
@@ -490,8 +509,8 @@
                 if(!videoPlayFlag) {
                   // embedYouTubeLive(data.youtubeUrl, 'liveStreamContainer');
                   // embedRTMPLive("http://131.247.15.242:8081/live_hls/drone01.m3u8", 'liveStreamContainer');
-                  embedTwitchLive("lbdhr", 'liveStreamContainer');
-                  // playLocalVideo('liveStreamContainer');
+                  // embedTwitchLive("lbdhr", 'liveStreamContainer');
+                  playLocalVideo('liveStreamContainer');
                   videoPlayFlag = true;
                 }
                 if(data.pauseStatus) {
