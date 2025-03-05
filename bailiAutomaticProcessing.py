@@ -14,7 +14,7 @@ import pylab as p
 import matplotlib.image as mpimg
 import matplotlib.cm as cm
 import csv
-from PIL import Image
+from PIL import Image, ImageOps
 import torch
 import random
 from torch.autograd import Variable
@@ -122,7 +122,7 @@ class MyDataset(Dataset):
 #         return out
 
 
-setup_seed(199)
+setup_seed(7)
 
 filePath = os.getcwd() + "\\"
 print("Current file path is: %s" % filePath)
@@ -176,7 +176,7 @@ speed_background = 2.40 # pixels/frame at 10mph
 
 
 
-CNNmodelFile = filePath + "bailiRes\\dataset\\slidingWin_" + str(slidingWindow_frame) + '_trajectoryLen_' + str(trajectory_len) + '.pt'
+CNNmodelFile = filePath + "bailiRes/wholeDataset3s/ModelRes3s/CNN/slidingWin_" + str(slidingWindow_frame) + '_trajectoryLen_' + str(trajectory_len) + '.pth'
 # Load model
 model = torch.jit.load(CNNmodelFile)
 # model = Net()
@@ -474,9 +474,19 @@ while(1):
                                 plt.ylim([0, 512])
                                 plt.axis('off')
                                 plt.savefig(saveFigName, dpi=14)
-                                if not grayfigFlag:
-                                    plt.savefig(saveDatasetName, dpi=14)
+                                # if not grayfigFlag:
+                                #     plt.savefig(saveDatasetName, dpi=14)
                                 plt.close(fig)
+                                # Convert the figure to grayed figure & Save gray figures to the dataset
+                                # 打开图像并转换为灰度
+                                image = Image.open(saveFigName).convert("L")
+                                # 反转黑白颜色
+                                inverted_image = ImageOps.invert(image)
+                                # 保存为 8 位灰度图像
+                                # inverted_image.save(saveFigNameGray, format="PNG")
+                                inverted_image.save(saveDatasetName, format="PNG")
+                                # 关闭原始图像
+                                image.close()
                                 # plt.show()
                                 # if grayfigFlag:
                                 #     # Convert the figure to grayed figure
