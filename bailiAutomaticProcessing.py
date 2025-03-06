@@ -31,6 +31,8 @@ def setup_seed(seed):
     random.seed(seed)
     torch.backends.cudnn.deterministic = True
 
+setup_seed(7)
+
 # Get the video duration time
 def get_video_duration(filename):
   cap = cv.VideoCapture(filename)
@@ -41,16 +43,6 @@ def get_video_duration(filename):
     return duration
   return -1
 
-# def get_video_duration(video_file):
-#     with open(video_file,'rb') as fp:
-#         data = fp.read()
-    
-#     index = data.find(b'mvhd') + 4
-#     time_scale = struct.unpack('>I', data[index+13:index+13+4])
-#     durations  = struct.unpack('>I', data[index+13+4:index+13+4+4])
-#     duration = durations[0] / time_scale[0]
-#     return duration
-
 def default_loader(path):
     return Image.open(path).convert('RGB')
 class MyDataset(Dataset):
@@ -58,17 +50,7 @@ class MyDataset(Dataset):
         imgs = os.listdir(txt)
         if('.DS_Store' in imgs):
             imgs.remove('.DS_Store')
-        detailedImgs = [(txt + x, 0) for x in imgs]
-        # print(detailedImgs[0])
-#         fh = open(txt, 'r', encoding='utf-8-sig')
-#         imgs = []
-#         for line in fh:
-#             line = line.strip('\n')
-#             line = line.rstrip()
-#             words = line.split(',')
-# #             print(txt.split('.')[0]+'/'+words[0],int(words[1]))
-#             # imgs.append((txt.split('.')[0]+'/'+words[0],int(words[1])))
-#             imgs.append((words[0],int(words[1])))
+        detailedImgs = [(os.path.join(txt, x), 0) for x in imgs]
         self.imgs = detailedImgs
         self.transform = transform
         self.target_transform = target_transform
@@ -84,99 +66,30 @@ class MyDataset(Dataset):
     def __len__(self):
         return len(self.imgs)
 
-# class Net(torch.nn.Module):
-#     def __init__(self):
-#         super(Net, self).__init__()
-#         self.conv1 = torch.nn.Sequential(
-#             torch.nn.Conv2d(3, 32, 3, 1, 1),
-#             torch.nn.ReLU(),
-#             torch.nn.MaxPool2d(2))
-#         self.conv2 = torch.nn.Sequential(
-#             torch.nn.Conv2d(32, 64, 3, 1, 1),
-#             torch.nn.ReLU(),
-#             torch.nn.MaxPool2d(2)
-#         )
-#         self.conv3 = torch.nn.Sequential(
-#             torch.nn.Conv2d(64, 64, 3, 1, 1),
-#             torch.nn.ReLU(),
-#             torch.nn.MaxPool2d(2)
-#         )
-#         self.dense = torch.nn.Sequential(
-#             # torch.nn.Linear(64 * 28 * 28, 1024),
-#             torch.nn.Linear(64 * 7 * 7, 1024),
-#             torch.nn.ReLU(),
-#             torch.nn.Dropout(0.5),
-#             torch.nn.Linear(1024, 128),
-#             torch.nn.ReLU(),
-#             torch.nn.Dropout(0.5),
-#             torch.nn.Linear(128, 2)
-#         )
-    
-#     def forward(self, x):
-#         conv1_out = self.conv1(x)
-#         conv2_out = self.conv2(conv1_out)
-#         # res = conv2_out.view(conv2_out.size(0), -1)
-#         conv3_out = self.conv3(conv2_out)
-#         res = conv3_out.view(conv3_out.size(0), -1)
-#         out = self.dense(res)
-#         return out
-
-
-setup_seed(7)
-
-filePath = os.getcwd() + "\\"
-print("Current file path is: %s" % filePath)
-# Prevent to run the darknet executable file for multiple times and save time.
-darknetResPath = filePath + "bailiRes\\darknetRes\\uploadFolder\\"
-darknetResPathProcessed = filePath + "bailiRes\\darknetRes\\processedFolder\\"
-# os.makedirs(darknetResPath, exist_ok=True)
-# os.makedirs(darknetResPathProcessed, exist_ok=True)
-middleFilePathPre = filePath + "bailiRes\\middleFiles\\uploadFolder\\"
-middleFilePathPreProcessed = filePath + "bailiRes\\middleFiles\\processedFolder\\"
-# os.makedirs(middleFilePathPre, exist_ok=True)
-# os.makedirs(middleFilePathPreProcessed, exist_ok=True)
-datasetFilePathPre = filePath + "bailiRes\\dataset\\uploadFolder\\"
-datasetFilePathPreProcessed = filePath + "bailiRes\\dataset\\processedFolder\\"
-# os.makedirs(datasetFilePathPre, exist_ok=True)
-# os.makedirs(datasetFilePathPreProcessed, exist_ok=True)
-modelResFolder = filePath + "bailiRes\\machineLearningRes\\"
-# os.makedirs(modelResFolder, exist_ok=True)
-
-darknetResPath = darknetResPathProcessed
-middleFilePathPre = middleFilePathPreProcessed
-datasetFilePathPre = datasetFilePathPreProcessed
-
+current_path = os.path.dirname(os.path.realpath(__file__))
+os.chdir(current_path)
+rootPath = "C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/realtimeProcessingTest/AutomaticProcessing/"
+video_folders = ["20240418_164843", "20240418_165933", "20240418_171154"]
+# video_folders = ["20240418_164843"]
 # change current path to the path of the yolo model being used to detect coordinates
 # os.chdir("C:/yoloV4/RGB_model_phase3_higher_resolution/darknet/")
 darknetFileFolder = "C:/yoloV4/thermal_90_degrees_phase1/darknet/"
-
-
-# background_direction = 'left' #set as right or left
-# parameters
-# path = 'C:/Users/keerthana/Desktop/yoloV4/RGB_model_phase3_higher_resolution/darknet/test_videos/SVM/'
-# path = 'C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/baili/'
-videoFolder = 'C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/baili/uploadFolder/'
-videoFolderProcessed = 'C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/baili/processedFolder/'
-
-# Lucas-Kanade Optical Tracker
-lk_params = dict(winSize  = (15, 15),
-                maxLevel = 2,
-                criteria = (cv.TERM_CRITERIA_EPS | cv.TERM_CRITERIA_COUNT, 10, 0.03))
-
+# # Lucas-Kanade Optical Tracker
+# lk_params = dict(winSize  = (15, 15),
+#                 maxLevel = 2,
+#                 criteria = (cv.TERM_CRITERIA_EPS | cv.TERM_CRITERIA_COUNT, 10, 0.03))
+# Set up detection parameters
 detect_interval = 5
-video_frame = 25
+video_frame = 30
 trajectory_len = video_frame * 15
 slidingWindow_frame = video_frame
 # Used to prevent unnecessary part of the beginning of the video
 videoStartSkip = {}
 video_width = 640
 video_height = 512
-grayfigFlag = False
-speed_background = 2.40 # pixels/frame at 10mph
-
-
-
-CNNmodelFile = filePath + "bailiRes/wholeDataset3s/ModelRes3s/CNN/slidingWin_" + str(slidingWindow_frame) + '_trajectoryLen_' + str(trajectory_len) + '.pth'
+speed_background = 2 # pixels/frame at 10mph
+# Load Machine Learning Model
+CNNmodelFile = current_path + "/bailiRes/wholeDataset3s/ModelRes3s/CNN/gray_slidingWin_25_trajectoryLen_375_model.pth"
 # Load model
 model = torch.jit.load(CNNmodelFile)
 # model = Net()
@@ -185,14 +98,23 @@ model = model.to(device)
 model.eval()
 print(model)
 
-
 # Begin to process
-while(1):
+for video_folder in video_folders:
+    videoFolder = os.path.join(rootPath, video_folder, "watchFolder")
+    processedVideoFolder = os.path.join(rootPath, video_folder, "processedFolder")
+    darknetResFolder = os.path.join(rootPath, video_folder, "cacheFolder", "darknetRes")
+    middleFileFolder = os.path.join(rootPath, video_folder, "cacheFolder", "middleFiles")
+    datasetFolder = os.path.join(rootPath, video_folder, "cacheFolder", "dataset")
+    modelResFolder = os.path.join(rootPath, video_folder, "cacheFolder", "modelRes")
+    os.makedirs(processedVideoFolder, exist_ok=True)
+    os.makedirs(darknetResFolder, exist_ok=True)
+    os.makedirs(middleFileFolder, exist_ok=True)
+    os.makedirs(datasetFolder, exist_ok=True)
+    os.makedirs(modelResFolder, exist_ok=True)
 
     videoFiles = os.listdir(videoFolder)
     if('.DS_Store' in videoFiles):
         videoFiles.remove('.DS_Store')
-
     # Judge whether any video been uploaded or not
     if len(videoFiles) > 0:
         print("Detected %d video(s)...Processing..." % len(videoFiles))
@@ -202,7 +124,7 @@ while(1):
             startTime = time.perf_counter()
             # darknet processing
             print('#'*20 + original_filename + '#'*20)
-            background_direction = original_filename.split('-')[0]
+            background_direction = original_filename.split('-')[1]
             original_filename_split = original_filename.split('.')[0]
             print("Filename: %s with background direction of: %s\n\n" % (original_filename_split, background_direction))
             # original_filename = '2_14_23_I_75_exit_265_3_C'
@@ -210,119 +132,144 @@ while(1):
             formatted_coordinates_filename = original_filename_split + '_formatted'
             # speed_background = 2.40 # pixels/frame at 10mph
             
-            video_path = videoFolder + original_filename
+            video_path = os.path.join(videoFolder, original_filename)
             videoDuration = get_video_duration(video_path)
             # print('video time is: '+ str(videoDuration))
             # sys.exit(0)
             
             # 1. get coordinates using yolov4 algorithm
-            command = darknetFileFolder + "darknet.exe detector demo data/obj.data cfg/yolov4-custom.cfg backup/yolov4-custom_final.weights "+ video_path + " -ext_output > " + darknetResPath + original_coordinates_filename + ".txt"
-            final_command = 'cmd /c ' + command
-            # print(file)
+            os.chdir(darknetFileFolder)
+            print('Now the folder direction is: %s' % os.getcwd())
+            # command = darknetFileFolder + "darknet.exe detector demo data/obj.data cfg/yolov4-custom.cfg backup/yolov4-custom_final.weights "+ video_path + " -ext_output > " + os.path.join(darknetResFolder, original_coordinates_filename + '.txt')
+            # final_command = 'cmd /c ' + command
+            # 1. 确保 darknet.exe 路径正确
+            darknet_exe = os.path.join(darknetFileFolder, "darknet.exe")
+            # 2. 确保所有路径拼接使用 os.path.join()
+            data_file = os.path.join("data", "obj.data")
+            cfg_file = os.path.join("cfg", "yolov4-custom.cfg")
+            weights_file = os.path.join("backup", "yolov4-custom_final.weights")
+            output_file = os.path.join(darknetResFolder, original_coordinates_filename + ".txt")
+            # 3. **使用 f-string，并确保路径加上引号**，避免 Windows 解析问题
+            command = f'{darknet_exe} detector demo {data_file} {cfg_file} {weights_file} {video_path} -ext_output > {output_file}'
+            # 4. **cmd /c 运行命令**
+            final_command = f'cmd /c {command}'
             print(final_command)
-            os.chdir("C:/yoloV4/thermal_90_degrees_phase1/darknet/")
-            print('Now the folder direction is: %s' % os.getcwd())
-            os.system(str(final_command))
-            
+            # os.system(str(final_command))
             # Give the command some time to finish
-            # time.sleep(3)
+            time.sleep(3)
             print('Darknet processing finished!')
-            os.chdir(filePath)
-            print('Now the folder direction is: %s' % os.getcwd())
             
             # 2. convert those original coordinates to the format we want
-            # inFile  = open(path + "original_cord/" + original_coordinates_filename + '.txt', 'r');
-            # outFile = open(path + "formatted_cord/" + formatted_coordinates_filename + '.txt', 'w');
-            print('Convert darknet file format...')
-            inFile  = open(darknetResPath + original_coordinates_filename + '.txt', 'r')
-            outFile = open(darknetResPath + formatted_coordinates_filename + '.txt', 'w')
+            # print('Convert darknet file format...')
+            # inFile  = open(os.path.join(darknetResFolder, original_coordinates_filename + '.txt'), 'r')
+            # outFile = open(os.path.join(darknetResFolder, formatted_coordinates_filename + '.txt'), 'w')
             
-            frame = 0
-            # counter = 0
-            nextLineFlag = False
-            outFile.write('frame,x,y,width,height' + "\n")
-            for line in inFile:
-                if line[0] == 'F':
-                    frame += 1
+            # frame = 0
+            # # counter = 0
+            # nextLineFlag = False
+            # outFile.write('frame,x,y,width,height' + "\n")
+            # for line in inFile:
+            #     if line[0] == 'F':
+            #         frame += 1
                 
-                if line[0:8] == "vehicle:" or nextLineFlag:
-                    if not nextLineFlag:
-                        # print(line)
-                        # print('\n')
-                        tempStr = line.split('%')[0]
-                        tempNum = int(tempStr.split(' ')[1])
-                        # print("tempNum is: %d" % tempNum)
-                        # sys.exit(0)
+            #     if line[0:8] == "vehicle:" or nextLineFlag:
+            #         if not nextLineFlag:
+            #             # print(line)
+            #             # print('\n')
+            #             tempStr = line.split('%')[0]
+            #             tempNum = int(tempStr.split(' ')[1])
+            #             # print("tempNum is: %d" % tempNum)
+            #             # sys.exit(0)
                     
-                    if "Stream" in line:
-                        nextLineFlag = True
-                        continue
+            #         if "Stream" in line:
+            #             nextLineFlag = True
+            #             continue
                     
-                    if(tempNum>=70):
-                        result1 = re.search('left_x:(.*?)top_y:', line)
-                        result2 = re.search('top_y:(.*?)width:', line)
-                        result3 = re.search('width:(.*?)height:', line)
-                        result4 = line[(line.index("height:")+7):len(line)-2]
+            #         if(tempNum>=70):
+            #             result1 = re.search('left_x:(.*?)top_y:', line)
+            #             result2 = re.search('top_y:(.*?)width:', line)
+            #             result3 = re.search('width:(.*?)height:', line)
+            #             result4 = line[(line.index("height:")+7):len(line)-2]
                     
-                        newLine =str(frame) + ", " + str(int(result1.group(1))) + ", " + str(int(result2.group(1))) + ", " + str(int(result3.group(1))) + ", " + str(int(result4)) + "\n"
-                        outFile.write(newLine)
-                        # counter += 1
+            #             newLine =str(frame) + ", " + str(int(result1.group(1))) + ", " + str(int(result2.group(1))) + ", " + str(int(result3.group(1))) + ", " + str(int(result4)) + "\n"
+            #             outFile.write(newLine)
+            #             # counter += 1
                         
-                        if nextLineFlag:
-                            nextLineFlag = False
+            #             if nextLineFlag:
+            #                 nextLineFlag = False
             
-            #close file
-            outFile.close()
-            inFile.close()
-            # print('Converted file format with vechile records of: %d' % counter)
-            print('Converted file format with vechile records')
+            # #close file
+            # outFile.close()
+            # inFile.close()
+            # print('Converted file format with vechile records')
             darknetTime = time.perf_counter()
             
             ######################################################################## Generate trajectories Figure ##############################################################################
             # print('Making middle files folder...\n')
             print('*'*10 + '   Trajectories generating   ' + '*'*10)
-            middleFilePath = middleFilePathPre + original_filename_split + "\\"
-            os.makedirs(middleFilePath, exist_ok=True)
-            datasetFilePath = datasetFilePathPre + original_filename_split + "\\"
-            os.makedirs(datasetFilePath, exist_ok=True)
-
+            middleFileFolderVideo = os.path.join(middleFileFolder, original_filename_split)
+            os.makedirs(middleFileFolderVideo, exist_ok=True)
+            datasetFolderVideo = os.path.join(datasetFolder, original_filename_split)
+            os.makedirs(datasetFolderVideo, exist_ok=True)
             # print('Generate trajectory figures...')
-            df = pd.read_csv(darknetResPath + formatted_coordinates_filename + '.txt')
+            df = pd.read_csv(os.path.join(darknetResFolder, formatted_coordinates_filename + '.txt'))
             
-            # df.isnull().sum()
+            df.isnull().sum()
             df = df[df['frame'].notnull()]
             df = df.astype(int)
             df = df.set_index('frame', drop=True)
-            # df.head()
-
+            
+            df.head()
+            
+            
             # parameters setting 
+            
+            # Lucas-Kanade Optical Tracker
+            lk_params = dict(winSize  = (15, 15),
+                            maxLevel = 2,
+                            criteria = (cv.TERM_CRITERIA_EPS | cv.TERM_CRITERIA_COUNT, 10, 0.03))
+            
+            
+            
             # read video
+            
             cap = cv.VideoCapture(video_path)
+            
             trajectories = []
+            
+            data_east_count = []
+            data_east_v_median = []
+            data_east_v_max = []
+            data_east_v_sd = []
+            
+            data_west_count = []
+            data_west_v_median = []
+            data_west_v_max = []
+            data_west_v_sd = []
+            
+            v_east, v_west = [], []
             
             # added by Keerthana
             total_count = []
             avg_median_speed = []
             
-            # middleFilePathDetailed = middleFilePath + 'detectInterval_' + str(detect_interval) + '-trajLen_' + str(trajectory_len) + '\\'
-            # print("Improving middle folder: %s" % middleFilePathDetailed)
-            # os.makedirs(middleFilePath, exist_ok=True)
-            middleFilePathCSV = middleFilePath + 'csv\\'
-            middleFilePathFIG = middleFilePath + 'fig\\'
-            middleFilePathGRAY = middleFilePath + 'gray\\'
+            middleFilePathCSV = os.path.join(middleFileFolderVideo, 'csv')
+            middleFilePathRGB = os.path.join(middleFileFolderVideo, 'RGB')
+            middleFilePathBLACK = os.path.join(middleFileFolderVideo, 'black')
+            middleFilePathGRAY = os.path.join(middleFileFolderVideo, 'gray')
             os.makedirs(middleFilePathCSV, exist_ok=True)
-            os.makedirs(middleFilePathFIG, exist_ok=True)
+            os.makedirs(middleFilePathRGB, exist_ok=True)
+            os.makedirs(middleFilePathBLACK, exist_ok=True)
             os.makedirs(middleFilePathGRAY, exist_ok=True)
-            figIdx = 0
-            # processingCount = 0
-            
-            # print("going to process the video...")
+            videoFigIdx = 0
+            print("going to process the video...")
             if(original_filename in videoStartSkip):
                 delaySeconds = videoStartSkip[original_filename]
             else:
                 delaySeconds = 0
             
             while(1):
+                
                 suc, frame = cap.read()
                 if frame is not None:
                     frame_gray = cv.cvtColor(frame, cv.COLOR_BGR2GRAY)
@@ -331,11 +278,11 @@ while(1):
                     # index of frame 
                     frame_idx = cap.get(cv.CAP_PROP_POS_FRAMES)
             
-                    # # put the frame index on the frame
-                    # cv.putText(img,str(round(frame_idx)),
-                    #             (50,50),
-                    #             cv.FONT_HERSHEY_SIMPLEX, 1,
-                    #             (255,0,255),2)
+                    # put the frame index on the frame
+                    cv.putText(img,str(round(frame_idx)),
+                                (50,50),
+                                cv.FONT_HERSHEY_SIMPLEX, 1,
+                                (255,0,255),2)
             
                     total_count.append(len(trajectories))
 
@@ -359,8 +306,8 @@ while(1):
                                 if len(trajectory) > trajectory_len:
                                     del trajectory[0]
                                 new_trajectories.append(trajectory)
-                                # # Newest detected point
-                                # cv.circle(img, (int(x), int(y)), 8, (0, 0, 255), -1)
+                                # Newest detected point
+                                cv.circle(img, (int(x), int(y)), 8, (0, 0, 255), -1)
                 
                             trajectories = new_trajectories
                 
@@ -374,7 +321,7 @@ while(1):
                                 #print(bb_potential)
                                 if len(bb_potential.shape) == 1: # only one object detected
                                     x,y,w,h = bb_potential[0],bb_potential[1],bb_potential[2],bb_potential[3]
-                                    # cv.rectangle(img,(x,y),(x+w,y+h),(0,255,0),2)
+                                    cv.rectangle(img,(x,y),(x+w,y+h),(0,255,0),2)
                 
                                     if len(trajectories)<=0:
                                         trajectories = [[(x+w/2, y+h/2)]]
@@ -393,9 +340,9 @@ while(1):
                 
                 
                                 else: 
-                                    # for x,y,w,h in bb_potential:
-                                    #     if x+y+w+h >= 1:
-                                    #         cv.rectangle(img,(x,y),(x+w,y+h),(0,255,0),2)
+                                    for x,y,w,h in bb_potential:
+                                        if x+y+w+h >= 1:
+                                            cv.rectangle(img,(x,y),(x+w,y+h),(0,255,0),2)
                 
                 
                                     if len(trajectories)<=0:
@@ -417,22 +364,8 @@ while(1):
                         # This part begins to create the trajectories and corresponding trajectory figures.
                         if ((frame_idx-detect_interval-delaySeconds*video_frame) % slidingWindow_frame == 0) and ((frame_idx-detect_interval-delaySeconds*video_frame) >= trajectory_len):
                             # If no cars in this time period, no need to draw
-                            
-                            # # Determine whether this time step locates in the incident happending period.
-                            # if (original_filename in incidentTimePeriodWITHDirection):
-                            #     if (math.floor((frame_idx-detect_interval-trajectory_len) / video_frame) >= (incidentTimePeriodWITHDirection[original_filename][1])) or \
-                            #     (math.floor((frame_idx-detect_interval) / video_frame) <= (incidentTimePeriodWITHDirection[original_filename][0])):
-                            #         incidentFlag = 0
-                            #     else:
-                            #         incidentFlag = 1
-                            # else:
-                            #     incidentFlag = 0
-                            # print("incidentFlag of %d s is %d" % (math.floor((frame_idx-detect_interval-trajectory_len) / video_frame), incidentFlag))
-                            # print("incidentFlag of %d s is %d" % (math.floor((frame_idx-detect_interval) / video_frame), incidentFlag))
-                            # print("The section is: %d to %d" % (incidentTimePeriodWITHDirection[original_filename][0], incidentTimePeriodWITHDirection[original_filename][1]))
-                        
                             trajectories_df = pd.DataFrame(trajectories)
-                            trajectories_df.to_csv(middleFilePathCSV + "trajectories_%d_%d_figNum_%d.csv" % (trajectory_len, frame_idx-detect_interval, figIdx))
+                            trajectories_df.to_csv(middleFilePathCSV + "second_%d_figNum_%d.csv" % ((frame_idx)/video_frame, videoFigIdx))
                             # Begin to draw the figure
                             # plt.figure(figsize=((640+speed_background*detect_interval)/100, 5.12))
                             selectedTrajectories = []
@@ -457,83 +390,87 @@ while(1):
                                 if(len(x)>0):
                                     selectedTrajectories.append([x, y])
                             if(len(selectedTrajectories)>0):
-                                saveFigName = middleFilePathFIG + "trajectories_%d_%d_figNum_%d.png" % (trajectory_len, frame_idx-detect_interval, figIdx)
-                                saveFigNameGray = middleFilePathGRAY + "trajectories_%d_%d_figNum_%d_grayed.png" % (trajectory_len, frame_idx-detect_interval, figIdx)
-                                saveDatasetName = datasetFilePath + str(figIdx) + '.png'
-                                # txtResDf.loc[figIdx, 'path'] = saveDatasetName
-                                # txtResDf.loc[figIdx, 'incidentFlag'] = incidentFlag
-                                fig = plt.figure(figsize=(4, 4))
+                                saveFigNameRGB = middleFilePathRGB + "/second_%d_figNum_%d_incident.png" % ((frame_idx)/video_frame, videoFigIdx)
+                                saveFigNameBLACK = middleFilePathBLACK + "/second_%d_figNum_%d_black_incident.png" % ((frame_idx)/video_frame, videoFigIdx)
+                                saveFigNameGray = middleFilePathGRAY + "/second_%d_figNum_%d_grayed_incident.png" % ((frame_idx)/video_frame, videoFigIdx)
+                                saveDatasetName = os.path.join(datasetFolderVideo, str(videoFigIdx) + '.png')
+                                # draw RGB figure
+                                # fig = plt.figure(figsize=(4, 4))
+                                fig, ax = plt.subplots(figsize=(4, 4))
                                 for drawTrajectory in selectedTrajectories:
-                                    plt.plot(drawTrajectory[0], drawTrajectory[1], color='black', linewidth=4)
-                                    # plt.plot(drawTrajectory[0], drawTrajectory[1], linewidth=4)
+                                    # plt.plot(drawTrajectory[0], drawTrajectory[1], color='black', linewidth=4)
+                                    ax.plot(drawTrajectory[0], drawTrajectory[1], linewidth=4)
                                 # Scale the generated figure
                                 if background_direction == "left":
-                                    plt.xlim([0, 640+speed_background*detect_interval])
+                                    ax.set_xlim([0, 640+speed_background*detect_interval])
                                 else:
-                                    plt.xlim([-speed_background*detect_interval, 640])
-                                plt.ylim([0, 512])
-                                plt.axis('off')
-                                plt.savefig(saveFigName, dpi=14)
-                                # if not grayfigFlag:
-                                #     plt.savefig(saveDatasetName, dpi=14)
+                                    ax.set_xlim([-speed_background*detect_interval, 640])
+                                ax.set_ylim([0, 512])
+                                # invert y axis
+                                ax.invert_yaxis()
+                                ax.axis('off')
+                                plt.savefig(saveFigNameRGB, dpi=14)
                                 plt.close(fig)
+                                # plt.show()
+
+                                # draw black lines figure
+                                # fig = plt.figure(figsize=(4, 4))
+                                fig, ax = plt.subplots(figsize=(4, 4))
+                                for drawTrajectory in selectedTrajectories:
+                                    ax.plot(drawTrajectory[0], drawTrajectory[1], color='black', linewidth=4)
+                                # Scale the generated figure
+                                if background_direction == "left":
+                                    ax.set_xlim([0, 640+speed_background*detect_interval])
+                                else:
+                                    ax.set_xlim([-speed_background*detect_interval, 640])
+                                ax.set_ylim([0, 512])
+                                # invert y axis
+                                ax.invert_yaxis()
+                                ax.axis('off')
+                                plt.savefig(saveFigNameBLACK, dpi=14)
+                                plt.close(fig)
+
                                 # Convert the figure to grayed figure & Save gray figures to the dataset
                                 # 打开图像并转换为灰度
-                                image = Image.open(saveFigName).convert("L")
+                                image = Image.open(saveFigNameBLACK).convert("L")
                                 # 反转黑白颜色
                                 inverted_image = ImageOps.invert(image)
                                 # 保存为 8 位灰度图像
-                                # inverted_image.save(saveFigNameGray, format="PNG")
+                                inverted_image.save(saveFigNameGray, format="PNG")
                                 inverted_image.save(saveDatasetName, format="PNG")
                                 # 关闭原始图像
                                 image.close()
-                                # plt.show()
-                                # if grayfigFlag:
-                                #     # Convert the figure to grayed figure
-                                #     figprops = dict(figsize=(4,4), dpi=14)
-                                #     fig1 = p.figure(**figprops)
-                                #     #fig1 = p.figure()
-                                #     #ax1 = fig.add_subplot(111)
-                                #     adjustprops = dict()
-                                #     image=Image.open(saveFigName).convert("L")
-                                #     arr=np.asarray(image)
-                                #     image.close()
-                                #     p.figimage(arr,cmap=cm.Greys)
-                                #     p.savefig(saveFigNameGray)
-                                #     p.savefig(saveDatasetName)
-                                #     plt.close(fig1)
                                 # Increase the count of whole figures
-                                figIdx += 1
+                                videoFigIdx += 1
                         
                     # frame_idx += 1
                     prev_gray = frame_gray
             
             
             
-                    # # Show Results
-                    # img = cv.resize(img, None, fx=0.5, fy=0.5)
-                    # ## This is used to show the processed video
-                    # cv.imshow('Optical Flow', img) #comment it if dont want to see the frame o/p
-                    # ## cv2.imshow('Mask', mask)
+                    # Show Results
+                    img = cv.resize(img, None, fx=0.5, fy=0.5)
+                    ## This is used to show the processed video
+                    cv.imshow('Optical Flow', img) #comment it if dont want to see the frame o/p
+                    ## cv2.imshow('Mask', mask)
             
-                    # if cv.waitKey(1) & 0xFF == ord('q'): #change 0 to 1
-                    #     break
+                    if cv.waitKey(1) & 0xFF == ord('q'): #change 0 to 1
+                        break
+                
                 
                 else:
-                    print("end of video: %s" % (original_filename))
+                    print("end of video of %s" % (original_filename))
                     break
             
             cap.release()
             cv.destroyAllWindows()
             # end of trajectory detection
-            # processingCount += 1
-            # print('Finnished! Going to the next one\n')
             # time.sleep(1)
 
             # print("Done with the video: %s" % original_filename)
             # time.sleep(2)
             # Move video to the processed folder
-            shutil.move(videoFolder + original_filename, videoFolderProcessed + original_filename)
+            shutil.move(os.path.join(videoFolder, original_filename), os.path.join(processedVideoFolder, original_filename))
             # shutil.move(darknetResPath + original_coordinates_filename + '.txt', darknetResPathProcessed + original_coordinates_filename + '.txt')
             # shutil.move(darknetResPath + formatted_coordinates_filename + '.txt', darknetResPathProcessed + formatted_coordinates_filename + '.txt')
             # shutil.move(middleFilePathPre + original_filename_split, middleFilePathPreProcessed + original_filename_split)
@@ -545,7 +482,7 @@ while(1):
             # datasetFilePath = "C:\\Users\\baili\\Documents\\GitHub\\Drone_project\\bailiRes\\dataset\\processedFolder\\left-4_26_23_I_4_at_MLK10\\"
             # Load dataset
             # testset = torchvision.datasets.ImageFolder(middleFilePathGRAY, transform=transforms.ToTensor(), loader=default_loader)
-            testset = MyDataset(txt=datasetFilePath, transform=transforms.ToTensor())
+            testset = MyDataset(txt=datasetFolderVideo, transform=transforms.ToTensor())
             # img, label = testset.__getitem__(0)
             # print(img, label)
             # print(testset.__len__())
@@ -563,11 +500,11 @@ while(1):
                     preds.append(pred)   # collect prediction
             preds = torch.cat(preds, dim=0).numpy()     # concatenate all predictions and convert to a numpy array
             ''' Save predictions to specified file '''
-            modelPredFile = modelResFolder+original_filename_split+'_pred.csv'
+            modelPredFile = os.path.join(modelResFolder, original_filename_split+'_pred.csv')
             print('Saving results to {}'.format(modelPredFile))
             with open(modelPredFile, 'w', newline='', encoding='utf-8') as fp:
                 writer = csv.writer(fp)
-                writer.writerow(['second of video', 'incidentDetected?'])
+                writer.writerow(['second of video', 'incidentDetected'])
                 for i, p in enumerate(preds):
                     writer.writerow([i+trajectory_len/video_frame, p])
             # shutil.move(datasetFilePathPre + original_filename_split, datasetFilePathPreProcessed + original_filename_split)
@@ -598,6 +535,6 @@ while(1):
 
 
     else:
-        print('Listening...')
-        time.sleep(5)
+        print('Next...')
+        # time.sleep(5)
         
