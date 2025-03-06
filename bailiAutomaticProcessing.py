@@ -69,7 +69,7 @@ class MyDataset(Dataset):
 current_path = os.path.dirname(os.path.realpath(__file__))
 os.chdir(current_path)
 rootPath = "C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/realtimeProcessingTest/AutomaticProcessing/"
-# video_folders = ["20240418_164843", "20240418_165933", "20240418_171154"]
+# video_folders = ["20240417_141518", "20240417_142531", "20240418_164843", "20240418_165933", "20240418_171154"]
 video_folders = ["20240418_164843"]
 # change current path to the path of the yolo model being used to detect coordinates
 # os.chdir("C:/yoloV4/RGB_model_phase3_higher_resolution/darknet/")
@@ -79,8 +79,8 @@ darknetFileFolder = "C:/yoloV4/thermal_90_degrees_phase1/darknet/"
 #                 maxLevel = 2,
 #                 criteria = (cv.TERM_CRITERIA_EPS | cv.TERM_CRITERIA_COUNT, 10, 0.03))
 # Set up detection parameters
-detect_interval = 3
 video_frame = 30
+detect_interval = video_frame
 trajectory_len = video_frame * 15
 slidingWindow_frame = video_frame
 # Used to prevent unnecessary part of the beginning of the video
@@ -89,7 +89,7 @@ video_width = 640
 video_height = 512
 speed_background = 2 # pixels/frame at 10mph
 # Load Machine Learning Model
-CNNmodelFile = current_path + "/bailiRes/wholeDataset3s/ModelRes3s/CNN/gray_slidingWin_25_trajectoryLen_375_model.pth"
+CNNmodelFile = current_path + "/bailiRes/wholeDataset3s_strictOpticalFlow/ModelRes3s/CNN/gray_slidingWin_25_trajectoryLen_375_model.pth"
 # Load model
 model = torch.jit.load(CNNmodelFile)
 # model = Net()
@@ -97,8 +97,7 @@ model = torch.jit.load(CNNmodelFile)
 model = model.to(device)
 model.eval()
 print(model)
-
-# Begin to process
+res_df = pd.DataFrame(columns=['videoFolder', 'videoName', 'num_0', 'ratio_0', 'num_1', 'ratio_1', 'num_2', 'ratio_2'])
 for video_folder in video_folders:
     videoFolder = os.path.join(rootPath, video_folder, "watchFolder")
     processedVideoFolder = os.path.join(rootPath, video_folder, "processedFolder")
@@ -506,6 +505,27 @@ for video_folder in video_folders:
                 writer.writerow(['second of video', 'incidentDetected'])
                 for i, p in enumerate(preds):
                     writer.writerow([i+trajectory_len/video_frame, p])
+            # Calculate counts and ratios for each class
+            num_0 = sum(preds == 0)
+            num_1 = sum(preds == 1) 
+            num_2 = sum(preds == 2)
+            total = len(preds)
+            # Calculate ratios
+            ratio_0 = num_0/total if total > 0 else 0
+            ratio_1 = num_1/total if total > 0 else 0  
+            ratio_2 = num_2/total if total > 0 else 0
+            # Add row to results dataframe
+            res_df.loc[len(res_df)] = [
+                video_folder,
+                original_filename_split, 
+                num_0,
+                ratio_0,
+                num_1, 
+                ratio_1,
+                num_2,
+                ratio_2
+            ]
+            print(f"Ratios for {original_filename_split}: 0: {ratio_0}, 1: {ratio_1}, 2: {ratio_2}\n")
             # shutil.move(datasetFilePathPre + original_filename_split, datasetFilePathPreProcessed + original_filename_split)
             modelTime = time.perf_counter()
 
@@ -536,4 +556,5 @@ for video_folder in video_folders:
     else:
         print('Next...')
         # time.sleep(5)
-        
+
+res_df.to_csv(os.path.join(rootPath, 'res_records.csv'), index=False)
