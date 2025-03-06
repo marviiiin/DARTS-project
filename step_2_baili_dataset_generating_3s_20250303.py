@@ -50,7 +50,7 @@ video_frame = 25
 slidingWindow_frame = video_frame    # 25 /25 = 1 second
 trajectory_len_list = [video_frame*3, video_frame*5, video_frame*10, video_frame*15, video_frame*20] # 30     25 Frames / second in the video
 
-detect_interval = 5
+detect_interval = 3
 
 # The detailed information of each video. Pointing out the time period representing the incident in the each video. The unit in the tunple is Second.
 incidentTimePeriod = {'2_14_23_I_75_exit_265_1_C.MP4': (0, 999), '2_14_23_I_75_exit_265_4.MP4': (30, 999),
@@ -412,8 +412,8 @@ for trajectory_len in trajectory_len_list:
         # parameters setting 
         
         # Lucas-Kanade Optical Tracker
-        lk_params = dict(winSize  = (15, 15),
-                        maxLevel = 2,
+        lk_params = dict(winSize  = (30, 30),
+                        maxLevel = 3,
                         criteria = (cv.TERM_CRITERIA_EPS | cv.TERM_CRITERIA_COUNT, 10, 0.03))
         
         
@@ -485,7 +485,7 @@ for trajectory_len in trajectory_len_list:
                         p1, _st, _err = cv.calcOpticalFlowPyrLK(img0, img1, p0, None, **lk_params)
                         p0r, _st, _err = cv.calcOpticalFlowPyrLK(img1, img0, p1, None, **lk_params)
                         d = abs(p0-p0r).reshape(-1, 2).max(-1)
-                        good = d < 1
+                        good = d < 2
             
                         new_trajectories = []
             
@@ -588,21 +588,36 @@ for trajectory_len in trajectory_len_list:
                             x = []
                             y = []
                             count = 0
-                            if len(trajectory) >=2:
-                                # Drop the trajectories with the car moving from right to left, that move to west
-                                if (background_direction == "left") and (trajectory[-1][0] - trajectory[0][0] + abs(speed_background) * (len(trajectory)-1) < 0):
-                                    continue
-                                if (background_direction == "right") and (trajectory[-1][0] - trajectory[0][0] - abs(speed_background) * (len(trajectory)-1) < 0):
-                                    continue
+                            # if len(trajectory) >=2:
+                            #     # Drop the trajectories with the car moving from right to left, that move to west
+                            #     if (background_direction == "left") and (trajectory[-1][0] - trajectory[0][0] + abs(speed_background) * (len(trajectory)-1) < 0):
+                            #         continue
+                            #     if (background_direction == "right") and (trajectory[-1][0] - trajectory[0][0] - abs(speed_background) * (len(trajectory)-1) < 0):
+                            #         continue
+                            #     # Compensate the drone's movement
+                            #     for point in trajectory:
+                            #         if background_direction == "left":
+                            #             x.append(point[0]+speed_background*count)
+                            #         else:
+                            #             x.append(point[0]-speed_background*count)
+                            #         y.append(point[1])
+                            #         count+=1
+                            # if(len(x)>0):
+                            #     selectedTrajectories.append([x, y])
+                            if len(trajectory) >=0:
                                 # Compensate the drone's movement
                                 for point in trajectory:
-                                    if background_direction == "left":
-                                        x.append(point[0]+speed_background*count)
-                                    else:
+                                    if background_direction == "right":
                                         x.append(point[0]-speed_background*count)
+                                    # add the movement distance of the drone in the case of non-right direction
+                                    else:
+                                        x.append(point[0]+speed_background*count)
                                     y.append(point[1])
                                     count+=1
-                            if(len(x)>0):
+                            # Select vehicles only move to the right direction of the footage or fixed in one point
+                            if(len(x)==1):
+                                selectedTrajectories.append([x, y])
+                            elif((len(x)>1) and (x[-1]-x[0]>=0)):
                                 selectedTrajectories.append([x, y])
                         if(len(selectedTrajectories)>0):
                             saveFigNameRGB = middleFilePathRGB + "second_%d_figNum_%d_incident_%d.png" % ((frame_idx)/video_frame, videoFigIdx, incidentFlag)

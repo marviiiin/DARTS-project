@@ -69,8 +69,8 @@ class MyDataset(Dataset):
 current_path = os.path.dirname(os.path.realpath(__file__))
 os.chdir(current_path)
 rootPath = "C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/realtimeProcessingTest/AutomaticProcessing/"
-video_folders = ["20240418_164843", "20240418_165933", "20240418_171154"]
-# video_folders = ["20240418_164843"]
+# video_folders = ["20240418_164843", "20240418_165933", "20240418_171154"]
+video_folders = ["20240418_164843"]
 # change current path to the path of the yolo model being used to detect coordinates
 # os.chdir("C:/yoloV4/RGB_model_phase3_higher_resolution/darknet/")
 darknetFileFolder = "C:/yoloV4/thermal_90_degrees_phase1/darknet/"
@@ -79,7 +79,7 @@ darknetFileFolder = "C:/yoloV4/thermal_90_degrees_phase1/darknet/"
 #                 maxLevel = 2,
 #                 criteria = (cv.TERM_CRITERIA_EPS | cv.TERM_CRITERIA_COUNT, 10, 0.03))
 # Set up detection parameters
-detect_interval = 5
+detect_interval = 3
 video_frame = 30
 trajectory_len = video_frame * 15
 slidingWindow_frame = video_frame
@@ -225,8 +225,8 @@ for video_folder in video_folders:
             # parameters setting 
             
             # Lucas-Kanade Optical Tracker
-            lk_params = dict(winSize  = (15, 15),
-                            maxLevel = 2,
+            lk_params = dict(winSize  = (30, 30),
+                            maxLevel = 3,
                             criteria = (cv.TERM_CRITERIA_EPS | cv.TERM_CRITERIA_COUNT, 10, 0.03))
             
             
@@ -294,7 +294,7 @@ for video_folder in video_folders:
                             p1, _st, _err = cv.calcOpticalFlowPyrLK(img0, img1, p0, None, **lk_params)
                             p0r, _st, _err = cv.calcOpticalFlowPyrLK(img1, img0, p1, None, **lk_params)
                             d = abs(p0-p0r).reshape(-1, 2).max(-1)
-                            good = d < 1
+                            good = d < 2
                 
                             new_trajectories = []
                 
@@ -373,21 +373,20 @@ for video_folder in video_folders:
                                 x = []
                                 y = []
                                 count = 0
-                                if len(trajectory) >=2:
-                                    # Drop the trajectories with the car moving from right to left, that move to west
-                                    if (background_direction == "left") and (trajectory[-1][0] - trajectory[0][0] + abs(speed_background) * (len(trajectory)-1) < 0):
-                                        continue
-                                    if (background_direction == "right") and (trajectory[-1][0] - trajectory[0][0] - abs(speed_background) * (len(trajectory)-1) < 0):
-                                        continue
+                                if len(trajectory) >=0:
                                     # Compensate the drone's movement
                                     for point in trajectory:
-                                        if background_direction == "left":
-                                            x.append(point[0]+speed_background*count)
-                                        else:
+                                        if background_direction == "right":
                                             x.append(point[0]-speed_background*count)
+                                        # add the movement distance of the drone in the case of non-right direction
+                                        else:
+                                            x.append(point[0]+speed_background*count)
                                         y.append(point[1])
                                         count+=1
-                                if(len(x)>0):
+                                # Select vehicles only move to the right direction of the footage or fixed in one point
+                                if(len(x)==1):
+                                    selectedTrajectories.append([x, y])
+                                elif((len(x)>1) and (x[-1]-x[0]>=0)):
                                     selectedTrajectories.append([x, y])
                             if(len(selectedTrajectories)>0):
                                 saveFigNameRGB = middleFilePathRGB + "/second_%d_figNum_%d_incident.png" % ((frame_idx)/video_frame, videoFigIdx)

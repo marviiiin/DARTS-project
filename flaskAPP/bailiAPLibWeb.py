@@ -501,7 +501,7 @@ def autoProcessing(rootFolder, watchFolder, shutdown_event, outputFile, resFileN
                                     saveDatasetName = datasetFilePath + str(figIdx) + '.png'
                                     # txtResDf.loc[figIdx, 'path'] = saveDatasetName
                                     # txtResDf.loc[figIdx, 'incidentFlag'] = incidentFlag
-                                    fig = plt.figure(figsize=(4, 4))
+                                    fig, ax = plt.figure(figsize=(4, 4))
                                     for drawTrajectory in selectedTrajectories:
                                         plt.plot(drawTrajectory[0], drawTrajectory[1], color='black', linewidth=4)
                                         # plt.plot(drawTrajectory[0], drawTrajectory[1], linewidth=4)
@@ -511,6 +511,8 @@ def autoProcessing(rootFolder, watchFolder, shutdown_event, outputFile, resFileN
                                     else:
                                         plt.xlim([-speed_background*detect_interval, video_width])
                                     plt.ylim([0, video_height])
+                                    # invert y axis
+                                    ax.invert_yaxis()
                                     plt.axis('off')
                                     plt.savefig(saveFigName, dpi=14)
                                     if not grayfigFlag:
