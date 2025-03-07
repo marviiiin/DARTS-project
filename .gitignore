@@ -12,6 +12,7 @@ Desktop.ini
 .vscode
 __pycache__
 .idea
+.DS_Store
 
 bailiRes
 bailiResSave
