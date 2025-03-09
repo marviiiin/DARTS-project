@@ -22,6 +22,8 @@ from torchvision import transforms
 import torchvision
 from torch.utils.data import Dataset, DataLoader
 from matplotlib.ticker import MaxNLocator
+import concurrent.futures
+from io import BytesIO
 device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
 
 def setup_seed(seed):
@@ -66,6 +68,101 @@ class MyDataset(Dataset):
     def __len__(self):
         return len(self.imgs)
 
+def async_save_trajectory(selected_lists, trajectory_len, frame_idx, video_frame, videoFigIdx,
+                            middleFilePathCSV, middleFilePathRGB, middleFilePathBLACK, middleFilePathGRAY,
+                            datasetFolderVideo, background_direction, speed_background, detect_interval):
+    with open(middleFilePathCSV + "/second_%d_figNum_%d.csv" % ((frame_idx)/video_frame, videoFigIdx), 'w', newline='') as f:
+        writer = csv.writer(f)
+        for row in selected_lists:
+            writer.writerow(row)
+    # Begin to draw the figure
+    # plt.figure(figsize=((640+speed_background*detect_interval)/100, 5.12))
+    selectedTrajectories = []
+    # 遍历 DataFrame 的每一行，每一行代表一个 track_id 的轨迹记录
+    for sublist in selected_lists:
+        # 过滤掉 np.nan 元素（pd.isna 用于检测 NaN）
+        filtered = [elem for elem in sublist if not pd.isna(elem)]
+        # 如果过滤后的列表不为空，则保存下来或进行后续处理
+        if filtered:
+            # 将 filtered 转为 NumPy 数组
+            points = np.array(filtered)  
+            counts = np.arange(len(points))  
+            if background_direction == "right":
+                compensated_x = points[:, 0] - speed_background * counts
+            else:
+                compensated_x = points[:, 0] + speed_background * counts
+            y_coords = points[:, 1]
+            # 构造轨迹并筛选有效轨迹：
+            if len(compensated_x) >= 1 and (len(compensated_x) == 1 or compensated_x[-1] - compensated_x[0] >= 0):
+                selectedTrajectories.append([compensated_x.tolist(), y_coords.tolist()])
+    frame_second = int(frame_idx/video_frame)
+    saveFigNameRGB = middleFilePathRGB + "/second_%d_figNum_%d_incident.png" % (frame_second, videoFigIdx)
+    saveFigNameBLACK = middleFilePathBLACK + "/second_%d_figNum_%d_black_incident.png" % (frame_second, videoFigIdx)
+    saveFigNameGray = middleFilePathGRAY + "/second_%d_figNum_%d_grayed_incident.png" % (frame_second, videoFigIdx)
+    saveDatasetName = os.path.join(datasetFolderVideo, str(videoFigIdx) + '.png')
+    if(len(selectedTrajectories)>0):
+        # draw RGB figure
+        # fig = plt.figure(figsize=(4, 4))
+        buffer = BytesIO()
+        fig, ax = plt.subplots(figsize=(4, 4))
+        # Scale the generated figure
+        if background_direction == "left":
+            ax.set_xlim([0, 640+speed_background*detect_interval])
+        else:
+            ax.set_xlim([-speed_background*detect_interval, 640])
+        ax.set_ylim([0, 512])
+        # invert y axis
+        ax.invert_yaxis()
+        ax.axis('off')
+        for drawTrajectory in selectedTrajectories:
+            ax.plot(drawTrajectory[0], drawTrajectory[1], linewidth=2)
+        fig.savefig(saveFigNameRGB, dpi=14)
+        # plt.close(fig)
+        # plt.show()
+        # draw black lines figure
+        ax.lines.clear()
+        for drawTrajectory in selectedTrajectories:
+            ax.plot(drawTrajectory[0], drawTrajectory[1], color='black', linewidth=2)
+        fig.savefig(buffer, format="png", dpi=14)
+        buffer.seek(0)  # 回到缓冲区开头
+        # 转换为灰度并保存到目标路径
+        img = Image.open(buffer).convert("L")
+        inverted_img = ImageOps.invert(img)
+        saveDatasetName = os.path.join(datasetFolderVideo, f"{videoFigIdx}.png")
+        inverted_img.save(saveDatasetName, format="PNG")
+        img.close()
+        inverted_img.close()
+        fig.savefig(saveFigNameBLACK, dpi=14)
+        plt.close(fig)
+    else:
+        # plot empty figure to show no cars detected
+        buffer = BytesIO()
+        fig, ax = plt.subplots(figsize=(4, 4))
+        # Scale the generated figure
+        if background_direction == "left":
+            ax.set_xlim([0, 640+speed_background*detect_interval])
+        else:
+            ax.set_xlim([-speed_background*detect_interval, 640])
+        ax.set_ylim([0, 512])
+        # invert y axis
+        ax.invert_yaxis()
+        ax.axis('off')
+        fig.savefig(saveFigNameRGB, dpi=14)
+        # plt.close(fig)
+        # plt.show()
+        # draw black lines figure
+        fig.savefig(buffer, format="png", dpi=14)
+        buffer.seek(0)  # 回到缓冲区开头
+        # 转换为灰度并保存到目标路径
+        img = Image.open(buffer).convert("L")
+        inverted_img = ImageOps.invert(img)
+        saveDatasetName = os.path.join(datasetFolderVideo, f"{videoFigIdx}.png")
+        inverted_img.save(saveDatasetName, format="PNG")
+        img.close()
+        inverted_img.close()
+        fig.savefig(saveFigNameBLACK, dpi=14)
+        plt.close(fig)
+
 current_path = os.path.dirname(os.path.realpath(__file__))
 os.chdir(current_path)
 rootPath = "C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/realtimeProcessingTest/AutomaticProcessing/"
@@ -98,7 +195,10 @@ model = model.to(device)
 model.eval()
 print(model)
 res_df = pd.DataFrame(columns=['videoFolder', 'videoName', 'num_0', 'ratio_0', 'num_1', 'ratio_1', 'num_2', 'ratio_2'])
+
 for video_folder in video_folders:
+    if('.DS_Store' in video_folders):
+        video_folders.remove('.DS_Store')
     videoFolder = os.path.join(rootPath, video_folder, "watchFolder")
     processedVideoFolder = os.path.join(rootPath, video_folder, "processedFolder")
     darknetResFolder = os.path.join(rootPath, video_folder, "cacheFolder", "darknetRes")
@@ -119,6 +219,8 @@ for video_folder in video_folders:
         print("Detected %d video(s)...Processing..." % len(videoFiles))
         # Process video in the folder one by one
         for original_filename in videoFiles:
+            # 在主代码中初始化线程池
+            executor = concurrent.futures.ThreadPoolExecutor(max_workers=10)
             TIMESTAMP = "{0:%Y-%m-%dT%H-%M-%S/}".format(datetime.now())
             startTime = time.perf_counter()
             # darknet processing
@@ -291,6 +393,7 @@ for video_folder in video_folders:
                             # 第一步：选出最后一个元素不为缺失的 sublist，记录其索引和最后一个元素
                             selected_idx = []
                             selected_last_points = []
+                            new_trajectory_lists = []
                             for idx, sublist in enumerate(trajectory_lists):
                                 if sublist and (sublist[-1] is not None) and (not pd.isna(sublist[-1])):
                                     selected_idx.append(idx)
@@ -311,12 +414,18 @@ for video_folder in video_folders:
                                         fill_map[idx] = np.nan
                                 # 更新总表
                                 for idx in range(len(trajectory_lists)):
+                                    sublist = trajectory_lists[idx]
                                     new_val = fill_map.get(idx, np.nan)
-                                    trajectory_lists[idx].append(new_val)
+                                    sublist.append(new_val)
+                                    if not (pd.isna(new_val) and len(sublist) >= trajectory_len and all(pd.isna(x) for x in sublist[-trajectory_len:])):
+                                        new_trajectory_lists.append(sublist)
                             else:
                                 for idx in range(len(trajectory_lists)):
-                                    trajectory_lists[idx].append(np.nan)
-                
+                                    sublist = trajectory_lists[idx]
+                                    sublist.append(new_val)
+                                    if not (len(sublist) >= trajectory_len and all(pd.isna(x) for x in sublist[-trajectory_len:])):
+                                        new_trajectory_lists.append(sublist)
+                            trajectory_lists = new_trajectory_lists
                 
                         # Update interval - When to update and detect new features - from the very first frame to every detect_interval frame
                         if (((frame_idx-delaySeconds*video_frame) == 0) or ((frame_idx-delaySeconds*video_frame) % detect_interval == 0)):
@@ -358,93 +467,22 @@ for video_folder in video_folders:
                         # This part begins to create the trajectories and corresponding trajectory figures.
                         if ((frame_idx-delaySeconds*video_frame) % slidingWindow_frame == 0) and ((frame_idx-delaySeconds*video_frame) >= trajectory_len):
                             # If no cars in this time period, no need to draw
-                            # 过滤符合条件的子列表
-                            filtered_trajectory = [
-                                sublist 
-                                for sublist in trajectory_lists
-                                if not (len(sublist) >= trajectory_len and all(pd.isna(x) for x in sublist[-trajectory_len:]))
-                            ]
-                            trajectory_lists = filtered_trajectory
+                            # # 过滤符合条件的子列表
+                            # filtered_trajectory = [
+                            #     sublist 
+                            #     for sublist in trajectory_lists
+                            #     if not (len(sublist) >= trajectory_len and all(pd.isna(x) for x in sublist[-trajectory_len:]))
+                            # ]
+                            # trajectory_lists = filtered_trajectory
                             # 选择帧号之间的列
                             selected_lists = [x[-trajectory_len:] for x in trajectory_lists]
-                            pd.DataFrame(selected_lists).to_csv(middleFilePathCSV + "/second_%d_figNum_%d.csv" % ((frame_idx)/video_frame, videoFigIdx))
-                            # Begin to draw the figure
-                            # plt.figure(figsize=((640+speed_background*detect_interval)/100, 5.12))
-                            selectedTrajectories = []
-                            # 遍历 DataFrame 的每一行，每一行代表一个 track_id 的轨迹记录
-                            for sublist in selected_lists:
-                                # 过滤掉 np.nan 元素（pd.isna 用于检测 NaN）
-                                filtered = [elem for elem in sublist if not pd.isna(elem)]
-                                # 如果过滤后的列表不为空，则保存下来或进行后续处理
-                                if filtered:
-                                    x_coords = []
-                                    y_coords = []
-                                    count = 0
-                                    for point in filtered:
-                                        # point 是一个 (x, y) 元组
-                                        if background_direction == "right":
-                                            compensated_x = point[0] - speed_background * count
-                                        else:
-                                            compensated_x = point[0] + speed_background * count
-                                        x_coords.append(compensated_x)
-                                        y_coords.append(point[1])
-                                    count += 1  # 这里 count 可以理解为累计补偿次数（或帧偏移）
-                                    # 筛选出只移动到右边或固定不动的车辆轨迹：
-                                    if len(x_coords) == 1:
-                                        selectedTrajectories.append([x_coords, y_coords])
-                                    elif len(x_coords) > 1 and (x_coords[-1] - x_coords[0] >= 0):
-                                        selectedTrajectories.append([x_coords, y_coords])
-                            if(len(selectedTrajectories)>0):
-                                saveFigNameRGB = middleFilePathRGB + "/second_%d_figNum_%d_incident.png" % ((frame_idx)/video_frame, videoFigIdx)
-                                saveFigNameBLACK = middleFilePathBLACK + "/second_%d_figNum_%d_black_incident.png" % ((frame_idx)/video_frame, videoFigIdx)
-                                saveFigNameGray = middleFilePathGRAY + "/second_%d_figNum_%d_grayed_incident.png" % ((frame_idx)/video_frame, videoFigIdx)
-                                saveDatasetName = os.path.join(datasetFolderVideo, str(videoFigIdx) + '.png')
-                                # draw RGB figure
-                                # fig = plt.figure(figsize=(4, 4))
-                                fig, ax = plt.subplots(figsize=(4, 4))
-                                for drawTrajectory in selectedTrajectories:
-                                    # plt.plot(drawTrajectory[0], drawTrajectory[1], color='black', linewidth=4)
-                                    ax.plot(drawTrajectory[0], drawTrajectory[1], linewidth=4)
-                                # Scale the generated figure
-                                if background_direction == "left":
-                                    ax.set_xlim([0, 640+speed_background*detect_interval])
-                                else:
-                                    ax.set_xlim([-speed_background*detect_interval, 640])
-                                ax.set_ylim([0, 512])
-                                # invert y axis
-                                ax.invert_yaxis()
-                                ax.axis('off')
-                                plt.savefig(saveFigNameRGB, dpi=14)
-                                plt.close(fig)
-                                # plt.show()
-                                # draw black lines figure
-                                # fig = plt.figure(figsize=(4, 4))
-                                fig, ax = plt.subplots(figsize=(4, 4))
-                                for drawTrajectory in selectedTrajectories:
-                                    ax.plot(drawTrajectory[0], drawTrajectory[1], color='black', linewidth=4)
-                                # Scale the generated figure
-                                if background_direction == "left":
-                                    ax.set_xlim([0, 640+speed_background*detect_interval])
-                                else:
-                                    ax.set_xlim([-speed_background*detect_interval, 640])
-                                ax.set_ylim([0, 512])
-                                # invert y axis
-                                ax.invert_yaxis()
-                                ax.axis('off')
-                                plt.savefig(saveFigNameBLACK, dpi=14)
-                                plt.close(fig)
-                                # Convert the figure to grayed figure & Save gray figures to the dataset
-                                # 打开图像并转换为灰度
-                                image = Image.open(saveFigNameBLACK).convert("L")
-                                # 反转黑白颜色
-                                inverted_image = ImageOps.invert(image)
-                                # 保存为 8 位灰度图像
-                                # inverted_image.save(saveFigNameGray, format="PNG")
-                                inverted_image.save(saveDatasetName, format="PNG")
-                                # 关闭原始图像
-                                image.close()
-                                # Increase the count of whole figures
-                                videoFigIdx += 1
+                            # 当满足条件需要保存时，将任务提交给线程池
+                            executor.submit(async_save_trajectory,
+                                            selected_lists, trajectory_len, frame_idx, video_frame, videoFigIdx,
+                                            middleFilePathCSV, middleFilePathRGB, middleFilePathBLACK,  middleFilePathGRAY,
+                                            datasetFolderVideo, background_direction, speed_background, detect_interval)
+                            # Increase the count of whole figures
+                            videoFigIdx += 1
                         
                     # frame_idx += 1
                     prev_gray = frame_gray
@@ -468,6 +506,7 @@ for video_folder in video_folders:
             cap.release()
             cv.destroyAllWindows()
             # end of trajectory detection
+            executor.shutdown(wait=True)
             # time.sleep(1)
 
             # print("Done with the video: %s" % original_filename)
@@ -563,3 +602,4 @@ for video_folder in video_folders:
         # time.sleep(5)
 
 res_df.to_csv(os.path.join(rootPath, 'res_records.csv'), index=False)
+
