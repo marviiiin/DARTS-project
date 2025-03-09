@@ -9,6 +9,8 @@ import numpy as np
 import math
 import statistics
 import pandas as pd
+import matplotlib
+matplotlib.use('Agg')  # Use 'Agg' backend for non-interactive plotting
 import matplotlib.pyplot as plt
 import pylab as p
 import matplotlib.image as mpimg
@@ -117,10 +119,19 @@ def async_save_trajectory(selected_lists, trajectory_len, frame_idx, video_frame
         for drawTrajectory in selectedTrajectories:
             ax.plot(drawTrajectory[0], drawTrajectory[1], linewidth=2)
         fig.savefig(saveFigNameRGB, dpi=14)
-        # plt.close(fig)
+        plt.close(fig)
         # plt.show()
         # draw black lines figure
-        ax.lines.clear()
+        fig, ax = plt.subplots(figsize=(4, 4))
+        # Scale the generated figure
+        if background_direction == "left":
+            ax.set_xlim([0, 640+speed_background*detect_interval])
+        else:
+            ax.set_xlim([-speed_background*detect_interval, 640])
+        ax.set_ylim([0, 512])
+        # invert y axis
+        ax.invert_yaxis()
+        ax.axis('off')
         for drawTrajectory in selectedTrajectories:
             ax.plot(drawTrajectory[0], drawTrajectory[1], color='black', linewidth=2)
         fig.savefig(buffer, format="png", dpi=14)
