@@ -266,7 +266,7 @@ for video_folder in video_folders:
             else:
                 delaySeconds = 0
             
-            trajectory_list = []
+            trajectory_lists = []
 
             while(1):
                 
@@ -286,31 +286,36 @@ for video_folder in video_folders:
 
                     if(frame_idx >= (delaySeconds*video_frame)):
                         # Calculate optical flow for a sparse feature set using the iterative Lucas-Kanade Method
-                        if len(trajectory_list) > 0:
+                        if len(trajectory_lists) > 0:
                             img0, img1 = prev_gray, frame_gray
-                            # 取出上一列（最新帧）的结果
-                            last_col = df.iloc[:, -1]
-                            # 将上帧有效的 track_id 和坐标提取出来，排除 NaN
-                            valid_tracks = last_col[last_col.notna()]
-                            # 为方便光流处理，这里转换成字典：{track_id: coordinate}
-                            prev_coords = valid_tracks.to_dict()
-                            p0 = np.float32([coord for tid, coord in prev_coords.items()]).reshape(-1, 1, 2)
-                            p1, _st, _err = cv.calcOpticalFlowPyrLK(img0, img1, p0, None, **lk_params)
-                            p0r, _st, _err = cv.calcOpticalFlowPyrLK(img1, img0, p1, None, **lk_params)
-                            d = abs(p0-p0r).reshape(-1, 2).max(-1)
-                            good = d < 2
-                            # Get all the trajectories
-                            for (tid, old_coord), (x, y), good_flag in zip(prev_coords.items(), p1.reshape(-1, 2), good):
-                                if good_flag:
-                                    trajectory_df.at[tid, f"frame_{frame_idx}"] = (x, y)
-                                    # Newest detected point
-                                    cv.circle(img, (int(x), int(y)), 8, (0, 0, 255), -1)
-                                else:
-                                    trajectory_df.at[tid, f"frame_{frame_idx}"] = np.nan
-                            # 也确保在当前帧写入 NaN（如果还未写入）
-                            for tid in trajectory_df.index:
-                                if tid not in prev_coords:
-                                    trajectory_df.at[tid, f"frame_{frame_idx}"] = np.nan
+                            # 第一步：选出最后一个元素不为缺失的 sublist，记录其索引和最后一个元素
+                            selected_idx = []
+                            selected_last_points = []
+                            for idx, sublist in enumerate(trajectory_lists):
+                                if sublist and (sublist[-1] is not None) and (not pd.isna(sublist[-1])):
+                                    selected_idx.append(idx)
+                                    selected_last_points.append(sublist[-1])
+                            if selected_last_points:
+                                p0 = np.float32(selected_last_points).reshape(-1, 1, 2)
+                                p1, _st, _err = cv.calcOpticalFlowPyrLK(img0, img1, p0, None, **lk_params)
+                                p0r, _st, _err = cv.calcOpticalFlowPyrLK(img1, img0, p1, None, **lk_params)
+                                d = abs(p0-p0r).reshape(-1, 2).max(-1)
+                                good = d < 2
+                                # Get all the trajectories
+                                fill_map = {}
+                                for idx, (x, y), good_flag in zip(selected_idx, p1.reshape(-1, 2), good):
+                                    if good_flag:
+                                        fill_map[idx] = (x, y)
+                                        cv.circle(img, (int(x), int(y)), 8, (0, 0, 255), -1)
+                                    else:
+                                        fill_map[idx] = np.nan
+                                # 更新总表
+                                for idx in range(len(trajectory_lists)):
+                                    new_val = fill_map.get(idx, np.nan)
+                                    trajectory_lists[idx].append(new_val)
+                            else:
+                                for idx in range(len(trajectory_lists)):
+                                    trajectory_lists[idx].append(np.nan)
                 
                 
                         # Update interval - When to update and detect new features - from the very first frame to every detect_interval frame
@@ -325,9 +330,9 @@ for video_folder in video_folders:
                                 for x,y,w,h in bb_potential:
                                     if x+y+w+h >= 1:
                                         cv.rectangle(img,(x,y),(x+w,y+h),(0,255,0),2)
-                                if len(trajectory_list) == 0:
+                                if len(trajectory_lists) == 0:
                                     for x,y,w,h in bb_potential:
-                                        trajectory_list.append([(x+w/2, y+h/2)])
+                                        trajectory_lists.append([(x+w/2, y+h/2)])
                                         # trajectory_df.at[len(trajectory_df), f"frame_{frame_idx}"] = (x+w/2, y+h/2)
             
                                 else:
@@ -341,14 +346,20 @@ for video_folder in video_folders:
                                                 new_traj_flag = False
                                                 break
                                         if new_traj_flag:
-                                            trajectory_list.append([(x+w/2, y+h/2)])
-                                            # trajectory_df.at[len(trajectory_df), f"frame_{frame_idx}"] = (x+w/2, y+h/2)
+                                            trajectory_lists.append([(x+w/2, y+h/2)])
             
                         # This part begins to create the trajectories and corresponding trajectory figures.
                         if ((frame_idx-delaySeconds*video_frame) % slidingWindow_frame == 0) and ((frame_idx-delaySeconds*video_frame) >= trajectory_len):
                             # If no cars in this time period, no need to draw
+                            # 过滤符合条件的子列表
+                            filtered_trajectory = [
+                                sublist 
+                                for sublist in trajectory_lists
+                                if not (len(sublist) >= 450 and np.all(np.isnan(sublist[-450:])))
+                            ]
+                            trajectory_lists = filtered_trajectory
                             # 选择帧号之间的列
-                            selected_lists = [x[-trajectory_len*video_frame:] for x in trajectory_list]
+                            selected_lists = [x[-trajectory_len*video_frame:] for x in trajectory_lists]
                             pd.DataFrame(selected_lists).to_csv(middleFilePathCSV + "second_%d_figNum_%d.csv" % ((frame_idx)/video_frame, videoFigIdx))
                             # Begin to draw the figure
                             # plt.figure(figsize=((640+speed_background*detect_interval)/100, 5.12))
@@ -450,7 +461,6 @@ for video_folder in video_folders:
             cap.release()
             cv.destroyAllWindows()
             # end of trajectory detection
-            trajectory_df.to_csv(os.path.join(middleFileFolderVideo, 'whole_trajectory.csv'), index=True)
             # time.sleep(1)
 
             # print("Done with the video: %s" % original_filename)
