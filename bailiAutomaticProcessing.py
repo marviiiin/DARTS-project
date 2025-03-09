@@ -266,7 +266,7 @@ for video_folder in video_folders:
             else:
                 delaySeconds = 0
             
-            trajectory_df = pd.DataFrame(columns=['track_id']).set_index('track_id')
+            trajectory_list = []
 
             while(1):
                 
@@ -286,7 +286,7 @@ for video_folder in video_folders:
 
                     if(frame_idx >= (delaySeconds*video_frame)):
                         # Calculate optical flow for a sparse feature set using the iterative Lucas-Kanade Method
-                        if len(trajectory_df) > 0:
+                        if len(trajectory_list) > 0:
                             img0, img1 = prev_gray, frame_gray
                             # 取出上一列（最新帧）的结果
                             last_col = df.iloc[:, -1]
@@ -325,9 +325,10 @@ for video_folder in video_folders:
                                 for x,y,w,h in bb_potential:
                                     if x+y+w+h >= 1:
                                         cv.rectangle(img,(x,y),(x+w,y+h),(0,255,0),2)
-                                if trajectory_df.empty:
+                                if len(trajectory_list) == 0:
                                     for x,y,w,h in bb_potential:
-                                        trajectory_df.at[len(trajectory_df), f"frame_{frame_idx}"] = (x+w/2, y+h/2)
+                                        trajectory_list.append([(x+w/2, y+h/2)])
+                                        # trajectory_df.at[len(trajectory_df), f"frame_{frame_idx}"] = (x+w/2, y+h/2)
             
                                 else:
                                     for x,y,w,h in bb_potential:
@@ -340,33 +341,29 @@ for video_folder in video_folders:
                                                 new_traj_flag = False
                                                 break
                                         if new_traj_flag:
-                                            trajectory_df.at[len(trajectory_df), f"frame_{frame_idx}"] = (x+w/2, y+h/2)
+                                            trajectory_list.append([(x+w/2, y+h/2)])
+                                            # trajectory_df.at[len(trajectory_df), f"frame_{frame_idx}"] = (x+w/2, y+h/2)
             
                         # This part begins to create the trajectories and corresponding trajectory figures.
                         if ((frame_idx-delaySeconds*video_frame) % slidingWindow_frame == 0) and ((frame_idx-delaySeconds*video_frame) >= trajectory_len):
                             # If no cars in this time period, no need to draw
                             # 选择帧号之间的列
-                            selected_cols = [col for col in trajectory_df.columns 
-                                            if col.startswith("frame_") and 
-                                            (frame_idx-trajectory_len*video_frame <= int(col.split("_")[1]) <= frame_idx)]
-                            # 如果需要保证按照帧号顺序排列，可以先排序：
-                            selected_cols = sorted(selected_cols, key=lambda x: int(x.split("_")[1]))
-                            # 从 DataFrame 中取出这些列
-                            trajectories_df = trajectories_df[selected_cols]
-                            trajectories_df.to_csv(middleFilePathCSV + "second_%d_figNum_%d.csv" % ((frame_idx)/video_frame, videoFigIdx))
+                            selected_lists = [x[-trajectory_len*video_frame:] for x in trajectory_list]
+                            pd.DataFrame(selected_lists).to_csv(middleFilePathCSV + "second_%d_figNum_%d.csv" % ((frame_idx)/video_frame, videoFigIdx))
                             # Begin to draw the figure
                             # plt.figure(figsize=((640+speed_background*detect_interval)/100, 5.12))
                             selectedTrajectories = []
                             # 遍历 DataFrame 的每一行，每一行代表一个 track_id 的轨迹记录
-                            for tid, row in trajectories_df.iterrows():
-                                x_coords = []
-                                y_coords = []
-                                count = 0
-                                # 遍历该轨迹每一帧的检测结果（列），只处理非 NaN 的数据
-                                for col in row.index:
-                                    point = row[col]
-                                    if pd.notna(point):
-                                        # 假设 point 是一个 (x, y) 元组
+                            for sublist in selected_lists:
+                                # 过滤掉 np.nan 元素（pd.isna 用于检测 NaN）
+                                filtered = [elem for elem in sublist if not pd.isna(elem)]
+                                # 如果过滤后的列表不为空，则保存下来或进行后续处理
+                                if filtered:
+                                    x_coords = []
+                                    y_coords = []
+                                    count = 0
+                                    for point in filtered:
+                                        # point 是一个 (x, y) 元组
                                         if background_direction == "right":
                                             compensated_x = point[0] - speed_background * count
                                         else:
@@ -374,11 +371,11 @@ for video_folder in video_folders:
                                         x_coords.append(compensated_x)
                                         y_coords.append(point[1])
                                     count += 1  # 这里 count 可以理解为累计补偿次数（或帧偏移）
-                                # 根据你原来的逻辑，筛选出只移动到右边或固定不动的车辆轨迹：
-                                if len(x_coords) == 1:
-                                    selectedTrajectories.append([x_coords, y_coords])
-                                elif len(x_coords) > 1 and (x_coords[-1] - x_coords[0] >= 0):
-                                    selectedTrajectories.append([x_coords, y_coords])
+                                    # 筛选出只移动到右边或固定不动的车辆轨迹：
+                                    if len(x_coords) == 1:
+                                        selectedTrajectories.append([x_coords, y_coords])
+                                    elif len(x_coords) > 1 and (x_coords[-1] - x_coords[0] >= 0):
+                                        selectedTrajectories.append([x_coords, y_coords])
                             if(len(selectedTrajectories)>0):
                                 saveFigNameRGB = middleFilePathRGB + "/second_%d_figNum_%d_incident.png" % ((frame_idx)/video_frame, videoFigIdx)
                                 saveFigNameBLACK = middleFilePathBLACK + "/second_%d_figNum_%d_black_incident.png" % ((frame_idx)/video_frame, videoFigIdx)

@@ -15,3 +15,4 @@ import pandas as pd
 tmp_list = [np.nan, np.nan, np.nan, 1, 2, 3, np.nan]
 print(tmp_list)
 print(tmp_list[-3:])
+print(tmp_list[-10:])
