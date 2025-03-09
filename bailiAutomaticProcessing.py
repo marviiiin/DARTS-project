@@ -336,16 +336,23 @@ for video_folder in video_folders:
                                         # trajectory_df.at[len(trajectory_df), f"frame_{frame_idx}"] = (x+w/2, y+h/2)
             
                                 else:
-                                    for x,y,w,h in bb_potential:
-                                        new_traj_flag = True
-                                        last_col = df.iloc[:, -1]
-                                        valid_tracks_list = last_col[last_col.notna()].values.tolist()
-                                        for x_center,y_center in valid_tracks_list:
-                                            if x_center<=x+w+30 and x_center>=x-30 and y_center<=y+h and y_center>=y:
-                                                # print('break')
-                                                new_traj_flag = False
-                                                break
-                                        if new_traj_flag:
+                                    # 第一步：选出最后一个元素不为缺失的 sublist，记录其索引和最后一个元素
+                                    selected_last_points = []
+                                    for sublist in trajectory_lists:
+                                        if sublist and (sublist[-1] is not None) and (not pd.isna(sublist[-1])):
+                                            selected_last_points.append(sublist[-1])
+                                    if selected_last_points:
+                                        for x,y,w,h in bb_potential:
+                                            new_traj_flag = True
+                                            for x_center,y_center in selected_last_points:
+                                                if x_center<=x+w+30 and x_center>=x-30 and y_center<=y+h and y_center>=y:
+                                                    # print('break')
+                                                    new_traj_flag = False
+                                                    break
+                                            if new_traj_flag:
+                                                trajectory_lists.append([(x+w/2, y+h/2)])
+                                    else:
+                                        for x,y,w,h in bb_potential:
                                             trajectory_lists.append([(x+w/2, y+h/2)])
             
                         # This part begins to create the trajectories and corresponding trajectory figures.
@@ -355,12 +362,12 @@ for video_folder in video_folders:
                             filtered_trajectory = [
                                 sublist 
                                 for sublist in trajectory_lists
-                                if not (len(sublist) >= 450 and np.all(np.isnan(sublist[-450:])))
+                                if not (len(sublist) >= trajectory_len and all(pd.isna(x) for x in sublist[-trajectory_len:]))
                             ]
                             trajectory_lists = filtered_trajectory
                             # 选择帧号之间的列
-                            selected_lists = [x[-trajectory_len*video_frame:] for x in trajectory_lists]
-                            pd.DataFrame(selected_lists).to_csv(middleFilePathCSV + "second_%d_figNum_%d.csv" % ((frame_idx)/video_frame, videoFigIdx))
+                            selected_lists = [x[-trajectory_len:] for x in trajectory_lists]
+                            pd.DataFrame(selected_lists).to_csv(middleFilePathCSV + "/second_%d_figNum_%d.csv" % ((frame_idx)/video_frame, videoFigIdx))
                             # Begin to draw the figure
                             # plt.figure(figsize=((640+speed_background*detect_interval)/100, 5.12))
                             selectedTrajectories = []
