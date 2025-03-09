@@ -38,6 +38,7 @@ darknetResPath = filePath + "bailiRes\\darknetRes\\"
 
 # change current path to the path of the yolo model being used to detect coordinates
 # os.chdir("C:/yoloV4/RGB_model_phase3_higher_resolution/darknet/")
+
 os.chdir("C:/yoloV4/thermal_90_degrees_phase1/darknet/")
 
 # background_direction = 'left' #set as right or left
@@ -190,6 +191,13 @@ print("Number of non-incident Videos: {}".format(len(noIncidentVideos)))
 print("Number of training Videos: {}".format(len(trainVideos)))
 print("Number of test Videos: {}".format(len(testVideos)))
 print("\n")
+
+print("Number of labeled videos:")
+print(f"Number of incidentVideoDurations: {len(incidentVideoDurations)}")
+print(f"Number of noIncidentVideoDurations: {len(noIncidentVideoDurations)}")
+print("\n")
+
+sys.exit(0)
 
 # # Get the video duration time
 # def get_video_duration(filename):
