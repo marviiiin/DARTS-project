@@ -72,7 +72,7 @@ class MyDataset(Dataset):
 
 def async_save_trajectory(selected_lists, trajectory_len, frame_idx, video_frame, videoFigIdx,
                             middleFilePathCSV, middleFilePathRGB, middleFilePathBLACK, middleFilePathGRAY,
-                            datasetFolderVideo, background_direction, speed_background, detect_interval):
+                            datasetFolderVideo, background_direction, speed_background):
     with open(middleFilePathCSV + "/second_%d_figNum_%d.csv" % ((frame_idx)/video_frame, videoFigIdx), 'w', newline='') as f:
         writer = csv.writer(f)
         for row in selected_lists:
@@ -109,9 +109,9 @@ def async_save_trajectory(selected_lists, trajectory_len, frame_idx, video_frame
         fig, ax = plt.subplots(figsize=(4, 4))
         # Scale the generated figure
         if background_direction == "left":
-            ax.set_xlim([0, 640+speed_background*detect_interval])
+            ax.set_xlim([0, 640+speed_background*trajectory_len])
         else:
-            ax.set_xlim([-speed_background*detect_interval, 640])
+            ax.set_xlim([-speed_background*trajectory_len, 640])
         ax.set_ylim([0, 512])
         # invert y axis
         ax.invert_yaxis()
@@ -125,9 +125,9 @@ def async_save_trajectory(selected_lists, trajectory_len, frame_idx, video_frame
         fig, ax = plt.subplots(figsize=(4, 4))
         # Scale the generated figure
         if background_direction == "left":
-            ax.set_xlim([0, 640+speed_background*detect_interval])
+            ax.set_xlim([0, 640+speed_background*trajectory_len])
         else:
-            ax.set_xlim([-speed_background*detect_interval, 640])
+            ax.set_xlim([-speed_background*trajectory_len, 640])
         ax.set_ylim([0, 512])
         # invert y axis
         ax.invert_yaxis()
@@ -151,9 +151,9 @@ def async_save_trajectory(selected_lists, trajectory_len, frame_idx, video_frame
         fig, ax = plt.subplots(figsize=(4, 4))
         # Scale the generated figure
         if background_direction == "left":
-            ax.set_xlim([0, 640+speed_background*detect_interval])
+            ax.set_xlim([0, 640+speed_background*trajectory_len])
         else:
-            ax.set_xlim([-speed_background*detect_interval, 640])
+            ax.set_xlim([-speed_background*trajectory_len, 640])
         ax.set_ylim([0, 512])
         # invert y axis
         ax.invert_yaxis()
