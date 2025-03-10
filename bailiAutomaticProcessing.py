@@ -125,10 +125,10 @@ def async_save_trajectory(selected_lists, trajectory_len, frame_idx, video_frame
         # draw black lines figure
         fig, ax = plt.subplots(figsize=(4, 4))
         # Scale the generated figure
-        if background_direction == "left":
-            ax.set_xlim([0, 640+speed_background*trajectory_len])
-        else:
+        if background_direction == "right":
             ax.set_xlim([-speed_background*trajectory_len, 640])
+        else:
+            ax.set_xlim([0, 640+speed_background*trajectory_len])
         ax.set_ylim([0, 512])
         # invert y axis
         ax.invert_yaxis()
@@ -151,10 +151,10 @@ def async_save_trajectory(selected_lists, trajectory_len, frame_idx, video_frame
         buffer = BytesIO()
         fig, ax = plt.subplots(figsize=(4, 4))
         # Scale the generated figure
-        if background_direction == "left":
-            ax.set_xlim([0, 640+speed_background*trajectory_len])
-        else:
+        if background_direction == "right":
             ax.set_xlim([-speed_background*trajectory_len, 640])
+        else:
+            ax.set_xlim([0, 640+speed_background*trajectory_len])
         ax.set_ylim([0, 512])
         # invert y axis
         ax.invert_yaxis()
@@ -339,29 +339,9 @@ for video_folder in video_folders:
             lk_params = dict(winSize  = (30, 30),
                             maxLevel = 3,
                             criteria = (cv.TERM_CRITERIA_EPS | cv.TERM_CRITERIA_COUNT, 10, 0.03))
-            
-            
-            
+
             # read video
-            
             cap = cv.VideoCapture(video_path)
-            
-            # trajectories = []
-            
-            # data_east_count = []
-            # data_east_v_median = []
-            # data_east_v_max = []
-            # data_east_v_sd = []
-            
-            # data_west_count = []
-            # data_west_v_median = []
-            # data_west_v_max = []
-            # data_west_v_sd = []
-            
-            # v_east, v_west = [], []
-            
-            # # added by Keerthana
-            # avg_median_speed = []
             
             middleFilePathCSV = os.path.join(middleFileFolderVideo, 'csv')
             middleFilePathRGB = os.path.join(middleFileFolderVideo, 'RGB')
@@ -380,7 +360,7 @@ for video_folder in video_folders:
             
             trajectory_lists = []
             # 在主代码中初始化线程池
-            executor = concurrent.futures.ThreadPoolExecutor(max_workers=5)
+            # executor = concurrent.futures.ThreadPoolExecutor(max_workers=5)
             while(1):
                 
                 suc, frame = cap.read()
@@ -452,9 +432,8 @@ for video_folder in video_folders:
                                         cv.rectangle(img,(x,y),(x+w,y+h),(0,255,0),2)
                                 if len(trajectory_lists) == 0:
                                     for x,y,w,h in bb_potential:
-                                        trajectory_lists.append([(x+w/2, y+h/2)])
+                                        trajectory_lists.append([np.nan]*(frame_idx-delaySeconds*video_frame) + [(x+w/2, y+h/2)])
                                         # trajectory_df.at[len(trajectory_df), f"frame_{frame_idx}"] = (x+w/2, y+h/2)
-            
                                 else:
                                     # 第一步：选出最后一个元素不为缺失的 sublist，记录其索引和最后一个元素
                                     selected_last_points = []
@@ -470,10 +449,10 @@ for video_folder in video_folders:
                                                     new_traj_flag = False
                                                     break
                                             if new_traj_flag:
-                                                trajectory_lists.append([(x+w/2, y+h/2)])
+                                                trajectory_lists.append([np.nan]*(frame_idx-delaySeconds*video_frame) + [(x+w/2, y+h/2)])
                                     else:
                                         for x,y,w,h in bb_potential:
-                                            trajectory_lists.append([(x+w/2, y+h/2)])
+                                            trajectory_lists.append([np.nan]*(frame_idx-delaySeconds*video_frame) + [(x+w/2, y+h/2)])
             
                         # This part begins to create the trajectories and corresponding trajectory figures.
                         if ((frame_idx-delaySeconds*video_frame) % slidingWindow_frame == 0) and ((frame_idx-delaySeconds*video_frame) >= trajectory_len):
@@ -529,10 +508,10 @@ for video_folder in video_folders:
                                 buffer = BytesIO()
                                 fig, ax = plt.subplots(figsize=(4, 4))
                                 # Scale the generated figure
-                                if background_direction == "left":
-                                    ax.set_xlim([0, 640+speed_background*trajectory_len])
-                                else:
+                                if background_direction == "right":
                                     ax.set_xlim([-speed_background*trajectory_len, 640])
+                                else:
+                                    ax.set_xlim([0, 640+speed_background*trajectory_len])
                                 ax.set_ylim([0, 512])
                                 # invert y axis
                                 ax.invert_yaxis()
@@ -545,10 +524,10 @@ for video_folder in video_folders:
                                 # draw black lines figure
                                 fig, ax = plt.subplots(figsize=(4, 4))
                                 # Scale the generated figure
-                                if background_direction == "left":
-                                    ax.set_xlim([0, 640+speed_background*trajectory_len])
-                                else:
+                                if background_direction == "right":
                                     ax.set_xlim([-speed_background*trajectory_len, 640])
+                                else:
+                                    ax.set_xlim([0, 640+speed_background*trajectory_len])
                                 ax.set_ylim([0, 512])
                                 # invert y axis
                                 ax.invert_yaxis()
@@ -573,7 +552,6 @@ for video_folder in video_folders:
                                 # Scale the generated figure
                                 if background_direction == "right":
                                     ax.set_xlim([-speed_background*trajectory_len, 640])
-                                    
                                 else:
                                     ax.set_xlim([0, 640+speed_background*trajectory_len])
                                 ax.set_ylim([0, 512])
@@ -620,7 +598,7 @@ for video_folder in video_folders:
             cap.release()
             cv.destroyAllWindows()
             # end of trajectory detection
-            executor.shutdown(wait=True)
+            # executor.shutdown(wait=True)
             # time.sleep(1)
 
             # print("Done with the video: %s" % original_filename)

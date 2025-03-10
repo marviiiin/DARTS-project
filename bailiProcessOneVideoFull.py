@@ -17,9 +17,9 @@ import pandas as pd
 # print(tmp_list[-3:])
 # print(tmp_list[-10:])
 
-mylist = [np.nan]*3.extend([(1,2),(3,4),(5,6)])
-mylist.extend([(1,2),(3,4),(5,6)])
-mylist.extend([np.nan]*3)
+mylist = [np.nan]*3 + [(1,2),(3,4),(5,6)]
+print(mylist)
+mylist.extend([np.nan]*0)
 print(mylist)
 for idx in range(len(mylist)):
     ele = mylist[idx]
