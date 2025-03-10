@@ -34,123 +34,14 @@ def setup_seed(seed):
 
 setup_seed(7)
 
-def async_save_trajectory(incidentFlag, selected_lists, frame_idx, video_frame, figIdx, video_width, video_height,
-                            middleFilePathCSV, middleFilePathRGB, middleFilePathBLACK, middleFilePathGRAY,
-                            datasetFolderDict, background_direction, speed_background, traj_len):
-    with open(middleFilePathCSV + "/second_%d-figNum_%d-incident_%d.csv" % ((frame_idx)/video_frame, figIdx, incidentFlag), 'w', newline='') as f:
-        writer = csv.writer(f)
-        for row in selected_lists:
-            writer.writerow(row)
-    frame_second = int(frame_idx/video_frame)
-    saveFigNameRGB = middleFilePathRGB + "/second_%d-figNum_%d-RGB-incident_%d.png" % (frame_second, figIdx, incidentFlag)
-    saveFigNameBLACK = middleFilePathBLACK + "/second-%d_figNum_%d-black-incident_%d.png" % (frame_second, figIdx, incidentFlag)
-    saveFigNameGray = middleFilePathGRAY + "/second_%d-figNum_%d-grayed-incident_%d.png" % (frame_second, figIdx, incidentFlag)
-    saveDatasetRGBName = os.path.join(datasetFolderDict[f"RGB_{incidentFlag}"], str(figIdx) + '.png')
-    saveDatasetGrayName = os.path.join(datasetFolderDict[f"gray_{incidentFlag}"], str(figIdx) + '.png')
-    # Begin to draw the figure
-    # plt.figure(figsize=((640+speed_background*detect_interval)/100, 5.12))
-    if selected_lists:
-        selectedTrajectories = []
-        # 遍历 DataFrame 的每一行，每一行代表一个 track_id 的轨迹记录
-        for sublist in selected_lists:
-            # 过滤掉 np.nan 元素（pd.isna 用于检测 NaN）
-            filtered = [elem for elem in sublist if not pd.isna(elem)]
-            # 如果过滤后的列表不为空，则保存下来或进行后续处理
-            if filtered:
-                # 将 filtered 转为 NumPy 数组
-                points = np.array(filtered)  
-                counts = np.arange(len(points))  
-                if background_direction == "right":
-                    compensated_x = points[:, 0] - speed_background * counts
-                else:
-                    compensated_x = points[:, 0] + speed_background * counts
-                y_coords = points[:, 1]
-                # 构造轨迹并筛选有效轨迹：
-                if len(compensated_x) >= 1 and (len(compensated_x) == 1 or compensated_x[-1] - compensated_x[0] >= 0):
-                    selectedTrajectories.append([compensated_x.tolist(), y_coords.tolist()])
-        if(len(selectedTrajectories)>0):
-            # draw RGB figure
-            # fig = plt.figure(figsize=(4, 4))
-            buffer = BytesIO()
-            fig, ax = plt.subplots(figsize=(4, 4))
-            # Scale the generated figure
-            if background_direction == "left":
-                ax.set_xlim([0, video_width+speed_background*traj_len])
-            else:
-                ax.set_xlim([-speed_background*traj_len, video_width])
-            ax.set_ylim([0, video_height])
-            # invert y axis
-            ax.invert_yaxis()
-            ax.axis('off')
-            for drawTrajectory in selectedTrajectories:
-                ax.plot(drawTrajectory[0], drawTrajectory[1], linewidth=2)
-            fig.savefig(saveFigNameRGB, dpi=14)
-            fig.savefig(saveDatasetRGBName, dpi=14)
-            plt.close(fig)
-            # plt.show()
-            # draw black lines figure
-            fig, ax = plt.subplots(figsize=(4, 4))
-            # Scale the generated figure
-            if background_direction == "left":
-                ax.set_xlim([0, video_width+speed_background*traj_len])
-            else:
-                ax.set_xlim([-speed_background*traj_len, video_width])
-            ax.set_ylim([0, video_height])
-            # invert y axis
-            ax.invert_yaxis()
-            ax.axis('off')
-            for drawTrajectory in selectedTrajectories:
-                ax.plot(drawTrajectory[0], drawTrajectory[1], color='black', linewidth=2)
-            fig.savefig(buffer, format="png", dpi=14)
-            buffer.seek(0)  # 回到缓冲区开头
-            # 转换为灰度并保存到目标路径
-            img = Image.open(buffer).convert("L")
-            inverted_img = ImageOps.invert(img)
-            inverted_img.save(saveDatasetGrayName, format="PNG")
-            inverted_img.save(saveFigNameGray, format="PNG")
-            img.close()
-            inverted_img.close()
-            fig.savefig(saveFigNameBLACK, dpi=14)
-            plt.close(fig)
-    else:
-        # plot empty figure to show no cars detected
-        buffer = BytesIO()
-        fig, ax = plt.subplots(figsize=(4, 4))
-        # Scale the generated figure
-        if background_direction == "left":
-            ax.set_xlim([0, video_width+speed_background*traj_len])
-        else:
-            ax.set_xlim([-speed_background*traj_len, video_width])
-        ax.set_ylim([0, video_height])
-        # invert y axis
-        ax.invert_yaxis()
-        ax.axis('off')
-        fig.savefig(saveFigNameRGB, dpi=14)
-        fig.savefig(saveDatasetRGBName, dpi=14)
-        # plt.close(fig)
-        # plt.show()
-        # draw black lines figure
-        fig.savefig(buffer, format="png", dpi=14)
-        buffer.seek(0)  # 回到缓冲区开头
-        # 转换为灰度并保存到目标路径
-        img = Image.open(buffer).convert("L")
-        inverted_img = ImageOps.invert(img)
-        inverted_img.save(saveDatasetGrayName, format="PNG")
-        inverted_img.save(saveFigNameGray, format="PNG")
-        img.close()
-        inverted_img.close()
-        fig.savefig(saveFigNameBLACK, dpi=14)
-        plt.close(fig)
-
-def video_folder_processing(videoPath, video_folder, rootPath, traj_len, speed_background, detect_interval, video_frame, video_width, video_height, 
+def video_folder_processing(videoFolder, rootPath, traj_len, speed_background, detect_interval, video_frame, video_width, video_height, 
                             incidentTimePeriodWITHDirection, congestionTimePeriodWITHDirection, videoStartSkip):
-    videoFolder = os.path.join(videoPath, video_folder)
     darknetResFolder = os.path.join(rootPath, "darknetRes")
     middleFileFolder = os.path.join(rootPath, "wholeDataset3s", "middleFiles")
     datasetFolder = os.path.join(rootPath, "wholeDataset3s", "Dataset3s")
-    datasetFolderDict = {"gray_0": os.path.join(datasetFolder, "gray", 'trajLen_' + str(traj_len), "0"), "gray_1": os.path.join(datasetFolder, "gray", 'trajLen_' + str(traj_len), "1"),
-                         "gray_2": os.path.join(datasetFolder, "gray", 'trajLen_' + str(traj_len), "2"), "RGB_0": os.path.join(datasetFolder, "RGB", 'trajLen_' + str(traj_len), "0"),
-                         "RGB_1": os.path.join(datasetFolder, "RGB", 'trajLen_' + str(traj_len), "1"),"RGB_2": os.path.join(datasetFolder, "RGB", 'trajLen_' + str(traj_len), "2"),}
+    datasetFolderDict = {"gray_0": os.path.join(datasetFolder, "gray", 'trajLen_' + str(int(traj_len/video_frame)), "0"), "gray_1": os.path.join(datasetFolder, "gray", 'trajLen_' + str(int(traj_len/video_frame)), "1"),
+                         "gray_2": os.path.join(datasetFolder, "gray", 'trajLen_' + str(int(traj_len/video_frame)), "2"), "RGB_0": os.path.join(datasetFolder, "RGB", 'trajLen_' + str(int(traj_len/video_frame)), "0"),
+                         "RGB_1": os.path.join(datasetFolder, "RGB", 'trajLen_' + str(int(traj_len/video_frame)), "1"),"RGB_2": os.path.join(datasetFolder, "RGB", 'trajLen_' + str(int(traj_len/video_frame)), "2"),}
     for key, value in datasetFolderDict.items():
         os.makedirs(value, exist_ok=True)
     os.makedirs(darknetResFolder, exist_ok=True)
@@ -186,7 +77,7 @@ def video_folder_processing(videoPath, video_folder, rootPath, traj_len, speed_b
             
             # parameters setting 
             # Lucas-Kanade Optical Tracker
-            lk_params = dict(winSize  = (30, 30),
+            lk_params = dict(winSize  = (21, 21),
                             maxLevel = 3,
                             criteria = (cv.TERM_CRITERIA_EPS | cv.TERM_CRITERIA_COUNT, 10, 0.03))
 
@@ -208,141 +99,225 @@ def video_folder_processing(videoPath, video_folder, rootPath, traj_len, speed_b
                 delaySeconds = 0
             
             trajectory_lists = []
-            thread_futures = []
-            with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor_thread:
-                while(1):
-                    suc, frame = cap.read()
-                    if frame is not None:
-                        frame_gray = cv.cvtColor(frame, cv.COLOR_BGR2GRAY)
-                        img = frame.copy()
-                
-                        # index of frame 
-                        frame_idx = cap.get(cv.CAP_PROP_POS_FRAMES)
-                
-                        # put the frame index on the frame
-                        cv.putText(img,str(round(frame_idx)),
-                                    (50,50),
-                                    cv.FONT_HERSHEY_SIMPLEX, 1,
-                                    (255,0,255),2)
+            while(1):
+                suc, frame = cap.read()
+                if frame is not None:
+                    frame_gray = cv.cvtColor(frame, cv.COLOR_BGR2GRAY)
+                    img = frame.copy()
+            
+                    # index of frame 
+                    frame_idx = cap.get(cv.CAP_PROP_POS_FRAMES)
+            
+                    # put the frame index on the frame
+                    cv.putText(img,str(round(frame_idx)),
+                                (50,50),
+                                cv.FONT_HERSHEY_SIMPLEX, 1,
+                                (255,0,255),2)
 
-                        if(frame_idx >= (delaySeconds*video_frame)):
-                            # Calculate optical flow for a sparse feature set using the iterative Lucas-Kanade Method
-                            if len(trajectory_lists) > 0:
-                                img0, img1 = prev_gray, frame_gray
-                                # 第一步：选出最后一个元素不为缺失的 sublist，记录其索引和最后一个元素
-                                selected_idx = []
-                                selected_last_points = []
-                                new_trajectory_lists = []
-                                for idx, sublist in enumerate(trajectory_lists):
-                                    if sublist and (sublist[-1] is not None) and (not pd.isna(sublist[-1])):
-                                        selected_idx.append(idx)
-                                        selected_last_points.append(sublist[-1])
-                                if selected_last_points:
-                                    p0 = np.float32(selected_last_points).reshape(-1, 1, 2)
-                                    p1, _st, _err = cv.calcOpticalFlowPyrLK(img0, img1, p0, None, **lk_params)
-                                    p0r, _st, _err = cv.calcOpticalFlowPyrLK(img1, img0, p1, None, **lk_params)
-                                    d = abs(p0-p0r).reshape(-1, 2).max(-1)
-                                    good = d < 2
-                                    # Get all the trajectories
-                                    fill_map = {}
-                                    for idx, (x, y), good_flag in zip(selected_idx, p1.reshape(-1, 2), good):
-                                        if good_flag:
-                                            fill_map[idx] = (x, y)
-                                            cv.circle(img, (int(x), int(y)), 8, (0, 0, 255), -1)
-                                        else:
-                                            fill_map[idx] = np.nan
-                                    # 更新总表
-                                    for idx in range(len(trajectory_lists)):
-                                        sublist = trajectory_lists[idx]
-                                        new_val = fill_map.get(idx, np.nan)
-                                        sublist.append(new_val)
-                                        if not (pd.isna(new_val) and len(sublist) >= traj_len and all(pd.isna(x) for x in sublist[-traj_len:])):
-                                            new_trajectory_lists.append(sublist)
-                                else:
-                                    for idx in range(len(trajectory_lists)):
-                                        sublist = trajectory_lists[idx]
-                                        sublist.append(new_val)
-                                        if not (len(sublist) >= traj_len and all(pd.isna(x) for x in sublist[-traj_len:])):
-                                            new_trajectory_lists.append(sublist)
-                                trajectory_lists = new_trajectory_lists
-                    
-                            # Update interval - When to update and detect new features - from the very first frame to every detect_interval frame
-                            if (((frame_idx-delaySeconds*video_frame) == 0) or ((frame_idx-delaySeconds*video_frame) % detect_interval == 0)):
-                                if frame_idx in df.index: # if there are objects detected
-                                    bb_potential = df.loc[frame_idx].to_numpy()
-                                    bb_potential = np.atleast_2d(bb_potential)  # 保证是二维数组
-                                    for x,y,w,h in bb_potential:
-                                        if x+y+w+h >= 1:
-                                            cv.rectangle(img,(x,y),(x+w,y+h),(0,255,0),2)
-                                    if len(trajectory_lists) == 0:
-                                        for x,y,w,h in bb_potential:
-                                            trajectory_lists.append([(x+w/2, y+h/2)])
+                    if(frame_idx >= (delaySeconds*video_frame)):
+                        # Calculate optical flow for a sparse feature set using the iterative Lucas-Kanade Method
+                        if len(trajectory_lists) > 0:
+                            img0, img1 = prev_gray, frame_gray
+                            # 第一步：选出最后一个元素不为缺失的 sublist，记录其索引和最后一个元素
+                            selected_idx = []
+                            selected_last_points = []
+                            new_trajectory_lists = []
+                            for idx, sublist in enumerate(trajectory_lists):
+                                if sublist and (sublist[-1] is not None) and (not pd.isna(sublist[-1])):
+                                    selected_idx.append(idx)
+                                    selected_last_points.append(sublist[-1])
+                            if selected_last_points:
+                                p0 = np.float32(selected_last_points).reshape(-1, 1, 2)
+                                p1, _st, _err = cv.calcOpticalFlowPyrLK(img0, img1, p0, None, **lk_params)
+                                p0r, _st, _err = cv.calcOpticalFlowPyrLK(img1, img0, p1, None, **lk_params)
+                                d = abs(p0-p0r).reshape(-1, 2).max(-1)
+                                good = d < 2
+                                # Get all the trajectories
+                                fill_map = {}
+                                for idx, (x, y), good_flag in zip(selected_idx, p1.reshape(-1, 2), good):
+                                    if good_flag:
+                                        fill_map[idx] = (x, y)
+                                        cv.circle(img, (int(x), int(y)), 8, (0, 0, 255), -1)
                                     else:
-                                        # 第一步：选出最后一个元素不为缺失的 sublist，记录其索引和最后一个元素
-                                        selected_last_points = []
-                                        for sublist in trajectory_lists:
-                                            if sublist and (sublist[-1] is not None) and (not pd.isna(sublist[-1])):
-                                                selected_last_points.append(sublist[-1])
-                                        if selected_last_points:
-                                            for x,y,w,h in bb_potential:
-                                                new_traj_flag = True
-                                                for x_center,y_center in selected_last_points:
-                                                    if x_center<=x+w+30 and x_center>=x-30 and y_center<=y+h and y_center>=y:
-                                                        # print('break')
-                                                        new_traj_flag = False
-                                                        break
-                                                if new_traj_flag:
-                                                    trajectory_lists.append([(x+w/2, y+h/2)])
-                                        else:
-                                            for x,y,w,h in bb_potential:
-                                                trajectory_lists.append([(x+w/2, y+h/2)])
+                                        fill_map[idx] = np.nan
+                                # 更新总表
+                                for idx in range(len(trajectory_lists)):
+                                    sublist = trajectory_lists[idx]
+                                    new_val = fill_map.get(idx, np.nan)
+                                    sublist.append(new_val)
+                                    if not (pd.isna(new_val) and len(sublist) >= traj_len and all(pd.isna(x) for x in sublist[-traj_len:])):
+                                        new_trajectory_lists.append(sublist)
+                            else:
+                                for idx in range(len(trajectory_lists)):
+                                    sublist = trajectory_lists[idx]
+                                    sublist.append(np.nan)
+                                    if not (len(sublist) >= traj_len and all(pd.isna(x) for x in sublist[-traj_len:])):
+                                        new_trajectory_lists.append(sublist)
+                            trajectory_lists = new_trajectory_lists
                 
-                            # This part begins to create the trajectories and corresponding trajectory figures.
-                            if ((frame_idx-delaySeconds*video_frame) % slidingWindow_frame == 0) and ((frame_idx-delaySeconds*video_frame) >= traj_len):
-                                # 选择帧号之间的列
-                                selected_lists = [x[-traj_len:] for x in trajectory_lists]
-                                # Determine whether this time step locates in the incident happending period.
-                                if (original_filename in incidentTimePeriodWITHDirection):
-                                    incidentStartTime = incidentTimePeriodWITHDirection[original_filename][0]
-                                    incidentEndTime = incidentTimePeriodWITHDirection[original_filename][1]
-                                    if (math.floor((frame_idx-traj_len) / video_frame) >= incidentEndTime) or \
-                                    (math.ceil((frame_idx) / video_frame) <= incidentStartTime):
-                                        incidentFlag = 0
-                                    else:
-                                        incidentFlag = 2
-                                elif(original_filename in congestionTimePeriodWITHDirection):
-                                    incidentStartTime = congestionTimePeriodWITHDirection[original_filename][0]
-                                    incidentEndTime = congestionTimePeriodWITHDirection[original_filename][1]
-                                    if (math.floor((frame_idx-traj_len) / video_frame) >= incidentEndTime) or \
-                                    (math.ceil((frame_idx) / video_frame) <= incidentStartTime):
-                                        incidentFlag = 0
-                                    else:
-                                        incidentFlag = 1
+                        # Update interval - When to update and detect new features - from the very first frame to every detect_interval frame
+                        if (((frame_idx-delaySeconds*video_frame) == 0) or ((frame_idx-delaySeconds*video_frame) % detect_interval == 0)):
+                            if frame_idx in df.index: # if there are objects detected
+                                bb_potential = df.loc[frame_idx].to_numpy()
+                                bb_potential = np.atleast_2d(bb_potential)  # 保证是二维数组
+                                for x,y,w,h in bb_potential:
+                                    if x+y+w+h >= 1:
+                                        cv.rectangle(img,(x,y),(x+w,y+h),(0,255,0),2)
+                                if len(trajectory_lists) == 0:
+                                    for x,y,w,h in bb_potential:
+                                        trajectory_lists.append([np.nan]*int(frame_idx-delaySeconds*video_frame) + [(x+w/2, y+h/2)])
                                 else:
+                                    # 第一步：选出最后一个元素不为缺失的 sublist，记录其索引和最后一个元素
+                                    selected_last_points = []
+                                    for sublist in trajectory_lists:
+                                        if sublist and (sublist[-1] is not None) and (not pd.isna(sublist[-1])):
+                                            selected_last_points.append(sublist[-1])
+                                    if selected_last_points:
+                                        for x,y,w,h in bb_potential:
+                                            new_traj_flag = True
+                                            for x_center,y_center in selected_last_points:
+                                                if x_center<=x+w+30 and x_center>=x-30 and y_center<=y+h and y_center>=y:
+                                                    # print('break')
+                                                    new_traj_flag = False
+                                                    break
+                                            if new_traj_flag:
+                                                trajectory_lists.append([np.nan]*int(frame_idx-delaySeconds*video_frame) + [(x+w/2, y+h/2)])
+                                    else:
+                                        for x,y,w,h in bb_potential:
+                                            trajectory_lists.append([np.nan]*int(frame_idx-delaySeconds*video_frame) + [(x+w/2, y+h/2)])
+            
+                        # This part begins to create the trajectories and corresponding trajectory figures.
+                        if ((frame_idx-delaySeconds*video_frame) % slidingWindow_frame == 0) and ((frame_idx-delaySeconds*video_frame) >= traj_len):
+                            # 选择帧号之间的列
+                            selected_lists = [x[-traj_len:] for x in trajectory_lists]
+                            # Determine whether this time step locates in the incident happending period.
+                            if (original_filename in incidentTimePeriodWITHDirection):
+                                incidentStartTime = incidentTimePeriodWITHDirection[original_filename][0]
+                                incidentEndTime = incidentTimePeriodWITHDirection[original_filename][1]
+                                if (math.floor((frame_idx-traj_len) / video_frame) >= incidentEndTime) or \
+                                (math.ceil((frame_idx) / video_frame) <= incidentStartTime):
                                     incidentFlag = 0
-                                # 当满足条件需要保存时，将任务提交给线程池
-                                thread_future = executor_thread.submit(async_save_trajectory, 
-                                                       incidentFlag, selected_lists, frame_idx, video_frame, figIdx, video_width, video_height,
-                                                        middleFilePathCSV, middleFilePathRGB, middleFilePathBLACK, middleFilePathGRAY,
-                                                        datasetFolderDict, background_direction, speed_background, traj_len)
-                                thread_futures.append(thread_future)
-                                # Increase the count of whole figures
-                                figIdx += 1
-                        prev_gray = frame_gray
-                        # Show Results
-                        img = cv.resize(img, None, fx=0.5, fy=0.5)
-                        ## This is used to show the processed video
-                        cv.imshow('Optical Flow', img) #comment it if dont want to see the frame o/p
-                        ## cv2.imshow('Mask', mask)
-                        # if cv.waitKey(1) & 0xFF == ord('q'): #change 0 to 1
-                        #     break
-                    else:
-                        print("end of video of %s" % (original_filename))
-                        break
-                cap.release()
-                cv.destroyAllWindows()
-                # end of trajectory detection
-                # time.sleep(1)
+                                else:
+                                    incidentFlag = 2
+                            elif(original_filename in congestionTimePeriodWITHDirection):
+                                incidentStartTime = congestionTimePeriodWITHDirection[original_filename][0]
+                                incidentEndTime = congestionTimePeriodWITHDirection[original_filename][1]
+                                if (math.floor((frame_idx-traj_len) / video_frame) >= incidentEndTime) or \
+                                (math.ceil((frame_idx) / video_frame) <= incidentStartTime):
+                                    incidentFlag = 0
+                                else:
+                                    incidentFlag = 1
+                            else:
+                                incidentFlag = 0
+                            with open(middleFilePathCSV + "/second_%d-figNum_%d-incident_%d.csv" % ((frame_idx)/video_frame, figIdx, incidentFlag), 'w', newline='') as f:
+                                writer = csv.writer(f)
+                                for row in selected_lists:
+                                    writer.writerow(row)
+                            frame_second = int(frame_idx/video_frame)
+                            saveFigNameRGB = middleFilePathRGB + "/second_%d-figNum_%d-RGB-incident_%d.png" % (frame_second, figIdx, incidentFlag)
+                            saveFigNameBLACK = middleFilePathBLACK + "/second-%d_figNum_%d-black-incident_%d.png" % (frame_second, figIdx, incidentFlag)
+                            saveFigNameGray = middleFilePathGRAY + "/second_%d-figNum_%d-grayed-incident_%d.png" % (frame_second, figIdx, incidentFlag)
+                            saveDatasetRGBName = os.path.join(datasetFolderDict[f"RGB_{incidentFlag}"], str(figIdx) + '.png')
+                            saveDatasetGrayName = os.path.join(datasetFolderDict[f"gray_{incidentFlag}"], str(figIdx) + '.png')
+                            # Begin to draw the figure
+                            selectedTrajectories = []
+                            # 遍历 DataFrame 的每一行，每一行代表一个 track_id 的轨迹记录
+                            for sublist in selected_lists:
+                                x_list, y_list = [], []
+                                for idx, ele in enumerate(sublist):
+                                    if isinstance(ele, tuple):
+                                        x_list.append(ele[0] + speed_background * idx)  
+                                        y_list.append(ele[1])
+                                # 构造轨迹并筛选有效轨迹：
+                                if len(x_list) >= 1 and (len(x_list) == 1 or (x_list[-1] - x_list[0]) >= 0):
+                                    selectedTrajectories.append([x_list, y_list])
+                            if(len(selectedTrajectories)>0):
+                                # draw RGB figure
+                                # fig = plt.figure(figsize=(4, 4))
+                                buffer = BytesIO()
+                                fig, ax = plt.subplots(figsize=(4, 4))
+                                # Scale the generated figure
+                                if background_direction == "right":
+                                    ax.set_xlim([-speed_background*traj_len, video_width])
+                                else:
+                                    ax.set_xlim([0, video_width+speed_background*traj_len])
+                                ax.set_ylim([0, video_height])
+                                # invert y axis
+                                ax.invert_yaxis()
+                                ax.axis('off')
+                                for drawTrajectory in selectedTrajectories:
+                                    ax.plot(drawTrajectory[0], drawTrajectory[1], linewidth=6)
+                                fig.savefig(saveDatasetRGBName, dpi=14)
+                                fig.savefig(saveFigNameRGB, dpi=14)
+                                plt.close(fig)
+                                # draw BLACK lines figure
+                                fig, ax = plt.subplots(figsize=(4, 4))
+                                # Scale the generated figure
+                                if background_direction == "right":
+                                    ax.set_xlim([-speed_background*traj_len, video_width])
+                                else:
+                                    ax.set_xlim([0, video_width+speed_background*traj_len])
+                                ax.set_ylim([0, video_height])
+                                # invert y axis
+                                ax.invert_yaxis()
+                                ax.axis('off')
+                                for drawTrajectory in selectedTrajectories:
+                                    ax.plot(drawTrajectory[0], drawTrajectory[1], color='black', linewidth=6)
+                                fig.savefig(saveFigNameBLACK, dpi=14)
+                                fig.savefig(buffer, format="png", dpi=14)
+                                buffer.seek(0)  # 回到缓冲区开头
+                                # 转换为灰度并保存到目标路径
+                                plot_img = Image.open(buffer).convert("L")
+                                inverted_img = ImageOps.invert(plot_img)
+                                inverted_img.save(saveDatasetGrayName, format="PNG")
+                                inverted_img.save(saveFigNameGray, format="PNG")
+                                plot_img.close()
+                                inverted_img.close()
+                                plt.close(fig)
+                            else:
+                                # plot empty figure to show no cars detected
+                                buffer = BytesIO()
+                                fig, ax = plt.subplots(figsize=(4, 4))
+                                # Scale the generated figure
+                                if background_direction == "right":
+                                    ax.set_xlim([-speed_background*traj_len, video_width])
+                                else:
+                                    ax.set_xlim([0, video_width+speed_background*traj_len])
+                                ax.set_ylim([0, video_height])
+                                # invert y axis
+                                ax.invert_yaxis()
+                                ax.axis('off')
+                                fig.savefig(saveDatasetRGBName, dpi=14)
+                                fig.savefig(saveFigNameRGB, dpi=14)
+                                fig.savefig(saveFigNameBLACK, dpi=14)
+                                # draw black lines figure
+                                fig.savefig(buffer, format="png", dpi=14)
+                                buffer.seek(0)  # 回到缓冲区开头
+                                # 转换为灰度并保存到目标路径
+                                plot_img = Image.open(buffer).convert("L")
+                                inverted_img = ImageOps.invert(plot_img)
+                                inverted_img.save(saveDatasetGrayName, format="PNG")
+                                inverted_img.save(saveFigNameGray, format="PNG")
+                                plot_img.close()
+                                inverted_img.close()
+                                plt.close(fig)
+                            # Increase the count of whole figures
+                            figIdx += 1
+                    prev_gray = frame_gray
+                    # Show Results
+                    img = cv.resize(img, None, fx=0.5, fy=0.5)
+                    ## This is used to show the processed video
+                    cv.imshow('Optical Flow', img) #comment it if dont want to see the frame o/p
+                    ## cv2.imshow('Mask', mask)
+                    # if cv.waitKey(1) & 0xFF == ord('q'): #change 0 to 1
+                    #     break
+                else:
+                    print("end of video of %s" % (original_filename))
+                    break
+            cap.release()
+            cv.destroyAllWindows()
+            # end of trajectory detection
+            # time.sleep(1)
 
 filePath = os.path.abspath(os.path.dirname(__file__)) + "/"
 rootPath = os.path.join(filePath, "bailiRes")
@@ -396,18 +371,18 @@ videoStartSkip = {'left-downstream_300_West_10_IRX(1).MP4': 9, 'left-downstream_
                     'right-upstream_300_East_10_IRX(2).MP4': 3, 'right-upstream_300_East_10_IRX.MP4': 4,
                     'right-9_19_22_Bearss_Ave_I_275_S_Ramp4.MP4': 11}
 
-video_folder = os.listdir(videoPath)
-if('.DS_Store' in video_folder):
-    video_folder.remove('.DS_Store')
-process_futures = []
-with concurrent.futures.ProcessPoolExecutor(max_workers=5) as executor_process:
-    for traj_len in trajectory_len_list:
-        print("Processing trajectory length with: %d" % traj_len)
-        process_future = executor_process.submit(video_folder_processing, videoPath, video_folder, rootPath, traj_len, speed_background, detect_interval, video_frame, video_width, video_height, 
-                                            incidentTimePeriodWITHDirection, congestionTimePeriodWITHDirection, videoStartSkip)
-        process_futures.append(process_future)
-        
-        
+if __name__ == '__main__':
+    # 在这里创建并启动进程
+    process_futures = []
+    with concurrent.futures.ProcessPoolExecutor(max_workers=5) as executor_process:
+        for traj_len in trajectory_len_list:
+            videoFolder = os.path.join(videoPath, f"trajLen_{int(traj_len/video_frame)}")
+            print("Processing trajectory length with: %d" % traj_len)
+            process_future = executor_process.submit(video_folder_processing, videoFolder, rootPath, traj_len, speed_background, detect_interval, video_frame, video_width, video_height, 
+                                                incidentTimePeriodWITHDirection, congestionTimePeriodWITHDirection, videoStartSkip)
+            process_futures.append(process_future)
+            
+            
 
 
 

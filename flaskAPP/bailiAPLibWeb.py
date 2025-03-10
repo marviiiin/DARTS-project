@@ -503,7 +503,7 @@ def autoProcessing(rootFolder, watchFolder, shutdown_event, outputFile, resFileN
                                     # txtResDf.loc[figIdx, 'incidentFlag'] = incidentFlag
                                     fig, ax = plt.figure(figsize=(4, 4))
                                     for drawTrajectory in selectedTrajectories:
-                                        plt.plot(drawTrajectory[0], drawTrajectory[1], color='black', linewidth=4)
+                                        plt.plot(drawTrajectory[0], drawTrajectory[1], color='black', linewidth=6)
                                         # plt.plot(drawTrajectory[0], drawTrajectory[1], linewidth=4)
                                     # Scale the generated figure
                                     if background_direction == "left":
