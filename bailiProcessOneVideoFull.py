@@ -17,32 +17,24 @@ import pandas as pd
 # print(tmp_list[-3:])
 # print(tmp_list[-10:])
 
-import timeit
+mylist = [np.nan]*3.extend([(1,2),(3,4),(5,6)])
+mylist.extend([(1,2),(3,4),(5,6)])
+mylist.extend([np.nan]*3)
+print(mylist)
+for idx in range(len(mylist)):
+    ele = mylist[idx]
+    if ele is not np.nan:
+        mylist[idx] = (ele[0] + 2 * idx, ele[1])
+    else:
+        mylist[idx]=ele
+print(mylist)
 
-# 元组列表场景：
-def tuple_version_full_processing():
-    # 模拟提取最后有效点并计算光流：
-    selected_last_points = [(np.random.rand(), np.random.rand()) for _ in range(1000)]
-    
-    # 转换为 numpy 数组（必须的步骤）
-    p0 = np.float32(selected_last_points).reshape(-1, 1, 2)
-    return p0
 
-# NumPy 数组列表场景：
-def numpy_version_full_processing():
-    selected_last_points = [np.array([np.random.rand(), np.random.rand()]) for _ in range(1000)]
-    
-    # 直接堆叠（无需类型转换）
-    p0 = np.stack(selected_last_points).astype(np.float32).reshape(-1, 1, 2)
-    return p0
 
-time_tuple_full = timeit.timeit(tuple_version_full_processing, number=1000)  # 带类型转换的元组方式
-time_numpy_full = timeit.timeit(numpy_version_full_processing, number=1000)   # numpy 方式
+# myarray = np.array(mylist)
+# counts = np.arange(len(myarray))
+# res_x = myarray[:, 0] + 2 * counts
+# res_y = myarray[:, 1]
+# print(res_x)
+# print(res_y)
 
-# 预期结果（具体数值取决于硬件）：
-print(f"元组列表 + 类型转换耗时: {time_tuple_full:.5f}秒")
-print(f"numpy 数组方式耗时: {time_numpy_full:.5f}秒")
-
-# 例如输出可能为：
-# 元组列表 + 类型转换耗时: 2.0秒
-# numpy 数组方式耗时: 1.8秒
