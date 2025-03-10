@@ -188,7 +188,7 @@ darknetFileFolder = "C:/yoloV4/thermal_90_degrees_phase1/darknet/"
 #                 criteria = (cv.TERM_CRITERIA_EPS | cv.TERM_CRITERIA_COUNT, 10, 0.03))
 # Set up detection parameters
 video_frame = 30
-detect_interval = video_frame
+detect_interval = 3
 trajectory_len = video_frame * 15
 slidingWindow_frame = video_frame
 # Used to prevent unnecessary part of the beginning of the video
@@ -231,7 +231,7 @@ for video_folder in video_folders:
         # Process video in the folder one by one
         for original_filename in videoFiles:
             # 在主代码中初始化线程池
-            executor = concurrent.futures.ThreadPoolExecutor(max_workers=10)
+            executor = concurrent.futures.ThreadPoolExecutor(max_workers=5)
             TIMESTAMP = "{0:%Y-%m-%dT%H-%M-%S/}".format(datetime.now())
             startTime = time.perf_counter()
             # darknet processing
