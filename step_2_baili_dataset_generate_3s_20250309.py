@@ -77,7 +77,7 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background, d
             
             # parameters setting 
             # Lucas-Kanade Optical Tracker
-            lk_params = dict(winSize  = (21, 21),
+            lk_params = dict(winSize  = (30, 30),
                             maxLevel = 3,
                             criteria = (cv.TERM_CRITERIA_EPS | cv.TERM_CRITERIA_COUNT, 10, 0.03))
 
