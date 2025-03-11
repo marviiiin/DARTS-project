@@ -41,14 +41,13 @@ print(f"current workspace: {os.getcwd()}")
 modelFolder = os.path.join(fileFolder, "bailiRes", "wholeDataset3s", "ModelRes3s", "ResNet") # os.getcwd() + '\\bailiRes\\CNNFigs\\'
 os.makedirs(modelFolder, exist_ok=True)
 imageTypes = ["gray", "RGB"]
-datasetNames = ['slidingWin_25_trajectoryLen_75', 'slidingWin_25_trajectoryLen_125', 'slidingWin_25_trajectoryLen_250',
-                 'slidingWin_25_trajectoryLen_375', 'slidingWin_25_trajectoryLen_500']
-figureNames = {'slidingWin_25_trajectoryLen_75': "3s trajectory duration", 'slidingWin_25_trajectoryLen_125': "5s trajectory duration",
-                  'slidingWin_25_trajectoryLen_250': "10s trajectory duration", 'slidingWin_25_trajectoryLen_375': "15s trajectory duration",
-                  'slidingWin_25_trajectoryLen_500': "20s trajectory duration"}
-durationDict = {'slidingWin_25_trajectoryLen_75': 3, 'slidingWin_25_trajectoryLen_125': 5,
-                  'slidingWin_25_trajectoryLen_250': 10, 'slidingWin_25_trajectoryLen_375': 15,
-                  'slidingWin_25_trajectoryLen_500': 20}
+datasetNames = ['trajLen_3', 'trajLen_5', 'trajLen_10', 'trajLen_15', 'trajLen_20']
+figureNames = {'trajLen_3': "3s trajectory duration", 'trajLen_5': "5s trajectory duration",
+                  'trajLen_10': "10s trajectory duration", 'trajLen_15': "15s trajectory duration",
+                  'trajLen_20': "20s trajectory duration"}
+durationDict = {'trajLen_3': 3, 'trajLen_5': 5,
+                  'trajLen_10': 10, 'trajLen_15': 15,
+                  'trajLen_20': 20}
 
 # -----------------ready the dataset--------------------------
 # 定义图像转换

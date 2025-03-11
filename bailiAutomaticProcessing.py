@@ -73,8 +73,8 @@ class MyDataset(Dataset):
 current_path = os.path.dirname(os.path.realpath(__file__))
 os.chdir(current_path)
 rootPath = "C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/realtimeProcessingTest/AutomaticProcessing/"
-# video_folders = ["20240417_141518", "20240417_142531", "20240418_164843", "20240418_165933", "20240418_171154"]
-video_folders = ["20240418_164843"]
+video_folders = ["20240417_141518", "20240417_142531", "20240418_164843", "20240418_165933", "20240418_171154"]
+# video_folders = ["20240418_164843"]
 # change current path to the path of the yolo model being used to detect coordinates
 # os.chdir("C:/yoloV4/RGB_model_phase3_higher_resolution/darknet/")
 darknetFileFolder = "C:/yoloV4/thermal_90_degrees_phase1/darknet/"
@@ -85,7 +85,7 @@ darknetFileFolder = "C:/yoloV4/thermal_90_degrees_phase1/darknet/"
 # Set up detection parameters
 video_frame = 30
 detect_interval = 3
-trajectory_len = video_frame * 15
+trajectory_len = video_frame * 20
 slidingWindow_frame = video_frame
 # Used to prevent unnecessary part of the beginning of the video
 videoStartSkip = {}
@@ -93,7 +93,7 @@ video_width = 640
 video_height = 512
 speed_background = 2 # pixels/frame at 10mph
 # Load Machine Learning Model
-CNNmodelFile = current_path + "/bailiRes/wholeDataset3s_strictOpticalFlow/ModelRes3s/CNN/gray_slidingWin_25_trajectoryLen_375_model.pth"
+CNNmodelFile = current_path + "/bailiRes/wholeDataset3s/ModelRes3s/CNN/gray_trajLen_20_model.pth"
 # Load model
 model = torch.jit.load(CNNmodelFile)
 # model = Net()
@@ -231,7 +231,7 @@ for video_folder in video_folders:
             # parameters setting 
             
             # Lucas-Kanade Optical Tracker
-            lk_params = dict(winSize  = (21, 21),
+            lk_params = dict(winSize  = (30, 30),
                             maxLevel = 3,
                             criteria = (cv.TERM_CRITERIA_EPS | cv.TERM_CRITERIA_COUNT, 10, 0.03))
 
@@ -374,9 +374,9 @@ for video_folder in video_folders:
                                 if len(x_list) >= 1 and (len(x_list) == 1 or x_list[-1] - x_list[0] >= 0):
                                     selectedTrajectories.append([x_list, y_list])
                             frame_second = int(frame_idx/video_frame)
-                            saveFigNameRGB = middleFilePathRGB + "/second_%d_figNum_%d_incident.png" % (frame_second, videoFigIdx)
-                            saveFigNameBLACK = middleFilePathBLACK + "/second_%d_figNum_%d_black_incident.png" % (frame_second, videoFigIdx)
-                            saveFigNameGray = middleFilePathGRAY + "/second_%d_figNum_%d_grayed_incident.png" % (frame_second, videoFigIdx)
+                            saveFigNameRGB = middleFilePathRGB + "/second_%d_figNum_%d.png" % (frame_second, videoFigIdx)
+                            saveFigNameBLACK = middleFilePathBLACK + "/second_%d_figNum_%d_black.png" % (frame_second, videoFigIdx)
+                            saveFigNameGray = middleFilePathGRAY + "/second_%d_figNum_%d_grayed.png" % (frame_second, videoFigIdx)
                             saveDatasetName = os.path.join(datasetFolderVideo, str(videoFigIdx) + '.png')
                             if(len(selectedTrajectories)>0):
                                 # draw RGB figure
@@ -510,7 +510,7 @@ for video_folder in video_folders:
                     preds.append(pred)   # collect prediction
             preds = torch.cat(preds, dim=0).numpy()     # concatenate all predictions and convert to a numpy array
             ''' Save predictions to specified file '''
-            modelPredFile = os.path.join(modelResFolder, original_filename_split+'_pred.csv')
+            modelPredFile = os.path.join(modelResFolder, original_filename_split+'_pred_CNN.csv')
             print('Saving results to {}'.format(modelPredFile))
             with open(modelPredFile, 'w', newline='', encoding='utf-8') as fp:
                 writer = csv.writer(fp)
@@ -552,7 +552,7 @@ for video_folder in video_folders:
             print('#'*20 + '   Done   ' + '#'*20)
 
             ################################################ Save processing time ################################################
-            processTimePath = modelResFolder + 'processTimeRecord.csv'
+            processTimePath = modelResFolder + 'processTimeRecord_CNN.csv'
             if(not os.path.isfile(processTimePath)):
                 with open(processTimePath, 'w', newline='', encoding='utf-8') as fp:
                     writer = csv.writer(fp)
@@ -569,5 +569,5 @@ for video_folder in video_folders:
         print('Next...')
         # time.sleep(5)
 
-res_df.to_csv(os.path.join(rootPath, 'res_records.csv'), index=False)
+res_df.to_csv(os.path.join(rootPath, 'res_records_CNN.csv'), index=False)
 

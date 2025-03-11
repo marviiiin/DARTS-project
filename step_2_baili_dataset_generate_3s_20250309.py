@@ -37,7 +37,7 @@ setup_seed(7)
 def video_folder_processing(videoFolder, rootPath, traj_len, speed_background, detect_interval, video_frame, video_width, video_height, 
                             incidentTimePeriodWITHDirection, congestionTimePeriodWITHDirection, videoStartSkip):
     darknetResFolder = os.path.join(rootPath, "darknetRes")
-    middleFileFolder = os.path.join(rootPath, "wholeDataset3s", "middleFiles")
+    middleFileFolder = os.path.join(rootPath, "wholeDataset3s", "middleFiles", f"trajLen_{int(traj_len/video_frame)}")
     datasetFolder = os.path.join(rootPath, "wholeDataset3s", "Dataset3s")
     datasetFolderDict = {"gray_0": os.path.join(datasetFolder, "gray", 'trajLen_' + str(int(traj_len/video_frame)), "0"), "gray_1": os.path.join(datasetFolder, "gray", 'trajLen_' + str(int(traj_len/video_frame)), "1"),
                          "gray_2": os.path.join(datasetFolder, "gray", 'trajLen_' + str(int(traj_len/video_frame)), "2"), "RGB_0": os.path.join(datasetFolder, "RGB", 'trajLen_' + str(int(traj_len/video_frame)), "0"),
@@ -307,7 +307,7 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background, d
                     # Show Results
                     img = cv.resize(img, None, fx=0.5, fy=0.5)
                     ## This is used to show the processed video
-                    cv.imshow('Optical Flow', img) #comment it if dont want to see the frame o/p
+                    # cv.imshow('Optical Flow', img) #comment it if dont want to see the frame o/p
                     ## cv2.imshow('Mask', mask)
                     # if cv.waitKey(1) & 0xFF == ord('q'): #change 0 to 1
                     #     break
