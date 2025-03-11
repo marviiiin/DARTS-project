@@ -73,7 +73,8 @@ class MyDataset(Dataset):
 current_path = os.path.dirname(os.path.realpath(__file__))
 os.chdir(current_path)
 rootPath = "C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/realtimeProcessingTest/AutomaticProcessing/"
-video_folders = ["20240417_141518", "20240417_142531", "20240418_164843", "20240418_165933", "20240418_171154"]
+# video_folders = ["20240417_141518", "20240417_142531", "20240418_164843", "20240418_165933", "20240418_171154"]
+video_folders = ["20240418_164843", "20240418_165933", "20240418_171154"]
 # video_folders = ["20240418_164843"]
 # change current path to the path of the yolo model being used to detect coordinates
 # os.chdir("C:/yoloV4/RGB_model_phase3_higher_resolution/darknet/")
@@ -85,15 +86,15 @@ darknetFileFolder = "C:/yoloV4/thermal_90_degrees_phase1/darknet/"
 # Set up detection parameters
 video_frame = 30
 detect_interval = 3
-trajectory_len = video_frame * 20
+trajectory_len = video_frame * 3
 slidingWindow_frame = video_frame
 # Used to prevent unnecessary part of the beginning of the video
 videoStartSkip = {}
 video_width = 640
 video_height = 512
-speed_background = 1.658 # pixels/frame at 10mph
+speed_background = 3.0 # pixels/frame at 10mph
 # Load Machine Learning Model
-CNNmodelFile = current_path + "/bailiRes/wholeDataset3s/ModelRes3s/CNN/gray_trajLen_20_model.pth"
+CNNmodelFile = current_path + "/bailiRes/wholeDataset3s/ModelRes3s/CNN/gray_trajLen_3_model.pth"
 # Load model
 model = torch.jit.load(CNNmodelFile)
 # model = Net()
