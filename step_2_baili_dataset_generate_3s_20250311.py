@@ -347,7 +347,7 @@ incidentTimePeriodWITHDirection = {'10_27_22-right-200ft_South_IRX(6)': (0, 999)
                        '10_27_22-right-200ft_South_IRX(2)': (0, 999),  '10_27_22-left-200ft_North_IRX': (0, 999), 
                        '10_27_22-left-200ft_North_IRX(6)': (0, 999), '10_27_22-left-200ft_North_IRX(5)': (0, 999), 
                        '10_27_22-left-200ft_North_IRX(4)': (0, 999), '10_27_22-left-200ft_North_IRX(3)': (0, 999),
-                        '10_27_22-left-200ft_North_IRX(1)': (22, 81), '09_19_22-left-200ft_AA_IRX': (0, 52)}
+                        '10_27_22-left-200ft_North_IRX(1)': (0, 999), '09_19_22-left-200ft_AA_IRX': (0, 52)}
 
 congestionTimePeriodWITHDirection = {'05_31_22-left-200ft_AA_Congested_IRX-I275-Hillsborough': (0, 999),
                                      '05_31_22-right-200ft_TA_Free_IRX-I275-Hillsborough': (0, 16),
