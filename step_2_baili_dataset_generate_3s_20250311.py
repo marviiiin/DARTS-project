@@ -34,11 +34,11 @@ def setup_seed(seed):
 
 setup_seed(7)
 
-def video_folder_processing(videoFolder, rootPath, traj_len, speed_background, detect_interval, video_frame, video_width, video_height, 
+def video_folder_processing(videoFolder, rootPath, traj_len, speed_background_dict, detect_interval, video_frame, video_width, video_height, 
                             incidentTimePeriodWITHDirection, congestionTimePeriodWITHDirection, videoStartSkip):
     darknetResFolder = os.path.join(rootPath, "darknetRes")
-    middleFileFolder = os.path.join(rootPath, "wholeDataset3s", "middleFiles", f"trajLen_{int(traj_len/video_frame)}")
-    datasetFolder = os.path.join(rootPath, "wholeDataset3s", "Dataset3s")
+    middleFileFolder = os.path.join(rootPath, "middleFiles", f"trajLen_{int(traj_len/video_frame)}")
+    datasetFolder = os.path.join(rootPath, "dataset3s")
     datasetFolderDict = {"gray_0": os.path.join(datasetFolder, "gray", 'trajLen_' + str(int(traj_len/video_frame)), "0"), "gray_1": os.path.join(datasetFolder, "gray", 'trajLen_' + str(int(traj_len/video_frame)), "1"),
                          "gray_2": os.path.join(datasetFolder, "gray", 'trajLen_' + str(int(traj_len/video_frame)), "2"), "RGB_0": os.path.join(datasetFolder, "RGB", 'trajLen_' + str(int(traj_len/video_frame)), "0"),
                          "RGB_1": os.path.join(datasetFolder, "RGB", 'trajLen_' + str(int(traj_len/video_frame)), "1"),"RGB_2": os.path.join(datasetFolder, "RGB", 'trajLen_' + str(int(traj_len/video_frame)), "2"),}
@@ -57,11 +57,12 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background, d
         # Process video in the folder one by one
         for original_filename in videoFiles:
             print('#'*20 + original_filename + '#'*20)
+            video_date = original_filename.split('-')[0]
             background_direction = original_filename.split('-')[1]
             original_filename_split = original_filename.split('.')[0]
             print("Filename: %s with background direction of: %s\n\n" % (original_filename_split, background_direction))
             formatted_coordinates_filename = original_filename_split + '_formatted'
-            # speed_background = 2.40 # pixels/frame at 10mph
+            speed_background = speed_background_dict[video_date]
             video_path = os.path.join(videoFolder, original_filename)
 
             print('*'*10 + '   Trajectories generating   ' + '*'*10)
@@ -205,13 +206,23 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background, d
                                 else:
                                     incidentFlag = 2
                             elif(original_filename in congestionTimePeriodWITHDirection):
-                                incidentStartTime = congestionTimePeriodWITHDirection[original_filename][0]
-                                incidentEndTime = congestionTimePeriodWITHDirection[original_filename][1]
-                                if (math.floor((frame_idx-traj_len) / video_frame) >= incidentEndTime) or \
-                                (math.ceil((frame_idx) / video_frame) <= incidentStartTime):
-                                    incidentFlag = 0
+                                timePerids = congestionTimePeriodWITHDirection[original_filename]
+                                if (isinstance(timePerids, list)):
+                                    for timePeriod in timePerids:
+                                        if (math.floor((frame_idx-traj_len) / video_frame) >= timePeriod[1]) or \
+                                        (math.ceil((frame_idx) / video_frame) <= timePeriod[0]):
+                                            incidentFlag = 0
+                                        else:
+                                            incidentFlag = 1
+                                            break
                                 else:
-                                    incidentFlag = 1
+                                    incidentStartTime = congestionTimePeriodWITHDirection[original_filename][0]
+                                    incidentEndTime = congestionTimePeriodWITHDirection[original_filename][1]
+                                    if (math.floor((frame_idx-traj_len) / video_frame) >= incidentEndTime) or \
+                                    (math.ceil((frame_idx) / video_frame) <= incidentStartTime):
+                                        incidentFlag = 0
+                                    else:
+                                        incidentFlag = 1
                             else:
                                 incidentFlag = 0
                             with open(middleFilePathCSV + "/second_%d-figNum_%d-incident_%d.csv" % ((frame_idx)/video_frame, figIdx, incidentFlag), 'w', newline='') as f:
@@ -222,8 +233,8 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background, d
                             saveFigNameRGB = middleFilePathRGB + "/second_%d-figNum_%d-RGB-incident_%d.png" % (frame_second, figIdx, incidentFlag)
                             saveFigNameBLACK = middleFilePathBLACK + "/second-%d_figNum_%d-black-incident_%d.png" % (frame_second, figIdx, incidentFlag)
                             saveFigNameGray = middleFilePathGRAY + "/second_%d-figNum_%d-grayed-incident_%d.png" % (frame_second, figIdx, incidentFlag)
-                            saveDatasetRGBName = os.path.join(datasetFolderDict[f"RGB_{incidentFlag}"], str(figIdx) + '.png')
-                            saveDatasetGrayName = os.path.join(datasetFolderDict[f"gray_{incidentFlag}"], str(figIdx) + '.png')
+                            saveDatasetRGBName = os.path.join(datasetFolderDict[f"RGB_{incidentFlag}"], str(figIdx) + '_' + str(incidentFlag) + '.png')
+                            saveDatasetGrayName = os.path.join(datasetFolderDict[f"gray_{incidentFlag}"], str(figIdx) + '_' + str(incidentFlag) + '.png')
                             # Begin to draw the figure
                             selectedTrajectories = []
                             # 遍历 DataFrame 的每一行，每一行代表一个 track_id 的轨迹记录
@@ -231,7 +242,7 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background, d
                                 x_list, y_list = [], []
                                 for idx, ele in enumerate(sublist):
                                     # if isinstance(ele, tuple):
-                                    if background_direction == "right":
+                                    if background_direction == "left":
                                         x_list.append(ele[0] - speed_background * idx)
                                     else:
                                         x_list.append(ele[0] + speed_background * idx)
@@ -245,10 +256,6 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background, d
                                 buffer = BytesIO()
                                 fig, ax = plt.subplots(figsize=(4, 4))
                                 # Scale the generated figure
-                                # if background_direction == "right":
-                                #     ax.set_xlim([-speed_background*traj_len, video_width])
-                                # else:
-                                #     ax.set_xlim([0, video_width+speed_background*traj_len])
                                 ax.set_xlim([0, video_width])
                                 ax.set_ylim([0, video_height])
                                 # invert y axis
@@ -262,10 +269,6 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background, d
                                 # draw BLACK lines figure
                                 fig, ax = plt.subplots(figsize=(4, 4))
                                 # Scale the generated figure
-                                # if background_direction == "right":
-                                #     ax.set_xlim([-speed_background*traj_len, video_width])
-                                # else:
-                                #     ax.set_xlim([0, video_width+speed_background*traj_len])
                                 ax.set_xlim([0, video_width])
                                 ax.set_ylim([0, video_height])
                                 # invert y axis
@@ -289,10 +292,6 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background, d
                                 buffer = BytesIO()
                                 fig, ax = plt.subplots(figsize=(4, 4))
                                 # Scale the generated figure
-                                # if background_direction == "right":
-                                #     ax.set_xlim([-speed_background*traj_len, video_width])
-                                # else:
-                                #     ax.set_xlim([0, video_width+speed_background*traj_len])
                                 ax.set_xlim([0, video_width])
                                 ax.set_ylim([0, video_height])
                                 # invert y axis
@@ -331,17 +330,16 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background, d
             # time.sleep(1)
 
 filePath = os.path.abspath(os.path.dirname(__file__)) + "/"
-rootPath = os.path.join(filePath, "bailiRes")
-videoPath = 'C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/baili_aggregates/'
+rootPath = os.path.join(filePath, "bailiRes", "wholeDataset3s_new")
+videoPath = 'C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/baili_new_dataset/'
 
 video_frame = 25
 video_width = 640
 video_height = 512
 detect_interval = 3
 slidingWindow_frame = video_frame    # 25 /25 = 1 second
-speed_background = 1.99 # pixels/frame at 10m/h
-speed_background_dict = {"10_27_22": 3.03, "09_19_22": 1.56, "09_10_21": 2.78, "05_31_22": 3.66} # pixels/frame at 10m/h
-trajectory_len_list = [video_frame*3, video_frame*5, video_frame*10, video_frame*15, video_frame*20] # 30     25 Frames / second in the video
+speed_background_dict = {"10_27_22": 3.03, "09_19_22": 1.56, "09_10_21": 2.78, "05_31_22": 3.66} # pixels/frame
+trajectory_len_list = [video_frame*3, video_frame*5, video_frame*10, video_frame*15, video_frame*20] # 25 Frames / second in the video
 
 # The detailed information of each video. Pointing out the time period representing the incident in the each video. The unit in the tunple is Second.
 incidentTimePeriodWITHDirection = {'10_27_22-right-200ft_South_IRX(6)': (0, 999), '10_27_22-right-200ft_South_IRX(5)': (0, 999), 
@@ -364,7 +362,7 @@ if __name__ == '__main__':
         for traj_len in trajectory_len_list:
             videoFolder = os.path.join(videoPath, f"trajLen_{int(traj_len/video_frame)}")
             print("Processing trajectory length with: %d" % traj_len)
-            process_future = executor_process.submit(video_folder_processing, videoFolder, rootPath, traj_len, speed_background, detect_interval, video_frame, video_width, video_height, 
+            process_future = executor_process.submit(video_folder_processing, videoFolder, rootPath, traj_len, speed_background_dict, detect_interval, video_frame, video_width, video_height, 
                                                 incidentTimePeriodWITHDirection, congestionTimePeriodWITHDirection, videoStartSkip)
             process_futures.append(process_future)
             

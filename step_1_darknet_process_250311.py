@@ -46,7 +46,7 @@ if('.DS_Store' in videoFiles):
 # videoFiles = ["right-9_19_22_Bearss_Ave_I_275_S_Ramp4.mp4"]
     
 for original_filename in videoFiles:
-    background_direction = original_filename.split('-')[0]
+    background_direction = original_filename.split('-')[1]
     original_filename_split = original_filename.split('.')[0]
     print("Going to process filename: %s with background direction of: %s\n\n" % (original_filename_split, background_direction))
     # original_filename = '2_14_23_I_75_exit_265_3_C'
