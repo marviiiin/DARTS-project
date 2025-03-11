@@ -94,8 +94,8 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background_di
             os.makedirs(middleFilePathBLACK, exist_ok=True)
             os.makedirs(middleFilePathGRAY, exist_ok=True)
             print("going to process the video...")
-            if(original_filename in videoStartSkip):
-                delaySeconds = videoStartSkip[original_filename]
+            if(original_filename_split in videoStartSkip):
+                delaySeconds = videoStartSkip[original_filename_split]
             else:
                 delaySeconds = 0
             
@@ -197,16 +197,16 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background_di
                                 if (sublist := [elem for elem in x[-traj_len:] if isinstance(elem, tuple)])
                             ]
                             # Determine whether this time step locates in the incident happending period.
-                            if (original_filename in incidentTimePeriodWITHDirection):
-                                incidentStartTime = incidentTimePeriodWITHDirection[original_filename][0]
-                                incidentEndTime = incidentTimePeriodWITHDirection[original_filename][1]
+                            if (original_filename_split in incidentTimePeriodWITHDirection):
+                                incidentStartTime = incidentTimePeriodWITHDirection[original_filename_split][0]
+                                incidentEndTime = incidentTimePeriodWITHDirection[original_filename_split][1]
                                 if (math.floor((frame_idx-traj_len) / video_frame) >= incidentEndTime) or \
                                 (math.ceil((frame_idx) / video_frame) <= incidentStartTime):
                                     incidentFlag = 0
                                 else:
                                     incidentFlag = 2
-                            elif(original_filename in congestionTimePeriodWITHDirection):
-                                timePerids = congestionTimePeriodWITHDirection[original_filename]
+                            elif(original_filename_split in congestionTimePeriodWITHDirection):
+                                timePerids = congestionTimePeriodWITHDirection[original_filename_split]
                                 if (isinstance(timePerids, list)):
                                     for timePeriod in timePerids:
                                         if (math.floor((frame_idx-traj_len) / video_frame) >= timePeriod[1]) or \
@@ -216,8 +216,8 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background_di
                                             incidentFlag = 1
                                             break
                                 else:
-                                    incidentStartTime = congestionTimePeriodWITHDirection[original_filename][0]
-                                    incidentEndTime = congestionTimePeriodWITHDirection[original_filename][1]
+                                    incidentStartTime = congestionTimePeriodWITHDirection[original_filename_split][0]
+                                    incidentEndTime = congestionTimePeriodWITHDirection[original_filename_split][1]
                                     if (math.floor((frame_idx-traj_len) / video_frame) >= incidentEndTime) or \
                                     (math.ceil((frame_idx) / video_frame) <= incidentStartTime):
                                         incidentFlag = 0
