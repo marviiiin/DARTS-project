@@ -91,7 +91,7 @@ slidingWindow_frame = video_frame
 videoStartSkip = {}
 video_width = 640
 video_height = 512
-speed_background = 2 # pixels/frame at 10mph
+speed_background = 1.658 # pixels/frame at 10mph
 # Load Machine Learning Model
 CNNmodelFile = current_path + "/bailiRes/wholeDataset3s/ModelRes3s/CNN/gray_trajLen_20_model.pth"
 # Load model
@@ -327,7 +327,8 @@ for video_folder in video_folders:
                                         cv.rectangle(img,(x,y),(x+w,y+h),(0,255,0),2)
                                 if len(trajectory_lists) == 0:
                                     for x,y,w,h in bb_potential:
-                                        trajectory_lists.append([np.nan]*int(frame_idx-delaySeconds*video_frame) + [(x+w/2, y+h/2)])
+                                        # trajectory_lists.append([np.nan]*int(frame_idx-delaySeconds*video_frame) + [(x+w/2, y+h/2)])
+                                        trajectory_lists.append([(x+w/2, y+h/2)])
                                         # trajectory_df.at[len(trajectory_df), f"frame_{frame_idx}"] = (x+w/2, y+h/2)
                                 else:
                                     # 第一步：选出最后一个元素不为缺失的 sublist，记录其索引和最后一个元素
@@ -344,17 +345,24 @@ for video_folder in video_folders:
                                                     new_traj_flag = False
                                                     break
                                             if new_traj_flag:
-                                                trajectory_lists.append([np.nan]*int(frame_idx-delaySeconds*video_frame) + [(x+w/2, y+h/2)])
+                                                # trajectory_lists.append([np.nan]*int(frame_idx-delaySeconds*video_frame) + [(x+w/2, y+h/2)])
+                                                trajectory_lists.append([(x+w/2, y+h/2)])
                                     else:
                                         for x,y,w,h in bb_potential:
-                                            trajectory_lists.append([np.nan]*int(frame_idx-delaySeconds*video_frame) + [(x+w/2, y+h/2)])
+                                            # trajectory_lists.append([np.nan]*int(frame_idx-delaySeconds*video_frame) + [(x+w/2, y+h/2)])
+                                            trajectory_lists.append([(x+w/2, y+h/2)])
             
                         # This part begins to create the trajectories and corresponding trajectory figures.
                         if ((frame_idx-delaySeconds*video_frame) % slidingWindow_frame == 0) and ((frame_idx-delaySeconds*video_frame) >= trajectory_len):
                             # If no cars in this time period, no need to draw
                             # 选择帧号之间的列
                             # print(f"trajectory_lists length: {len(trajectory_lists)}")
-                            selected_lists = [x[-trajectory_len:] for x in trajectory_lists]
+                            # selected_lists = [x[-trajectory_len:] for x in trajectory_lists]
+                            selected_lists = [
+                                sublist 
+                                for x in trajectory_lists 
+                                if (sublist := [elem for elem in x[-trajectory_len:] if not pd.isna(elem)])
+                            ]
                             # print(f"selected_lists length: {len(selected_lists)}")
                             with open(middleFilePathCSV + "/second_%d_figNum_%d.csv" % ((frame_idx)/video_frame, videoFigIdx), 'w', newline='') as f:
                                 writer = csv.writer(f)
@@ -368,7 +376,10 @@ for video_folder in video_folders:
                                 x_list, y_list = [], []
                                 for idx, ele in enumerate(sublist):
                                     if isinstance(ele, tuple):
-                                        x_list.append(ele[0] + speed_background * idx)  
+                                        if background_direction == "right":
+                                            x_list.append(ele[0] - speed_background * idx)
+                                        else:
+                                            x_list.append(ele[0] + speed_background * idx)
                                         y_list.append(ele[1])
                                 # 构造轨迹并筛选有效轨迹：
                                 if len(x_list) >= 1 and (len(x_list) == 1 or x_list[-1] - x_list[0] >= 0):
@@ -384,32 +395,34 @@ for video_folder in video_folders:
                                 buffer = BytesIO()
                                 fig, ax = plt.subplots(figsize=(4, 4))
                                 # Scale the generated figure
-                                if background_direction == "right":
-                                    ax.set_xlim([-speed_background*trajectory_len, 640])
-                                else:
-                                    ax.set_xlim([0, 640+speed_background*trajectory_len])
+                                # if background_direction == "right":
+                                #     ax.set_xlim([-speed_background*trajectory_len, 640])
+                                # else:
+                                #     ax.set_xlim([0, 640+speed_background*trajectory_len])
+                                ax.set_xlim([0, 640])
                                 ax.set_ylim([0, 512])
                                 # invert y axis
                                 ax.invert_yaxis()
                                 ax.axis('off')
                                 for drawTrajectory in selectedTrajectories:
-                                    ax.plot(drawTrajectory[0], drawTrajectory[1], linewidth=6)
+                                    ax.plot(drawTrajectory[0], drawTrajectory[1], linewidth=2)
                                 fig.savefig(saveFigNameRGB, dpi=14)
                                 plt.close(fig)
                                 # plt.show()
                                 # draw black lines figure
                                 fig, ax = plt.subplots(figsize=(4, 4))
                                 # Scale the generated figure
-                                if background_direction == "right":
-                                    ax.set_xlim([-speed_background*trajectory_len, 640])
-                                else:
-                                    ax.set_xlim([0, 640+speed_background*trajectory_len])
+                                # if background_direction == "right":
+                                #     ax.set_xlim([-speed_background*trajectory_len, 640])
+                                # else:
+                                #     ax.set_xlim([0, 640+speed_background*trajectory_len])
+                                ax.set_xlim([0, 640])
                                 ax.set_ylim([0, 512])
                                 # invert y axis
                                 ax.invert_yaxis()
                                 ax.axis('off')
                                 for drawTrajectory in selectedTrajectories:
-                                    ax.plot(drawTrajectory[0], drawTrajectory[1], color='black', linewidth=6)
+                                    ax.plot(drawTrajectory[0], drawTrajectory[1], color='black', linewidth=2)
                                 fig.savefig(buffer, format="png", dpi=14)
                                 buffer.seek(0)  # 回到缓冲区开头
                                 # 转换为灰度并保存到目标路径
@@ -426,10 +439,11 @@ for video_folder in video_folders:
                                 buffer = BytesIO()
                                 fig, ax = plt.subplots(figsize=(4, 4))
                                 # Scale the generated figure
-                                if background_direction == "right":
-                                    ax.set_xlim([-speed_background*trajectory_len, 640])
-                                else:
-                                    ax.set_xlim([0, 640+speed_background*trajectory_len])
+                                # if background_direction == "right":
+                                #     ax.set_xlim([-speed_background*trajectory_len, 640])
+                                # else:
+                                #     ax.set_xlim([0, 640+speed_background*trajectory_len])
+                                ax.set_xlim([0, 640])
                                 ax.set_ylim([0, 512])
                                 # invert y axis
                                 ax.invert_yaxis()

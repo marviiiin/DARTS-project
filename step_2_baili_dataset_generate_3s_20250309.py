@@ -165,7 +165,7 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background, d
                                         cv.rectangle(img,(x,y),(x+w,y+h),(0,255,0),2)
                                 if len(trajectory_lists) == 0:
                                     for x,y,w,h in bb_potential:
-                                        trajectory_lists.append([np.nan]*int(frame_idx-delaySeconds*video_frame) + [(x+w/2, y+h/2)])
+                                        trajectory_lists.append([(x+w/2, y+h/2)])
                                 else:
                                     # 第一步：选出最后一个元素不为缺失的 sublist，记录其索引和最后一个元素
                                     selected_last_points = []
@@ -181,15 +181,20 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background, d
                                                     new_traj_flag = False
                                                     break
                                             if new_traj_flag:
-                                                trajectory_lists.append([np.nan]*int(frame_idx-delaySeconds*video_frame) + [(x+w/2, y+h/2)])
+                                                trajectory_lists.append([(x+w/2, y+h/2)])
                                     else:
                                         for x,y,w,h in bb_potential:
-                                            trajectory_lists.append([np.nan]*int(frame_idx-delaySeconds*video_frame) + [(x+w/2, y+h/2)])
+                                            trajectory_lists.append([(x+w/2, y+h/2)])
             
                         # This part begins to create the trajectories and corresponding trajectory figures.
                         if ((frame_idx-delaySeconds*video_frame) % slidingWindow_frame == 0) and ((frame_idx-delaySeconds*video_frame) >= traj_len):
                             # 选择帧号之间的列
-                            selected_lists = [x[-traj_len:] for x in trajectory_lists]
+                            # selected_lists = [x[-traj_len:] for x in trajectory_lists]
+                            selected_lists = [
+                                sublist 
+                                for x in trajectory_lists 
+                                if (sublist := [elem for elem in x[-traj_len:] if not pd.isna(elem)])
+                            ]
                             # Determine whether this time step locates in the incident happending period.
                             if (original_filename in incidentTimePeriodWITHDirection):
                                 incidentStartTime = incidentTimePeriodWITHDirection[original_filename][0]
@@ -226,7 +231,10 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background, d
                                 x_list, y_list = [], []
                                 for idx, ele in enumerate(sublist):
                                     if isinstance(ele, tuple):
-                                        x_list.append(ele[0] + speed_background * idx)  
+                                        if background_direction == "right":
+                                            x_list.append(ele[0] - speed_background * idx)
+                                        else:
+                                            x_list.append(ele[0] + speed_background * idx)
                                         y_list.append(ele[1])
                                 # 构造轨迹并筛选有效轨迹：
                                 if len(x_list) >= 1 and (len(x_list) == 1 or (x_list[-1] - x_list[0]) >= 0):
@@ -237,32 +245,34 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background, d
                                 buffer = BytesIO()
                                 fig, ax = plt.subplots(figsize=(4, 4))
                                 # Scale the generated figure
-                                if background_direction == "right":
-                                    ax.set_xlim([-speed_background*traj_len, video_width])
-                                else:
-                                    ax.set_xlim([0, video_width+speed_background*traj_len])
+                                # if background_direction == "right":
+                                #     ax.set_xlim([-speed_background*traj_len, video_width])
+                                # else:
+                                #     ax.set_xlim([0, video_width+speed_background*traj_len])
+                                ax.set_xlim([0, video_width])
                                 ax.set_ylim([0, video_height])
                                 # invert y axis
                                 ax.invert_yaxis()
                                 ax.axis('off')
                                 for drawTrajectory in selectedTrajectories:
-                                    ax.plot(drawTrajectory[0], drawTrajectory[1], linewidth=6)
+                                    ax.plot(drawTrajectory[0], drawTrajectory[1], linewidth=2)
                                 fig.savefig(saveDatasetRGBName, dpi=14)
                                 fig.savefig(saveFigNameRGB, dpi=14)
                                 plt.close(fig)
                                 # draw BLACK lines figure
                                 fig, ax = plt.subplots(figsize=(4, 4))
                                 # Scale the generated figure
-                                if background_direction == "right":
-                                    ax.set_xlim([-speed_background*traj_len, video_width])
-                                else:
-                                    ax.set_xlim([0, video_width+speed_background*traj_len])
+                                # if background_direction == "right":
+                                #     ax.set_xlim([-speed_background*traj_len, video_width])
+                                # else:
+                                #     ax.set_xlim([0, video_width+speed_background*traj_len])
+                                ax.set_xlim([0, video_width])
                                 ax.set_ylim([0, video_height])
                                 # invert y axis
                                 ax.invert_yaxis()
                                 ax.axis('off')
                                 for drawTrajectory in selectedTrajectories:
-                                    ax.plot(drawTrajectory[0], drawTrajectory[1], color='black', linewidth=6)
+                                    ax.plot(drawTrajectory[0], drawTrajectory[1], color='black', linewidth=2)
                                 fig.savefig(saveFigNameBLACK, dpi=14)
                                 fig.savefig(buffer, format="png", dpi=14)
                                 buffer.seek(0)  # 回到缓冲区开头
@@ -279,10 +289,11 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background, d
                                 buffer = BytesIO()
                                 fig, ax = plt.subplots(figsize=(4, 4))
                                 # Scale the generated figure
-                                if background_direction == "right":
-                                    ax.set_xlim([-speed_background*traj_len, video_width])
-                                else:
-                                    ax.set_xlim([0, video_width+speed_background*traj_len])
+                                # if background_direction == "right":
+                                #     ax.set_xlim([-speed_background*traj_len, video_width])
+                                # else:
+                                #     ax.set_xlim([0, video_width+speed_background*traj_len])
+                                ax.set_xlim([0, video_width])
                                 ax.set_ylim([0, video_height])
                                 # invert y axis
                                 ax.invert_yaxis()
@@ -328,7 +339,7 @@ video_width = 640
 video_height = 512
 detect_interval = 3
 slidingWindow_frame = video_frame    # 25 /25 = 1 second
-speed_background = 2.40 # pixels/frame at 10m/h
+speed_background = 1.99 # pixels/frame at 10m/h
 trajectory_len_list = [video_frame*3, video_frame*5, video_frame*10, video_frame*15, video_frame*20] # 30     25 Frames / second in the video
 
 # The detailed information of each video. Pointing out the time period representing the incident in the each video. The unit in the tunple is Second.
