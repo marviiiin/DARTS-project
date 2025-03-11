@@ -361,7 +361,7 @@ for video_folder in video_folders:
                             selected_lists = [
                                 sublist 
                                 for x in trajectory_lists 
-                                if (sublist := [elem for elem in x[-trajectory_len:] if not pd.isna(elem)])
+                                if (sublist := [elem for elem in x[-trajectory_len:] if isinstance(elem, tuple)])
                             ]
                             # print(f"selected_lists length: {len(selected_lists)}")
                             with open(middleFilePathCSV + "/second_%d_figNum_%d.csv" % ((frame_idx)/video_frame, videoFigIdx), 'w', newline='') as f:
@@ -375,11 +375,11 @@ for video_folder in video_folders:
                             for sublist in selected_lists:
                                 x_list, y_list = [], []
                                 for idx, ele in enumerate(sublist):
-                                    if isinstance(ele, tuple):
-                                        if background_direction == "right":
-                                            x_list.append(ele[0] - speed_background * idx)
-                                        else:
-                                            x_list.append(ele[0] + speed_background * idx)
+                                    # if isinstance(ele, tuple):
+                                    if background_direction == "right":
+                                        x_list.append(ele[0] - speed_background * idx)
+                                    else:
+                                        x_list.append(ele[0] + speed_background * idx)
                                         y_list.append(ele[1])
                                 # 构造轨迹并筛选有效轨迹：
                                 if len(x_list) >= 1 and (len(x_list) == 1 or x_list[-1] - x_list[0] >= 0):

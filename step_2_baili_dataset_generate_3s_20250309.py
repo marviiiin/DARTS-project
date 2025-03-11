@@ -193,7 +193,7 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background, d
                             selected_lists = [
                                 sublist 
                                 for x in trajectory_lists 
-                                if (sublist := [elem for elem in x[-traj_len:] if not pd.isna(elem)])
+                                if (sublist := [elem for elem in x[-traj_len:] if isinstance(elem, tuple)])
                             ]
                             # Determine whether this time step locates in the incident happending period.
                             if (original_filename in incidentTimePeriodWITHDirection):
@@ -230,12 +230,12 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background, d
                             for sublist in selected_lists:
                                 x_list, y_list = [], []
                                 for idx, ele in enumerate(sublist):
-                                    if isinstance(ele, tuple):
-                                        if background_direction == "right":
-                                            x_list.append(ele[0] - speed_background * idx)
-                                        else:
-                                            x_list.append(ele[0] + speed_background * idx)
-                                        y_list.append(ele[1])
+                                    # if isinstance(ele, tuple):
+                                    if background_direction == "right":
+                                        x_list.append(ele[0] - speed_background * idx)
+                                    else:
+                                        x_list.append(ele[0] + speed_background * idx)
+                                    y_list.append(ele[1])
                                 # 构造轨迹并筛选有效轨迹：
                                 if len(x_list) >= 1 and (len(x_list) == 1 or (x_list[-1] - x_list[0]) >= 0):
                                     selectedTrajectories.append([x_list, y_list])
