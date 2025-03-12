@@ -57,7 +57,7 @@ for original_filename in videoFiles:
     # num_of_lanes = 4
     # east_features_filename = original_filename + '_Near_features'
     # west_features_filename = original_filename + '_Far_features'
-    video_path = videoFolder + original_filename
+    video_path = os.path.join(videoFolder, original_filename)
     # video_width = 640
     # video_height = 512
     
