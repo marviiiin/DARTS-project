@@ -34,9 +34,9 @@ def setup_seed(seed):
 
 setup_seed(7)
 
-def video_folder_processing(videoFolder, rootPath, traj_len, speed_background_dict, detect_interval, video_frame, video_width, video_height, 
+def video_folder_processing(videoFolder, rootPath, traj_len, darknetResFolder, speed_background_dict, detect_interval, video_frame, video_width, video_height, 
                             incidentTimePeriodWITHDirection, congestionTimePeriodWITHDirection, videoStartSkip):
-    darknetResFolder = os.path.join(rootPath, "darknetRes")
+    # darknetResFolder = os.path.join(rootPath, "darknetRes")
     middleFileFolder = os.path.join(rootPath, "middleFiles", f"trajLen_{int(traj_len/video_frame)}")
     datasetFolder = os.path.join(rootPath, "dataset3s")
     datasetFolderDict = {"gray_0": os.path.join(datasetFolder, "gray", 'trajLen_' + str(int(traj_len/video_frame)), "0"), "gray_1": os.path.join(datasetFolder, "gray", 'trajLen_' + str(int(traj_len/video_frame)), "1"),
@@ -166,7 +166,7 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background_di
                                         cv.rectangle(img,(x,y),(x+w,y+h),(0,255,0),2)
                                 if len(trajectory_lists) == 0:
                                     for x,y,w,h in bb_potential:
-                                        trajectory_lists.append([np.nan]*frame_idx + [(x+w/2, y+h/2)])
+                                        trajectory_lists.append([np.nan]*int(frame_idx) + [(x+w/2, y+h/2)])
                                 else:
                                     # 第一步：选出最后一个元素不为缺失的 sublist，记录其索引和最后一个元素
                                     selected_last_points = []
@@ -182,10 +182,10 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background_di
                                                     new_traj_flag = False
                                                     break
                                             if new_traj_flag:
-                                                trajectory_lists.append([np.nan]*frame_idx + [(x+w/2, y+h/2)])
+                                                trajectory_lists.append([np.nan]*int(frame_idx) + [(x+w/2, y+h/2)])
                                     else:
                                         for x,y,w,h in bb_potential:
-                                            trajectory_lists.append([np.nan]*frame_idx + [(x+w/2, y+h/2)])
+                                            trajectory_lists.append([np.nan]*int(frame_idx) + [(x+w/2, y+h/2)])
             
                         # This part begins to create the trajectories and corresponding trajectory figures.
                         if ((frame_idx-delaySeconds*video_frame) % slidingWindow_frame == 0) and ((frame_idx-delaySeconds*video_frame) >= traj_len):
@@ -243,17 +243,16 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background_di
                                 x_list, y_list = [], []
                                 for idx, ele in enumerate(sublist):
                                     if isinstance(ele, tuple):
-                                        offset_idx = idx
                                         if background_direction == "left":
-                                            temp_x = ele[0] - speed_background * (idx-offset_idx) - offset_idx
-                                            if temp_x < -traj_len:
-                                                print(f"temp_x: {temp_x} < -{traj_len} in {frame_idx/video_frame}s of {original_filename_split}")
+                                            temp_x = ele[0] - speed_background * idx
+                                            if temp_x < -traj_len*speed_background:
+                                                print(f"temp_x: {temp_x} < -{traj_len*speed_background} in {frame_idx/video_frame}s of {original_filename_split}")
                                             x_list.append(temp_x)
                                             # x_list.append(ele[0] - speed_background * (idx-offset_idx) - offset_idx)
                                         else:
-                                            temp_x = ele[0] + speed_background * (idx-offset_idx) + offset_idx
-                                            if temp_x > video_width + traj_len:
-                                                print(f"temp_x: {temp_x} > video_width + {traj_len} in {frame_idx/video_frame}s of {original_filename_split}")
+                                            temp_x = ele[0] + speed_background * idx
+                                            if temp_x > video_width + traj_len*speed_background:
+                                                print(f"temp_x: {temp_x} > video_width + {traj_len*speed_background} in {frame_idx/video_frame}s of {original_filename_split}")
                                             x_list.append(temp_x)
                                             # x_list.append(ele[0] + speed_background * (idx-offset_idx) + offset_idx)
                                         y_list.append(ele[1])
@@ -268,9 +267,9 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background_di
                                 # Scale the generated figure
                                 # ax.set_xlim([0, video_width])
                                 if(background_direction == "left"):
-                                    ax.set_xlim([-traj_len, video_width])
+                                    ax.set_xlim([-traj_len*speed_background, video_width])
                                 else:
-                                    ax.set_xlim([0, video_width + traj_len])
+                                    ax.set_xlim([0, video_width + traj_len*speed_background])
                                 ax.set_ylim([0, video_height])
                                 # invert y axis
                                 ax.invert_yaxis()
@@ -285,9 +284,9 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background_di
                                 # Scale the generated figure
                                 # ax.set_xlim([0, video_width])
                                 if(background_direction == "left"):
-                                    ax.set_xlim([-traj_len, video_width])
+                                    ax.set_xlim([-traj_len*speed_background, video_width])
                                 else:
-                                    ax.set_xlim([0, video_width + traj_len])
+                                    ax.set_xlim([0, video_width + traj_len*speed_background])
                                 ax.set_ylim([0, video_height])
                                 # invert y axis
                                 ax.invert_yaxis()
@@ -312,9 +311,9 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background_di
                                 # Scale the generated figure
                                 # ax.set_xlim([0, video_width])
                                 if(background_direction == "left"):
-                                    ax.set_xlim([-traj_len, video_width])
+                                    ax.set_xlim([-traj_len*speed_background, video_width])
                                 else:
-                                    ax.set_xlim([0, video_width + traj_len])
+                                    ax.set_xlim([0, video_width + traj_len*speed_background])
                                 ax.set_ylim([0, video_height])
                                 # invert y axis
                                 ax.invert_yaxis()
@@ -378,13 +377,21 @@ congestionTimePeriodWITHDirection = {'05_31_22-left-200ft_AA_Congested_IRX-I275-
 videoStartSkip = {}
 
 if __name__ == '__main__':
+    # # main process verification
+    # videoFolder = os.path.join(videoPath, "trajLen_3")
+    # traj_len = video_frame*3
+    # darknetResFolder = os.path.join(rootPath, "darknetRes", "trajLen_3")
+    # video_folder_processing(videoFolder, rootPath, traj_len, darknetResFolder, speed_background_dict, detect_interval, video_frame, video_width, video_height, 
+    #                                             incidentTimePeriodWITHDirection, congestionTimePeriodWITHDirection, videoStartSkip)
+
     # 在这里创建并启动进程
     process_futures = []
     with concurrent.futures.ProcessPoolExecutor(max_workers=5) as executor_process:
         for traj_len in trajectory_len_list:
             videoFolder = os.path.join(videoPath, f"trajLen_{int(traj_len/video_frame)}")
+            darknetResFolder = os.path.join(rootPath, "darknetRes", f"trajLen_{int(traj_len/video_frame)}")
             print("Processing trajectory length with: %d" % traj_len)
-            process_future = executor_process.submit(video_folder_processing, videoFolder, rootPath, traj_len, speed_background_dict, detect_interval, video_frame, video_width, video_height, 
+            process_future = executor_process.submit(video_folder_processing, videoFolder, rootPath, traj_len, darknetResFolder, speed_background_dict, detect_interval, video_frame, video_width, video_height, 
                                                 incidentTimePeriodWITHDirection, congestionTimePeriodWITHDirection, videoStartSkip)
             process_futures.append(process_future)
             
