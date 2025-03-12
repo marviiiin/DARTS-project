@@ -39,7 +39,7 @@ videoFolder = 'C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/vide
 
 # Choose all files or an individual file
 # Choose all files
-videoFiles = os.listdir(videoFolder)
+videoFiles = os.listdir(os.path.join(videoFolder, "trajLen_3"))
 if('.DS_Store' in videoFiles):
     videoFiles.remove('.DS_Store')
 # Choose an individual file
@@ -77,7 +77,7 @@ for original_filename in videoFiles:
     final_command = 'cmd /c ' + command
     # print(file)
     print(final_command)
-    os.system(str(final_command))
+    # os.system(str(final_command))
     
     # Give the command some time to finish
     print(f'Darknet is finished with video: {original_filename}\n')
@@ -110,7 +110,7 @@ for original_filename in videoFiles:
                 nextLineFlag = True
                 continue
             
-            if(tempNum>=70):
+            if(tempNum==100):
                 result1 = re.search('left_x:(.*?)top_y:', line)
                 result2 = re.search('top_y:(.*?)width:', line)
                 result3 = re.search('width:(.*?)height:', line)

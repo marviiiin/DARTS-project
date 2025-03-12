@@ -111,7 +111,7 @@ for original_filename in videoFiles:
                 nextLineFlag = True
                 continue
             
-            if(tempNum>=70):
+            if(tempNum==100):
                 result1 = re.search('left_x:(.*?)top_y:', line)
                 result2 = re.search('top_y:(.*?)width:', line)
                 result3 = re.search('width:(.*?)height:', line)

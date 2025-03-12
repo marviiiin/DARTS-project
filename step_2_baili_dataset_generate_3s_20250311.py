@@ -166,7 +166,7 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background_di
                                         cv.rectangle(img,(x,y),(x+w,y+h),(0,255,0),2)
                                 if len(trajectory_lists) == 0:
                                     for x,y,w,h in bb_potential:
-                                        trajectory_lists.append([(x+w/2, y+h/2)])
+                                        trajectory_lists.append([np.nan]*frame_idx + [(x+w/2, y+h/2)])
                                 else:
                                     # 第一步：选出最后一个元素不为缺失的 sublist，记录其索引和最后一个元素
                                     selected_last_points = []
@@ -182,20 +182,21 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background_di
                                                     new_traj_flag = False
                                                     break
                                             if new_traj_flag:
-                                                trajectory_lists.append([(x+w/2, y+h/2)])
+                                                trajectory_lists.append([np.nan]*frame_idx + [(x+w/2, y+h/2)])
                                     else:
                                         for x,y,w,h in bb_potential:
-                                            trajectory_lists.append([(x+w/2, y+h/2)])
+                                            trajectory_lists.append([np.nan]*frame_idx + [(x+w/2, y+h/2)])
             
                         # This part begins to create the trajectories and corresponding trajectory figures.
                         if ((frame_idx-delaySeconds*video_frame) % slidingWindow_frame == 0) and ((frame_idx-delaySeconds*video_frame) >= traj_len):
                             # 选择帧号之间的列
-                            # selected_lists = [x[-traj_len:] for x in trajectory_lists]
-                            selected_lists = [
-                                sublist 
-                                for x in trajectory_lists 
-                                if (sublist := [elem for elem in x[-traj_len:] if isinstance(elem, tuple)])
-                            ]
+                            selected_lists = [x[-traj_len:] for x in trajectory_lists]
+                            # # exclude the sublist with all None values and nan values in the sublist
+                            # selected_lists = [
+                            #     sublist 
+                            #     for x in trajectory_lists 
+                            #     if (sublist := [elem for elem in x[-traj_len:] if isinstance(elem, tuple)])
+                            # ]
                             # Determine whether this time step locates in the incident happending period.
                             if (original_filename_split in incidentTimePeriodWITHDirection):
                                 incidentStartTime = incidentTimePeriodWITHDirection[original_filename_split][0]
@@ -241,12 +242,21 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background_di
                             for sublist in selected_lists:
                                 x_list, y_list = [], []
                                 for idx, ele in enumerate(sublist):
-                                    # if isinstance(ele, tuple):
-                                    if background_direction == "left":
-                                        x_list.append(ele[0] - speed_background * idx)
-                                    else:
-                                        x_list.append(ele[0] + speed_background * idx)
-                                    y_list.append(ele[1])
+                                    if isinstance(ele, tuple):
+                                        offset_idx = idx
+                                        if background_direction == "left":
+                                            temp_x = ele[0] - speed_background * (idx-offset_idx) - offset_idx
+                                            if temp_x < -traj_len:
+                                                print(f"temp_x: {temp_x} < -{traj_len} in {frame_idx/video_frame}s of {original_filename_split}")
+                                            x_list.append(temp_x)
+                                            # x_list.append(ele[0] - speed_background * (idx-offset_idx) - offset_idx)
+                                        else:
+                                            temp_x = ele[0] + speed_background * (idx-offset_idx) + offset_idx
+                                            if temp_x > video_width + traj_len:
+                                                print(f"temp_x: {temp_x} > video_width + {traj_len} in {frame_idx/video_frame}s of {original_filename_split}")
+                                            x_list.append(temp_x)
+                                            # x_list.append(ele[0] + speed_background * (idx-offset_idx) + offset_idx)
+                                        y_list.append(ele[1])
                                 # 构造轨迹并筛选有效轨迹：
                                 if len(x_list) >= 1 and (len(x_list) == 1 or (x_list[-1] - x_list[0]) >= 0):
                                     selectedTrajectories.append([x_list, y_list])
@@ -256,7 +266,11 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background_di
                                 buffer = BytesIO()
                                 fig, ax = plt.subplots(figsize=(4, 4))
                                 # Scale the generated figure
-                                ax.set_xlim([0, video_width])
+                                # ax.set_xlim([0, video_width])
+                                if(background_direction == "left"):
+                                    ax.set_xlim([-traj_len, video_width])
+                                else:
+                                    ax.set_xlim([0, video_width + traj_len])
                                 ax.set_ylim([0, video_height])
                                 # invert y axis
                                 ax.invert_yaxis()
@@ -269,7 +283,11 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background_di
                                 # draw BLACK lines figure
                                 fig, ax = plt.subplots(figsize=(4, 4))
                                 # Scale the generated figure
-                                ax.set_xlim([0, video_width])
+                                # ax.set_xlim([0, video_width])
+                                if(background_direction == "left"):
+                                    ax.set_xlim([-traj_len, video_width])
+                                else:
+                                    ax.set_xlim([0, video_width + traj_len])
                                 ax.set_ylim([0, video_height])
                                 # invert y axis
                                 ax.invert_yaxis()
@@ -292,7 +310,11 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background_di
                                 buffer = BytesIO()
                                 fig, ax = plt.subplots(figsize=(4, 4))
                                 # Scale the generated figure
-                                ax.set_xlim([0, video_width])
+                                # ax.set_xlim([0, video_width])
+                                if(background_direction == "left"):
+                                    ax.set_xlim([-traj_len, video_width])
+                                else:
+                                    ax.set_xlim([0, video_width + traj_len])
                                 ax.set_ylim([0, video_height])
                                 # invert y axis
                                 ax.invert_yaxis()
