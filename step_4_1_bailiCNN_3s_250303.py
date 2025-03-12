@@ -67,8 +67,8 @@ class Net(torch.nn.Module):
             torch.nn.MaxPool2d(2)
         )
         self.dense = torch.nn.Sequential(
-            # torch.nn.Linear(64 * 28 * 28, 1024),
-            torch.nn.Linear(64 * 7 * 7, 1024),
+            torch.nn.Linear(64 * 28 * 28, 1024),    # 224x224
+            # torch.nn.Linear(64 * 7 * 7, 1024),        # 56x56
             torch.nn.ReLU(),
             torch.nn.Dropout(0.5),
             torch.nn.Linear(1024, 512),
