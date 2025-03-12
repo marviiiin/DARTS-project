@@ -35,10 +35,10 @@ random_seed = 7
 setup_seed(random_seed)
 
 fileFolder = os.path.abspath(os.path.dirname(__file__))
-datasetFolder = os.path.join(fileFolder, "bailiRes", "wholeDataset3s", "Dataset3s")
+datasetFolder = os.path.join(fileFolder, "bailiRes", "wholeDataset3s_new", "dataset3s")
 os.chdir(datasetFolder)
 print(f"current workspace: {os.getcwd()}")
-modelFolder = os.path.join(fileFolder, "bailiRes", "wholeDataset3s", "ModelRes3s", "CNN") # os.getcwd() + '\\bailiRes\\CNNFigs\\'
+modelFolder = os.path.join(fileFolder, "bailiRes", "wholeDataset3s_new", "modelRes3s", "CNN") # os.getcwd() + '\\bailiRes\\CNNFigs\\'
 os.makedirs(modelFolder, exist_ok=True)
 imageTypes = ["gray", "RGB"]
 datasetNames = ['trajLen_3', 'trajLen_5', 'trajLen_10', 'trajLen_15', 'trajLen_20']

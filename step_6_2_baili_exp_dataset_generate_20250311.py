@@ -196,35 +196,36 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background, d
                                 for x in trajectory_lists 
                                 if (sublist := [elem for elem in x[-traj_len:] if isinstance(elem, tuple)])
                             ]
-                            # Determine whether this time step locates in the incident happending period.
-                            if (original_filename_split in incidentTimePeriodWITHDirection):
-                                incidentStartTime = incidentTimePeriodWITHDirection[original_filename_split][0]
-                                incidentEndTime = incidentTimePeriodWITHDirection[original_filename_split][1]
-                                if (math.floor((frame_idx-traj_len) / video_frame) >= incidentEndTime) or \
-                                (math.ceil((frame_idx) / video_frame) <= incidentStartTime):
-                                    incidentFlag = 0
-                                else:
-                                    incidentFlag = 2
-                            elif(original_filename_split in congestionTimePeriodWITHDirection):
-                                timePerids = congestionTimePeriodWITHDirection[original_filename_split]
-                                if (isinstance(timePerids, list)):
-                                    for timePeriod in timePerids:
-                                        if (math.floor((frame_idx-traj_len) / video_frame) >= timePeriod[1]) or \
-                                        (math.ceil((frame_idx) / video_frame) <= timePeriod[0]):
-                                            incidentFlag = 0
-                                        else:
-                                            incidentFlag = 1
-                                            break
-                                else:
-                                    incidentStartTime = congestionTimePeriodWITHDirection[original_filename_split][0]
-                                    incidentEndTime = congestionTimePeriodWITHDirection[original_filename_split][1]
-                                    if (math.floor((frame_idx-traj_len) / video_frame) >= incidentEndTime) or \
-                                    (math.ceil((frame_idx) / video_frame) <= incidentStartTime):
-                                        incidentFlag = 0
-                                    else:
-                                        incidentFlag = 1
-                            else:
-                                incidentFlag = 0
+                            incidentFlag = 999
+                            # # Determine whether this time step locates in the incident happending period.
+                            # if (original_filename_split in incidentTimePeriodWITHDirection):
+                            #     incidentStartTime = incidentTimePeriodWITHDirection[original_filename_split][0]
+                            #     incidentEndTime = incidentTimePeriodWITHDirection[original_filename_split][1]
+                            #     if (math.floor((frame_idx-traj_len) / video_frame) >= incidentEndTime) or \
+                            #     (math.ceil((frame_idx) / video_frame) <= incidentStartTime):
+                            #         incidentFlag = 0
+                            #     else:
+                            #         incidentFlag = 2
+                            # elif(original_filename_split in congestionTimePeriodWITHDirection):
+                            #     timePerids = congestionTimePeriodWITHDirection[original_filename_split]
+                            #     if (isinstance(timePerids, list)):
+                            #         for timePeriod in timePerids:
+                            #             if (math.floor((frame_idx-traj_len) / video_frame) >= timePeriod[1]) or \
+                            #             (math.ceil((frame_idx) / video_frame) <= timePeriod[0]):
+                            #                 incidentFlag = 0
+                            #             else:
+                            #                 incidentFlag = 1
+                            #                 break
+                            #     else:
+                            #         incidentStartTime = congestionTimePeriodWITHDirection[original_filename_split][0]
+                            #         incidentEndTime = congestionTimePeriodWITHDirection[original_filename_split][1]
+                            #         if (math.floor((frame_idx-traj_len) / video_frame) >= incidentEndTime) or \
+                            #         (math.ceil((frame_idx) / video_frame) <= incidentStartTime):
+                            #             incidentFlag = 0
+                            #         else:
+                            #             incidentFlag = 1
+                            # else:
+                            #     incidentFlag = 0
                             with open(middleFilePathCSV + "/second_%d-figNum_%d-incident_%d.csv" % ((frame_idx)/video_frame, figIdx, incidentFlag), 'w', newline='') as f:
                                 writer = csv.writer(f)
                                 for row in selected_lists:
@@ -233,8 +234,8 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background, d
                             saveFigNameRGB = middleFilePathRGB + "/second_%d-figNum_%d-RGB-incident_%d.png" % (frame_second, figIdx, incidentFlag)
                             saveFigNameBLACK = middleFilePathBLACK + "/second-%d_figNum_%d-black-incident_%d.png" % (frame_second, figIdx, incidentFlag)
                             saveFigNameGray = middleFilePathGRAY + "/second_%d-figNum_%d-grayed-incident_%d.png" % (frame_second, figIdx, incidentFlag)
-                            saveDatasetRGBName = os.path.join(datasetFolderDict[f"RGB_{incidentFlag}"], str(figIdx) + '_' + str(incidentFlag) + '.png')
-                            saveDatasetGrayName = os.path.join(datasetFolderDict[f"gray_{incidentFlag}"], str(figIdx) + '_' + str(incidentFlag) + '.png')
+                            # saveDatasetRGBName = os.path.join(datasetFolderDict[f"RGB_{incidentFlag}"], str(figIdx) + '_' + str(incidentFlag) + '.png')
+                            # saveDatasetGrayName = os.path.join(datasetFolderDict[f"gray_{incidentFlag}"], str(figIdx) + '_' + str(incidentFlag) + '.png')
                             # Begin to draw the figure
                             selectedTrajectories = []
                             # 遍历 DataFrame 的每一行，每一行代表一个 track_id 的轨迹记录
@@ -263,7 +264,7 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background, d
                                 ax.axis('off')
                                 for drawTrajectory in selectedTrajectories:
                                     ax.plot(drawTrajectory[0], drawTrajectory[1], linewidth=2)
-                                fig.savefig(saveDatasetRGBName, dpi=14)
+                                # fig.savefig(saveDatasetRGBName, dpi=14)
                                 fig.savefig(saveFigNameRGB, dpi=14)
                                 plt.close(fig)
                                 # draw BLACK lines figure
@@ -282,7 +283,7 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background, d
                                 # 转换为灰度并保存到目标路径
                                 plot_img = Image.open(buffer).convert("L")
                                 inverted_img = ImageOps.invert(plot_img)
-                                inverted_img.save(saveDatasetGrayName, format="PNG")
+                                # inverted_img.save(saveDatasetGrayName, format="PNG")
                                 inverted_img.save(saveFigNameGray, format="PNG")
                                 plot_img.close()
                                 inverted_img.close()
@@ -297,7 +298,7 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background, d
                                 # invert y axis
                                 ax.invert_yaxis()
                                 ax.axis('off')
-                                fig.savefig(saveDatasetRGBName, dpi=14)
+                                # fig.savefig(saveDatasetRGBName, dpi=14)
                                 fig.savefig(saveFigNameRGB, dpi=14)
                                 fig.savefig(saveFigNameBLACK, dpi=14)
                                 # draw black lines figure
@@ -306,7 +307,7 @@ def video_folder_processing(videoFolder, rootPath, traj_len, speed_background, d
                                 # 转换为灰度并保存到目标路径
                                 plot_img = Image.open(buffer).convert("L")
                                 inverted_img = ImageOps.invert(plot_img)
-                                inverted_img.save(saveDatasetGrayName, format="PNG")
+                                # inverted_img.save(saveDatasetGrayName, format="PNG")
                                 inverted_img.save(saveFigNameGray, format="PNG")
                                 plot_img.close()
                                 inverted_img.close()
