@@ -63,6 +63,7 @@ def video_folder_processing(videoFolder, rootPath, traj_len, darknetResFolder, s
             print("Filename: %s with background direction of: %s\n\n" % (original_filename_split, background_direction))
             formatted_coordinates_filename = original_filename_split + '_formatted'
             speed_background = speed_background_dict[video_date]
+            speed_background_left = speed_background - 0.2
             video_path = os.path.join(videoFolder, original_filename)
 
             print('*'*10 + '   Trajectories generating   ' + '*'*10)
@@ -133,6 +134,10 @@ def video_folder_processing(videoFolder, rootPath, traj_len, darknetResFolder, s
                                 p0r, _st, _err = cv.calcOpticalFlowPyrLK(img1, img0, p1, None, **lk_params)
                                 d = abs(p0-p0r).reshape(-1, 2).max(-1)
                                 good = d < 2
+                                # boundary check
+                                height, width = img1.shape[:2]
+                                valid = (p1[:, 0, 0] >= 0) & (p1[:, 0, 0] < width) & (p1[:, 0, 1] >= 0) & (p1[:, 0, 1] < height)
+                                good = good & valid
                                 # Get all the trajectories
                                 fill_map = {}
                                 for idx, (x, y), good_flag in zip(selected_idx, p1.reshape(-1, 2), good):
@@ -244,15 +249,15 @@ def video_folder_processing(videoFolder, rootPath, traj_len, darknetResFolder, s
                                 for idx, ele in enumerate(sublist):
                                     if isinstance(ele, tuple):
                                         if background_direction == "left":
-                                            temp_x = ele[0] - speed_background * idx
-                                            if temp_x < -traj_len*speed_background:
-                                                print(f"temp_x: {temp_x} < -{traj_len*speed_background} in {frame_idx/video_frame}s of {original_filename_split}")
+                                            temp_x = ele[0] - speed_background_left * idx
+                                            if temp_x < -traj_len*speed_background_left:
+                                                print(f"temp_x: {temp_x} < -{traj_len}*{speed_background_left} in {frame_idx/video_frame}s of {original_filename_split}")
                                             x_list.append(temp_x)
-                                            # x_list.append(ele[0] - speed_background * (idx-offset_idx) - offset_idx)
+                                            # x_list.append(ele[0] - speed_background_left * (idx-offset_idx) - offset_idx)
                                         else:
                                             temp_x = ele[0] + speed_background * idx
                                             if temp_x > video_width + traj_len*speed_background:
-                                                print(f"temp_x: {temp_x} > video_width + {traj_len*speed_background} in {frame_idx/video_frame}s of {original_filename_split}")
+                                                print(f"temp_x: {temp_x} > video_width + {traj_len}*{speed_background} in {frame_idx/video_frame}s of {original_filename_split}")
                                             x_list.append(temp_x)
                                             # x_list.append(ele[0] + speed_background * (idx-offset_idx) + offset_idx)
                                         y_list.append(ele[1])
@@ -261,13 +266,12 @@ def video_folder_processing(videoFolder, rootPath, traj_len, darknetResFolder, s
                                     selectedTrajectories.append([x_list, y_list])
                             if(len(selectedTrajectories)>0):
                                 # draw RGB figure
-                                # fig = plt.figure(figsize=(4, 4))
                                 buffer = BytesIO()
-                                fig, ax = plt.subplots(figsize=(4, 4))
+                                fig, ax = plt.subplots(figsize=(2.24, 2.24))
                                 # Scale the generated figure
                                 # ax.set_xlim([0, video_width])
                                 if(background_direction == "left"):
-                                    ax.set_xlim([-traj_len*speed_background, video_width])
+                                    ax.set_xlim([-traj_len*speed_background_left, video_width])
                                 else:
                                     ax.set_xlim([0, video_width + traj_len*speed_background])
                                 ax.set_ylim([0, video_height])
@@ -275,16 +279,16 @@ def video_folder_processing(videoFolder, rootPath, traj_len, darknetResFolder, s
                                 ax.invert_yaxis()
                                 ax.axis('off')
                                 for drawTrajectory in selectedTrajectories:
-                                    ax.plot(drawTrajectory[0], drawTrajectory[1], linewidth=2)
-                                fig.savefig(saveDatasetRGBName, dpi=14)
-                                fig.savefig(saveFigNameRGB, dpi=14)
+                                    ax.plot(drawTrajectory[0], drawTrajectory[1], linewidth=1)
+                                fig.savefig(saveDatasetRGBName, dpi=100)
+                                fig.savefig(saveFigNameRGB, dpi=100)
                                 plt.close(fig)
                                 # draw BLACK lines figure
-                                fig, ax = plt.subplots(figsize=(4, 4))
+                                fig, ax = plt.subplots(figsize=(2.24, 2.24))
                                 # Scale the generated figure
                                 # ax.set_xlim([0, video_width])
                                 if(background_direction == "left"):
-                                    ax.set_xlim([-traj_len*speed_background, video_width])
+                                    ax.set_xlim([-traj_len*speed_background_left, video_width])
                                 else:
                                     ax.set_xlim([0, video_width + traj_len*speed_background])
                                 ax.set_ylim([0, video_height])
@@ -292,9 +296,9 @@ def video_folder_processing(videoFolder, rootPath, traj_len, darknetResFolder, s
                                 ax.invert_yaxis()
                                 ax.axis('off')
                                 for drawTrajectory in selectedTrajectories:
-                                    ax.plot(drawTrajectory[0], drawTrajectory[1], color='black', linewidth=2)
-                                fig.savefig(saveFigNameBLACK, dpi=14)
-                                fig.savefig(buffer, format="png", dpi=14)
+                                    ax.plot(drawTrajectory[0], drawTrajectory[1], color='black', linewidth=1)
+                                fig.savefig(saveFigNameBLACK, dpi=100)
+                                fig.savefig(buffer, format="png", dpi=100)
                                 buffer.seek(0)  # 回到缓冲区开头
                                 # 转换为灰度并保存到目标路径
                                 plot_img = Image.open(buffer).convert("L")
@@ -307,22 +311,22 @@ def video_folder_processing(videoFolder, rootPath, traj_len, darknetResFolder, s
                             else:
                                 # plot empty figure to show no cars detected
                                 buffer = BytesIO()
-                                fig, ax = plt.subplots(figsize=(4, 4))
+                                fig, ax = plt.subplots(figsize=(2.24, 2.24))
                                 # Scale the generated figure
                                 # ax.set_xlim([0, video_width])
                                 if(background_direction == "left"):
-                                    ax.set_xlim([-traj_len*speed_background, video_width])
+                                    ax.set_xlim([-traj_len*speed_background_left, video_width])
                                 else:
                                     ax.set_xlim([0, video_width + traj_len*speed_background])
                                 ax.set_ylim([0, video_height])
                                 # invert y axis
                                 ax.invert_yaxis()
                                 ax.axis('off')
-                                fig.savefig(saveDatasetRGBName, dpi=14)
-                                fig.savefig(saveFigNameRGB, dpi=14)
-                                fig.savefig(saveFigNameBLACK, dpi=14)
+                                fig.savefig(saveDatasetRGBName, dpi=100)
+                                fig.savefig(saveFigNameRGB, dpi=100)
+                                fig.savefig(saveFigNameBLACK, dpi=100)
                                 # draw black lines figure
-                                fig.savefig(buffer, format="png", dpi=14)
+                                fig.savefig(buffer, format="png", dpi=100)
                                 buffer.seek(0)  # 回到缓冲区开头
                                 # 转换为灰度并保存到目标路径
                                 plot_img = Image.open(buffer).convert("L")
