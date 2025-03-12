@@ -34,9 +34,9 @@ def setup_seed(seed):
 
 setup_seed(7)
 
-def video_folder_processing(videoFolder, rootPath, traj_len, speed_background, detect_interval, video_frame, video_width, video_height, videoStartSkip):
+def video_folder_processing(videoFolder, rootPath, traj_len, darknetResFolder, speed_background, detect_interval, video_frame, video_width, video_height, videoStartSkip):
                             # incidentTimePeriodWITHDirection, congestionTimePeriodWITHDirection, 
-    darknetResFolder = os.path.join(rootPath, "darknetRes")
+    # darknetResFolder = os.path.join(rootPath, "darknetRes")
     middleFileFolder = os.path.join(rootPath, "middleFiles", f"trajLen_{int(traj_len/video_frame)}")
     datasetFolder = os.path.join(rootPath, "dataset3s")
     datasetFolderDict = {"gray_0": os.path.join(datasetFolder, "gray", 'trajLen_' + str(int(traj_len/video_frame)), "0"), "gray_1": os.path.join(datasetFolder, "gray", 'trajLen_' + str(int(traj_len/video_frame)), "1"),
@@ -362,7 +362,7 @@ video_width = 640
 video_height = 512
 detect_interval = 3
 slidingWindow_frame = video_frame    # 25 /25 = 1 second
-speed_background = 3.0 # pixels/frame
+speed_background = 3.03 # pixels/frame
 # speed_background_dict = {"10_27_22": 3.03, "09_19_22": 1.56, "09_10_21": 2.78, "05_31_22": 3.66} # pixels/frame
 trajectory_len_list = [video_frame*3, video_frame*5, video_frame*10, video_frame*15, video_frame*20] # 25 Frames / second in the video
 
@@ -386,8 +386,9 @@ if __name__ == '__main__':
     with concurrent.futures.ProcessPoolExecutor(max_workers=5) as executor_process:
         for traj_len in trajectory_len_list:
             videoFolder = os.path.join(videoPath, f"trajLen_{int(traj_len/video_frame)}")
+            darknetResFolder = os.path.join(rootPath, "darknetRes", f"trajLen_{int(traj_len/video_frame)}")
             print("Processing trajectory length with: %d" % traj_len)
-            process_future = executor_process.submit(video_folder_processing, videoFolder, rootPath, traj_len, speed_background, detect_interval, video_frame, video_width, video_height, videoStartSkip)
+            process_future = executor_process.submit(video_folder_processing, videoFolder, rootPath, traj_len, darknetResFolder, speed_background, detect_interval, video_frame, video_width, video_height, videoStartSkip)
                                                 # incidentTimePeriodWITHDirection, congestionTimePeriodWITHDirection
             process_futures.append(process_future)
             
