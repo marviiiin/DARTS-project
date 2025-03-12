@@ -10,18 +10,31 @@ import torch
 import torch.nn as nn
 from torchvision import transforms
 from torch.autograd import Variable
+import random
 matplotlib.rcParams['font.family'] = 'Times New Roman'
 plt.rcParams['font.size'] = 12
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+
+def setup_seed(seed):
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)
+    np.random.seed(seed)
+    random.seed(seed)
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cudnn.benchmark = False  # 禁用自动选择最佳方法
+
+# 设置随机种子
+random_seed = 7
+setup_seed(random_seed)
 
 full_path = os.path.dirname(os.path.realpath(__file__))
 root_path = "C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/ExperimentProcess/"
 os.chdir(root_path)
 trajLenList = ["trajLen_3", "trajLen_5", "trajLen_10", "trajLen_15", "trajLen_20"]
 middleFilePath = os.path.join(root_path, "middleFiles")
-model_path = modelFolder = os.path.join(fileFolder, "bailiRes", "wholeDataset3s_new", "modelRes3s")
+model_path = "C:/Users/baili/Documents/GitHub/Drone_project/bailiRes/wholeDataset3s_new/modelRes3s"
 model_list = ["CNN", "ResNet"]
-model_res_path = os.path.join(model_path, "modelRes3s")
+model_res_path = os.path.join(root_path, "modelRes3s")
 os.makedirs(model_res_path, exist_ok=True)
 
 # ResNet_model = torch.load(ResNetPath, map_location=device)
@@ -59,13 +72,14 @@ for model_type in model_list:
     res_df = pd.DataFrame(columns=['traj_len', 'videoName', 'num_0', 'ratio_0', 'num_1', 'ratio_1', 'num_2', 'ratio_2'])
     for trajLen in trajLenList:
         print(f"++ trajLen: {trajLen}")
-        pre_model = torch.load(os.path.join(model_path, model_type, 'gray_'+trajLen+'.pth'), map_location=device)
+        pre_model = torch.load(os.path.join(model_path, model_type, 'gray_'+trajLen+'_model.pth'), map_location=device)
         pre_model.eval()
-        folders = os.listdir(middleFilePath)
+        middleFilePathTraj = os.path.join(middleFilePath, trajLen)
+        folders = os.listdir(middleFilePathTraj)
         print(f"**** Found {len(folders)} folders:")
         for folder in folders:
             print("###### Predicting for folder: ", folder)
-            gray_img_folder = os.path.join(middleFilePath, folder, "gray")
+            gray_img_folder = os.path.join(middleFilePathTraj, folder, "gray")
 
             testset = MyDataset(txt=gray_img_folder, transform=transforms.ToTensor())
             testloader = DataLoader(dataset=testset, batch_size=64, shuffle=False)
@@ -115,7 +129,7 @@ for model_type in model_list:
                 ratio_2
             ]
             # print(f"Ratios for {original_filename_split}: 0: {ratio_0}, 1: {ratio_1}, 2: {ratio_2}\n")
-    res_df.to_csv(os.path.join(model_res_folder, model_type+'_'+'results.csv'), index=True)
+    res_df.to_csv(os.path.join(model_res_path, model_type+'_'+'results.csv'), index=True)
 
 
 

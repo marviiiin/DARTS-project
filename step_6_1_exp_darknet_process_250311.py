@@ -40,11 +40,11 @@ videoFolder = os.path.join(rootPath, "videos")
 
 # Choose all files or an individual file
 # Choose all files
-videoFiles = os.listdir(videoFolder)
+videoFiles = os.listdir(os.path.join(videoFolder, "trajLen_3"))
 if('.DS_Store' in videoFiles):
     videoFiles.remove('.DS_Store')
 # Choose an individual file
-# videoFiles = ["right-9_19_22_Bearss_Ave_I_275_S_Ramp4.mp4"]
+# videoFiles = ["20240417_141527-Omission.mp4"]
     
 for original_filename in videoFiles:
     background_direction = original_filename.split('-')[1]
@@ -78,7 +78,7 @@ for original_filename in videoFiles:
     final_command = 'cmd /c ' + command
     # print(file)
     print(final_command)
-    os.system(str(final_command))
+    # os.system(str(final_command))
     
     # Give the command some time to finish
     print(f'Darknet is finished with video: {original_filename}\n')
