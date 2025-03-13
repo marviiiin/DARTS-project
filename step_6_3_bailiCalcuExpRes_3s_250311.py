@@ -33,8 +33,8 @@ os.chdir(root_path)
 trajLenList = ["trajLen_3", "trajLen_5", "trajLen_10", "trajLen_15", "trajLen_20"]
 middleFilePath = os.path.join(root_path, "middleFiles")
 model_path = "C:/Users/baili/Documents/GitHub/Drone_project/bailiRes/wholeDataset3s_new/modelRes3s"
-# model_list = ["CNN_previous", "ResNet", "CNN_simple", "CNN_multiple", "CNN_CBAM"]
-model_list = ["CNN_CBAM"]
+# model_list = ["CNN_previous", "ResNet", "CNN_simple", "CNN_multiple", "CNN_CBAM", "CNN"]
+model_list = ["CNN"]
 model_res_path = os.path.join(root_path, "modelRes3s")
 os.makedirs(model_res_path, exist_ok=True)
 
