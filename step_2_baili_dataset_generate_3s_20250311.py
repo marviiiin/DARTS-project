@@ -356,7 +356,8 @@ def video_folder_processing(videoFolder, rootPath, traj_len, darknetResFolder, s
 
 filePath = os.path.abspath(os.path.dirname(__file__)) + "/"
 rootPath = os.path.join(filePath, "bailiRes", "wholeDataset3s_new")
-videoPath = 'C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/baili_new_dataset/'
+# videoPath = 'C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/baili_new_dataset/'
+videoPath = 'C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/baili_new_dataset_new_added/'
 
 video_frame = 25
 video_width = 640

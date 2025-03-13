@@ -42,7 +42,8 @@ os.chdir(datasetFolder)
 print(f"current workspace: {os.getcwd()}")
 modelFolder = os.path.join(fileFolder, "bailiRes", "wholeDataset3s_new", "modelRes3s", "CNN") # os.getcwd() + '\\bailiRes\\CNNFigs\\'
 os.makedirs(modelFolder, exist_ok=True)
-imageTypes = ["gray", "RGB"]
+# imageTypes = ["gray", "RGB"]
+imageTypes = ["gray"]
 datasetNames = ['trajLen_3', 'trajLen_5', 'trajLen_10', 'trajLen_15', 'trajLen_20']
 figureNames = {'trajLen_3': "3s trajectory duration", 'trajLen_5': "5s trajectory duration",
                   'trajLen_10': "10s trajectory duration", 'trajLen_15': "15s trajectory duration",
@@ -51,290 +52,131 @@ durationDict = {'trajLen_3': 3, 'trajLen_5': 5,
                   'trajLen_10': 10, 'trajLen_15': 15,
                   'trajLen_20': 20}
 
-horizontal_only_flag = False
+# 非对称多尺度卷积模块（水平方向敏感）
+class MultiScaleConv(nn.Module):
+    def __init__(self, in_channels, out_channels):
+        super().__init__()
+        # 分支数从4增加到5，需确保 out_channels 能被5整除
+        assert out_channels % 5 == 0, "out_channels must be divisible by 5"
+        
+        # ----------------------------
+        # 分支1：1x1卷积（通道调整）
+        # ----------------------------
+        self.branch1 = nn.Sequential(
+            nn.Conv2d(in_channels, out_channels//5, kernel_size=3, padding=1),  # 3x3卷积，保持空间尺寸不变
+            nn.ReLU(inplace=True)
+        )
+        
+        # ----------------------------
+        # 分支2：水平1x3卷积（短线段）
+        # ----------------------------
+        self.branch_h3 = nn.Sequential(
+            nn.Conv2d(in_channels, out_channels//5, kernel_size=(3,5), padding=(1,2)),  # 保持宽度不变
+            nn.ReLU(inplace=True)
+        )
+        
+        # ----------------------------
+        # 分支3：水平1x5卷积（中长线段）
+        # ----------------------------
+        self.branch_h5 = nn.Sequential(
+            nn.Conv2d(in_channels, out_channels//5, kernel_size=(3,9), padding=(1,4)),  # padding=(0,2)
+            nn.ReLU(inplace=True)
+        )
+        
+        # ----------------------------
+        # 分支4：水平1x7卷积（长线段）
+        # ----------------------------
+        self.branch_h7 = nn.Sequential(
+            nn.Conv2d(in_channels, out_channels//5, kernel_size=(3,21), padding=(1,10)),  # 修正为 (0,3)
+            nn.ReLU(inplace=True)
+        )
+        
+        # ----------------------------
+        # 分支5：池化 + 1x1卷积
+        # ----------------------------
+        self.branch_pool = nn.Sequential(
+            nn.MaxPool2d(kernel_size=3, stride=1, padding=1),
+            nn.Conv2d(in_channels, out_channels//5, kernel_size=1),
+            nn.ReLU(inplace=True)
+        )
 
-if not horizontal_only_flag:
-    # 非对称多尺度卷积模块（水平方向敏感）
-    class MultiScaleConv(nn.Module):
-        def __init__(self, in_channels, out_channels):
-            super().__init__()
-            # 分支数从4增加到5，需确保 out_channels 能被5整除
-            assert out_channels % 5 == 0, "out_channels must be divisible by 5"
-            
-            # ----------------------------
-            # 分支1：1x1卷积（通道调整）
-            # ----------------------------
-            self.branch1 = nn.Sequential(
-                nn.Conv2d(in_channels, out_channels//5, kernel_size=1),
-                nn.ReLU(inplace=True)
-            )
-            
-            # ----------------------------
-            # 分支2：水平1x3卷积（短线段）
-            # ----------------------------
-            self.branch_h3 = nn.Sequential(
-                nn.Conv2d(in_channels, out_channels//5, kernel_size=(1,3), padding=(0,1)),  # 保持宽度不变
-                nn.ReLU(inplace=True)
-            )
-            
-            # ----------------------------
-            # 分支3：水平1x5卷积（中长线段）
-            # ----------------------------
-            self.branch_h5 = nn.Sequential(
-                nn.Conv2d(in_channels, out_channels//5, kernel_size=(1,5), padding=(0,2)),  # padding=(0,2)
-                nn.ReLU(inplace=True)
-            )
-            
-            # ----------------------------
-            # 分支4：水平1x7卷积（长线段）
-            # ----------------------------
-            self.branch_h7 = nn.Sequential(
-                nn.Conv2d(in_channels, out_channels//5, kernel_size=(1,7), padding=(0,3)),  # 修正为 (0,3)
-                nn.ReLU(inplace=True)
-            )
-            
-            # ----------------------------
-            # 分支5：池化 + 1x1卷积
-            # ----------------------------
-            self.branch_pool = nn.Sequential(
-                nn.MaxPool2d(kernel_size=3, stride=1, padding=1),
-                nn.Conv2d(in_channels, out_channels//5, kernel_size=1),
-                nn.ReLU(inplace=True)
-            )
+    def forward(self, x):
+        b1 = self.branch1(x)          # [batch, out//5, H, W]
+        bh3 = self.branch_h3(x)       # [batch, out//5, H, W]
+        bh5 = self.branch_h5(x)       # [batch, out//5, H, W]
+        bh7 = self.branch_h7(x)       # [batch, out//5, H, W]
+        bpool = self.branch_pool(x)   # [batch, out//5, H, W]
+        return torch.cat([b1, bh3, bh5, bh7, bpool], dim=1)  # 总通道数: out
 
-        def forward(self, x):
-            b1 = self.branch1(x)          # [batch, out//5, H, W]
-            bh3 = self.branch_h3(x)       # [batch, out//5, H, W]
-            bh5 = self.branch_h5(x)       # [batch, out//5, H, W]
-            bh7 = self.branch_h7(x)       # [batch, out//5, H, W]
-            bpool = self.branch_pool(x)   # [batch, out//5, H, W]
-            return torch.cat([b1, bh3, bh5, bh7, bpool], dim=1)  # 总通道数: out
+class Net(torch.nn.Module):
+    def __init__(self):
+        super(Net, self).__init__()
+        # ----------------------------------------
+        # 修改点1：调整 MultiScaleConv 输出通道数为5的倍数
+        # ----------------------------------------
+        self.conv1 = torch.nn.Sequential(
+            MultiScaleConv(3, 30),  # 30 = 5*6 → 每个分支输出6通道
+            torch.nn.MaxPool2d(2)   # 输出尺寸: 224→112
+        )
+        self.conv2 = torch.nn.Sequential(
+            MultiScaleConv(30, 60),  # 60 = 5*12 → 输入通道30，输出60
+            torch.nn.MaxPool2d(2)    # 输出尺寸: 112→56
+        )
+        # ----------------------------------------
+        # 修改点2：调整 conv3 的输入通道数为60（与conv2输出一致）
+        # ----------------------------------------
+        self.conv3 = torch.nn.Sequential(
+            torch.nn.Conv2d(60, 60, kernel_size=3, padding=1),  # 输入输出均为60
+            torch.nn.ReLU()
+        )
+        # ----------------------------------------
+        # 修改点3：调整跳跃连接的通道适配层（输入30→输出60）
+        # ----------------------------------------
+        self.skip_conv = nn.Conv2d(30, 60, kernel_size=1)  # 原为32→64
+        # ----------------------------------------
+        # 修改点4：调整全连接层输入维度为60*2=120
+        # ----------------------------------------
+        self.gap = nn.AdaptiveAvgPool2d(1)
+        self.gmp = nn.AdaptiveMaxPool2d(1)
+        self.dense = nn.Sequential(
+            nn.Linear(60*2, 256),  # 原为64*2=128 → 现为60*2=120
+            nn.ReLU(),
+            nn.Dropout(0.5),
+            nn.Linear(256, 3)
+        )
+        self.channel_att = nn.Sequential(
+            nn.AdaptiveAvgPool2d(1),
+            nn.Conv2d(60, 60//4, kernel_size=1),
+            nn.ReLU(),
+            nn.Conv2d(60//4, 60, kernel_size=1),
+            nn.Sigmoid()
+        )
 
-    class Net(torch.nn.Module):
-        def __init__(self):
-            super(Net, self).__init__()
-            # ----------------------------------------
-            # 修改点1：调整 MultiScaleConv 输出通道数为5的倍数
-            # ----------------------------------------
-            self.conv1 = torch.nn.Sequential(
-                MultiScaleConv(3, 30),  # 30 = 5*6 → 每个分支输出6通道
-                torch.nn.MaxPool2d(2)   # 输出尺寸: 224→112
-            )
-            self.conv2 = torch.nn.Sequential(
-                MultiScaleConv(30, 60),  # 60 = 5*12 → 输入通道30，输出60
-                torch.nn.MaxPool2d(2)    # 输出尺寸: 112→56
-            )
-            # ----------------------------------------
-            # 修改点2：调整 conv3 的输入通道数为60（与conv2输出一致）
-            # ----------------------------------------
-            self.conv3 = torch.nn.Sequential(
-                torch.nn.Conv2d(60, 60, kernel_size=3, padding=1),  # 输入输出均为60
-                torch.nn.ReLU()
-            )
-            # ----------------------------------------
-            # 修改点3：调整跳跃连接的通道适配层（输入30→输出60）
-            # ----------------------------------------
-            self.skip_conv = nn.Conv2d(30, 60, kernel_size=1)  # 原为32→64
-            # ----------------------------------------
-            # 修改点4：调整全连接层输入维度为60*2=120
-            # ----------------------------------------
-            self.gap = nn.AdaptiveAvgPool2d(1)
-            self.gmp = nn.AdaptiveMaxPool2d(1)
-            self.dense = nn.Sequential(
-                nn.Linear(60*2, 256),  # 原为64*2=128 → 现为60*2=120
-                nn.ReLU(),
-                nn.Dropout(0.5),
-                nn.Linear(256, 3)
-            )
-            self.channel_att = nn.Sequential(
-                nn.AdaptiveAvgPool2d(1),
-                nn.Conv2d(60, 60//4, kernel_size=1),
-                nn.ReLU(),
-                nn.Conv2d(60//4, 60, kernel_size=1),
-                nn.Sigmoid()
-            )
+    def forward(self, x):
+        # 前向传播逻辑保持不变，自动适配新通道数
+        conv1_out = self.conv1(x)          # [batch,30,112,112]
+        conv2_out = self.conv2(conv1_out)  # [batch,60,56,56]
+        conv3_out = self.conv3(conv2_out)  # [batch,60,56,56]
+        
+        # 跳跃连接（通道适配 + 下采样）
+        conv1_adapted = self.skip_conv(F.interpolate(conv1_out, scale_factor=0.5))  # [batch,60,56,56]
+        # fused = conv1_adapted + conv3_out  # [batch,60,56,56]
+        fused = conv1_adapted * self.channel_att(conv3_out) + conv3_out  # [batch,60,56,56]
+        
+        # 混合池化
+        gap = self.gap(fused)  # [batch,60,1,1]
+        gmp = self.gmp(fused)  # [batch,60,1,1]
+        pooled = torch.cat([gap, gmp], dim=1)  # [batch,120,1,1]
+        flattened = pooled.view(pooled.size(0), -1)  # [batch,120]
+        out = self.dense(flattened)  # [batch,3]
+        return out
 
-        def forward(self, x):
-            # 前向传播逻辑保持不变，自动适配新通道数
-            conv1_out = self.conv1(x)          # [batch,30,112,112]
-            conv2_out = self.conv2(conv1_out)  # [batch,60,56,56]
-            conv3_out = self.conv3(conv2_out)  # [batch,60,56,56]
-            
-            # 跳跃连接（通道适配 + 下采样）
-            conv1_adapted = self.skip_conv(F.interpolate(conv1_out, scale_factor=0.5))  # [batch,60,56,56]
-            # fused = conv1_adapted + conv3_out  # [batch,60,56,56]
-            fused = conv1_adapted * self.channel_att(conv3_out) + conv3_out  # [batch,60,56,56]
-            
-            # 混合池化
-            gap = self.gap(fused)  # [batch,60,1,1]
-            gmp = self.gmp(fused)  # [batch,60,1,1]
-            pooled = torch.cat([gap, gmp], dim=1)  # [batch,120,1,1]
-            flattened = pooled.view(pooled.size(0), -1)  # [batch,120]
-            out = self.dense(flattened)  # [batch,3]
-            return out
-
-    def convert_to_rgb(image):
-        return image.convert('RGB') if image.mode == 'RGBA' else image
-    transform = transforms.Compose([
-        transforms.Lambda(convert_to_rgb),
-        transforms.ToTensor()
-    ])
-
-else:
-###############################################################################  Only Horizontal #####################################################################
-    class HorizontalMultiScaleConv(nn.Module):
-        def __init__(self, in_channels, out_channels):
-            super().__init__()
-            assert out_channels % 4 == 0, "out_channels must be divisible by 4"
-            
-            # 分支1：水平1x3卷积（短线段）
-            self.branch_h3 = nn.Sequential(
-                nn.Conv2d(in_channels, out_channels//4, kernel_size=(1,3), padding=(0,1)),
-                nn.ReLU(inplace=True)
-            )
-            
-            # 分支2：水平1x5卷积（中长线段）
-            self.branch_h5 = nn.Sequential(
-                nn.Conv2d(in_channels, out_channels//4, kernel_size=(1,5), padding=(0,2)),
-                nn.ReLU(inplace=True)
-            )
-            
-            # 分支3：水平1x7卷积（长线段）
-            self.branch_h7 = nn.Sequential(
-                nn.Conv2d(in_channels, out_channels//4, kernel_size=(1,7), padding=(0,3)),
-                nn.ReLU(inplace=True)
-            )
-            
-            # 分支4：水平方向最大池化
-            self.branch_pool = nn.Sequential(
-                nn.MaxPool2d(kernel_size=(1,5), stride=1, padding=(0,2)),
-                nn.Conv2d(in_channels, out_channels//4, kernel_size=1),
-                nn.ReLU(inplace=True)
-            )
-
-        def forward(self, x):
-            bh3 = self.branch_h3(x)
-            bh5 = self.branch_h5(x)
-            bh7 = self.branch_h7(x)
-            bpool = self.branch_pool(x)
-            return torch.cat([bh3, bh5, bh7, bpool], dim=1)
-
-    class Net(torch.nn.Module):
-        def __init__(self):
-            super(Net, self).__init__()
-            # ----------------------------
-            # 1. 输入层适配单通道
-            # ----------------------------
-            self.conv1 = torch.nn.Sequential(
-                HorizontalMultiScaleConv(1, 32),  # 输入通道从3改为1
-                torch.nn.MaxPool2d(2)             # 224 → 112
-            )
-            # ----------------------------
-            # 2. 中间层通道匹配
-            # ----------------------------
-            self.conv2 = torch.nn.Sequential(
-                HorizontalMultiScaleConv(32, 64),  # 输入32 → 输出64
-                torch.nn.MaxPool2d(2)              # 112 → 56
-            )
-            self.conv3 = torch.nn.Sequential(
-                torch.nn.Conv2d(64, 64, kernel_size=3, padding=1),  # 输入输出64
-                torch.nn.ReLU()
-            )
-            # ----------------------------
-            # 3. 跳跃连接适配
-            # ----------------------------
-            self.skip_conv = nn.Conv2d(32, 64, kernel_size=1)  # 输入32 → 输出64
-            
-            # ----------------------------
-            # 4. 注意力机制修正
-            # ----------------------------
-            self.channel_att = nn.Sequential(
-                nn.AdaptiveAvgPool2d(1),
-                nn.Conv2d(64, 64//4, kernel_size=1),  # 输入64 → 输出16
-                nn.ReLU(),
-                nn.Conv2d(16, 64, kernel_size=1),     # 输入16 → 输出64
-                nn.Sigmoid()
-            )
-            
-            # ----------------------------
-            # 5. 分类层（无需修改）
-            # ----------------------------
-            self.gap = nn.AdaptiveAvgPool2d(1)
-            self.gmp = nn.AdaptiveMaxPool2d(1)
-            self.dense = nn.Sequential(
-                nn.Linear(64*2, 256),  # 输入128 → 输出256
-                nn.ReLU(),
-                nn.Dropout(0.5),
-                nn.Linear(256, 3)       # 最终分类
-            )
-
-        def forward(self, x):
-            conv1_out = self.conv1(x)          # [batch,32,112,112]
-            conv2_out = self.conv2(conv1_out)  # [batch,64,56,56]
-            conv3_out = self.conv3(conv2_out)  # [batch,64,56,56]
-            
-            # 跳跃连接 + 通道注意力
-            conv1_adapted = self.skip_conv(F.interpolate(conv1_out, scale_factor=0.5))  # [batch,64,56,56]
-            attention = self.channel_att(conv3_out)  # [batch,64,1,1]
-            fused = conv1_adapted * attention + conv3_out  # [batch,64,56,56]
-            
-            # 混合池化
-            gap = self.gap(fused)        # [batch,64,1,1]
-            gmp = self.gmp(fused)        # [batch,64,1,1]
-            pooled = torch.cat([gap, gmp], dim=1)  # [batch,128,1,1]
-            flattened = pooled.view(pooled.size(0), -1)  # [batch,128]
-            out = self.dense(flattened)  # [batch,3]
-            return out
-
-    # ----------------------------
-    # 1. 竖直干扰抑制滤波器 (预处理)
-    # ----------------------------
-    class GrayscaleVerticalSuppress:
-        def __init__(self, suppress_strength=5.0):
-            """
-            抑制竖直方向线段的预处理滤波器
-            :param suppress_strength: 抑制强度 (3~10)
-            """
-            self.suppress = suppress_strength
-            self.sobel_v_kernel = torch.tensor([
-                [[[-1, 0, 1], 
-                [-2, 0, 2], 
-                [-1, 0, 1]]]  # 竖直Sobel核
-            ], dtype=torch.float32)  # [1,1,3,3]
-
-        def __call__(self, img_tensor):
-            """
-            :param img_tensor: 输入单通道灰度图 [1, H, W], 值域 [0,1]
-            :return: 抑制竖直干扰后的图像 [1, H, W]
-            """
-            # 检测竖直线段
-            vertical_edges = F.conv2d(img_tensor.unsqueeze(0), 
-                                    self.sobel_v_kernel, 
-                                    padding=1).squeeze(0)
-            edge_magnitude = torch.abs(vertical_edges)
-            
-            # 生成抑制掩码
-            mask = 1.0 - torch.sigmoid(edge_magnitude * self.suppress)
-            
-            # 应用掩码并保持值域
-            filtered = img_tensor * mask
-            return filtered
-
-    # -----------------ready the dataset--------------------------
-    # 定义图像转换
-    def convert_to_grayscale(image):
-        """ 统一转为单通道灰度图 """
-        if image.mode == 'RGBA':
-            # 处理带透明通道的图像：移除 Alpha 通道
-            image = image.convert('RGB')
-        return image.convert('L')  # 转为单通道
-    transform = transforms.Compose([
-        transforms.Lambda(convert_to_grayscale),  # 单通道
-        transforms.Resize((224, 224)),
-        transforms.ToTensor(),                    # 输出形状 [1, 224, 224]
-        GrayscaleVerticalSuppress(suppress_strength=5.0),  # 自定义滤波（单通道输入）
-        transforms.Normalize([0.5], [0.5])        # 单通道归一化
-    ])
+def convert_to_rgb(image):
+    return image.convert('RGB') if image.mode == 'RGBA' else image
+transform = transforms.Compose([
+    transforms.Lambda(convert_to_rgb),
+    transforms.ToTensor()
+])
 
 test_df = pd.DataFrame(columns=["Image_Type", "Trajectory_Duration", "Loss", "Accuracy", "Precision", "Recall", "F1-score", "AUC-ROC"])
 test_df_idx = 0

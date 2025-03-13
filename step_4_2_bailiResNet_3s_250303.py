@@ -40,7 +40,8 @@ os.chdir(datasetFolder)
 print(f"current workspace: {os.getcwd()}")
 modelFolder = os.path.join(fileFolder, "bailiRes", "wholeDataset3s_new", "modelRes3s", "ResNet") # os.getcwd() + '\\bailiRes\\CNNFigs\\'
 os.makedirs(modelFolder, exist_ok=True)
-imageTypes = ["gray", "RGB"]
+# imageTypes = ["gray", "RGB"]
+imageTypes = ["gray"]
 datasetNames = ['trajLen_3', 'trajLen_5', 'trajLen_10', 'trajLen_15', 'trajLen_20']
 figureNames = {'trajLen_3': "3s trajectory duration", 'trajLen_5': "5s trajectory duration",
                   'trajLen_10': "10s trajectory duration", 'trajLen_15': "15s trajectory duration",

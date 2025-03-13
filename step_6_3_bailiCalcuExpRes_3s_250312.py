@@ -2,6 +2,7 @@ import pandas as pd
 import numpy as np
 import os, sys
 import csv
+import cv2
 import matplotlib.pyplot as plt
 import matplotlib
 from PIL import Image
@@ -73,6 +74,26 @@ class GrayscaleVerticalSuppress:
         filtered = img_tensor * mask
         return filtered
 
+class DotEnhance:
+    """ 通过形态学操作强化点状特征 """
+    def __init__(self, kernel_size=3):
+        self.kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (kernel_size, kernel_size))
+    
+    def __call__(self, img_tensor):
+        # 转为 numpy 处理
+        img_np = img_tensor.squeeze().numpy() * 255  # [H,W], 值域 [0,255]
+        img_np = img_np.astype(np.uint8)
+        
+        # 开运算：先腐蚀后膨胀，去除细小线段，保留点状结构
+        opened = cv2.morphologyEx(img_np, cv2.MORPH_OPEN, self.kernel)
+        
+        # 高斯模糊增强点状对比度
+        blurred = cv2.GaussianBlur(opened, (5,5), 0)
+        
+        # 转回 tensor
+        enhanced = torch.from_numpy(blurred / 255.0).float().unsqueeze(0)  # [1,H,W]
+        return enhanced
+
 # -----------------ready the dataset--------------------------
 # 定义图像转换
 def convert_to_grayscale(image):
@@ -87,6 +108,7 @@ transform = transforms.Compose([
     transforms.Resize((224, 224)),
     transforms.ToTensor(),                    # 输出形状 [1, 224, 224]
     GrayscaleVerticalSuppress(suppress_strength=5.0),  # 自定义滤波（单通道输入）
+    DotEnhance(kernel_size=3),  # 形态学操作增强点状特征
     transforms.Normalize([0.5], [0.5])        # 单通道归一化
 ])
 

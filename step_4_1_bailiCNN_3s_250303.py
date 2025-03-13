@@ -38,9 +38,10 @@ fileFolder = os.path.abspath(os.path.dirname(__file__))
 datasetFolder = os.path.join(fileFolder, "bailiRes", "wholeDataset3s_new", "dataset3s")
 os.chdir(datasetFolder)
 print(f"current workspace: {os.getcwd()}")
-modelFolder = os.path.join(fileFolder, "bailiRes", "wholeDataset3s_new", "modelRes3s", "CNN") # os.getcwd() + '\\bailiRes\\CNNFigs\\'
+modelFolder = os.path.join(fileFolder, "bailiRes", "wholeDataset3s_new", "modelRes3s", "CNN_simple") # os.getcwd() + '\\bailiRes\\CNNFigs\\'
 os.makedirs(modelFolder, exist_ok=True)
-imageTypes = ["gray", "RGB"]
+# imageTypes = ["gray", "RGB"]
+imageTypes = ["gray"]
 datasetNames = ['trajLen_3', 'trajLen_5', 'trajLen_10', 'trajLen_15', 'trajLen_20']
 figureNames = {'trajLen_3': "3s trajectory duration", 'trajLen_5': "5s trajectory duration",
                   'trajLen_10': "10s trajectory duration", 'trajLen_15': "15s trajectory duration",
@@ -66,8 +67,12 @@ class Net(torch.nn.Module):
             torch.nn.ReLU(),
             torch.nn.MaxPool2d(2)
         )
+        self.conv4 = torch.nn.Sequential(
+            torch.nn.MaxPool2d(2),
+        )
         self.dense = torch.nn.Sequential(
-            torch.nn.Linear(64 * 28 * 28, 1024),    # 224x224
+            # torch.nn.Linear(64 * 28 * 28, 1024),    # 224x224
+            torch.nn.Linear(64 * 14 * 14, 1024),        # 112x112
             # torch.nn.Linear(64 * 7 * 7, 1024),        # 56x56
             torch.nn.ReLU(),
             torch.nn.Dropout(0.5),
@@ -85,7 +90,8 @@ class Net(torch.nn.Module):
         conv2_out = self.conv2(conv1_out)
         # res = conv2_out.view(conv2_out.size(0), -1)
         conv3_out = self.conv3(conv2_out)
-        res = conv3_out.view(conv3_out.size(0), -1)
+        conv4_out = self.conv4(conv3_out)
+        res = conv4_out.view(conv4_out.size(0), -1)
         out = self.dense(res)
         return out
 
