@@ -35,10 +35,10 @@ random_seed = 7
 setup_seed(random_seed)
 
 fileFolder = os.path.abspath(os.path.dirname(__file__))
-datasetFolder = os.path.join(fileFolder, "bailiRes", "wholeDataset3s_new", "dataset3s")
+datasetFolder = os.path.join(fileFolder, "bailiRes", "wholeDataset3s_new_56px", "dataset3s")
 os.chdir(datasetFolder)
 print(f"current workspace: {os.getcwd()}")
-modelFolder = os.path.join(fileFolder, "bailiRes", "wholeDataset3s_new", "modelRes3s", "CNN_simple") # os.getcwd() + '\\bailiRes\\CNNFigs\\'
+modelFolder = os.path.join(fileFolder, "bailiRes", "wholeDataset3s_new_56px", "modelRes3s", "CNN_simple") # os.getcwd() + '\\bailiRes\\CNNFigs\\'
 os.makedirs(modelFolder, exist_ok=True)
 # imageTypes = ["gray", "RGB"]
 imageTypes = ["gray"]
@@ -56,24 +56,26 @@ class Net(torch.nn.Module):
         self.conv1 = torch.nn.Sequential(
             torch.nn.Conv2d(3, 32, 3, 1, 1),
             torch.nn.ReLU(),
-            torch.nn.MaxPool2d(2))
+            torch.nn.AvgPool2d(2)
+        )
         self.conv2 = torch.nn.Sequential(
             torch.nn.Conv2d(32, 64, 3, 1, 1),
             torch.nn.ReLU(),
-            torch.nn.MaxPool2d(2)
+            torch.nn.AvgPool2d(2)
         )
         self.conv3 = torch.nn.Sequential(
             torch.nn.Conv2d(64, 64, 3, 1, 1),
             torch.nn.ReLU(),
-            torch.nn.MaxPool2d(2)
+            torch.nn.AvgPool2d(2)
         )
         self.conv4 = torch.nn.Sequential(
-            torch.nn.MaxPool2d(2),
+            torch.nn.AvgPool2d(2),
         )
         self.dense = torch.nn.Sequential(
             # torch.nn.Linear(64 * 28 * 28, 1024),    # 224x224
-            torch.nn.Linear(64 * 14 * 14, 1024),        # 112x112
-            # torch.nn.Linear(64 * 7 * 7, 1024),        # 56x56
+            # torch.nn.Linear(64 * 14 * 14, 1024),        # 112x112
+            torch.nn.Linear(64 * 7 * 7, 1024),        # 56x56
+            # torch.nn.Linear(64*56*56, 1024),
             torch.nn.ReLU(),
             torch.nn.Dropout(0.5),
             torch.nn.Linear(1024, 512),
@@ -90,8 +92,8 @@ class Net(torch.nn.Module):
         conv2_out = self.conv2(conv1_out)
         # res = conv2_out.view(conv2_out.size(0), -1)
         conv3_out = self.conv3(conv2_out)
-        conv4_out = self.conv4(conv3_out)
-        res = conv4_out.view(conv4_out.size(0), -1)
+        # conv3_out = self.conv4(conv3_out)
+        res = conv3_out.view(conv3_out.size(0), -1)
         out = self.dense(res)
         return out
 

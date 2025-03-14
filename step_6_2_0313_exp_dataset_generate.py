@@ -381,10 +381,18 @@ trajectory_len_list = [video_frame*3, video_frame*5, video_frame*10, video_frame
 videoStartSkip = {}
 
 if __name__ == '__main__':
+
+    # # main process verification
+    # videoFolder = os.path.join(videoPath, "trajLen_3")
+    # traj_len = video_frame*3
+    # darknetResFolder = os.path.join(rootPath, "darknetRes", "trajLen_3")
+    # video_folder_processing(videoFolder, rootPath, traj_len, darknetResFolder, speed_background_dict, detect_interval, video_frame, video_width, video_height, 
+    #                                             incidentTimePeriodWITHDirection, congestionTimePeriodWITHDirection, videoStartSkip)
+
     # 在这里创建并启动进程
     process_futures = []
     with concurrent.futures.ProcessPoolExecutor(max_workers=5) as executor_process:
-        for traj_len in trajectory_len_list:
+        for traj_len in [video_frame*20]:# trajectory_len_list:
             videoFolder = os.path.join(videoPath, f"trajLen_{int(traj_len/video_frame)}")
             darknetResFolder = os.path.join(rootPath, "darknetRes", f"trajLen_{int(traj_len/video_frame)}")
             print("Processing trajectory length with: %d" % traj_len)

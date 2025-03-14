@@ -28,13 +28,13 @@ random_seed = 7
 setup_seed(random_seed)
 
 full_path = os.path.dirname(os.path.realpath(__file__))
-root_path = "C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/ExperimentProcess/"
+root_path = "C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/ExperimentProcess_56px/"
 os.chdir(root_path)
 trajLenList = ["trajLen_3", "trajLen_5", "trajLen_10", "trajLen_15", "trajLen_20"]
 middleFilePath = os.path.join(root_path, "middleFiles")
-model_path = "C:/Users/baili/Documents/GitHub/Drone_project/bailiRes/wholeDataset3s_new/modelRes3s"
-# model_list = ["CNN_previous", "ResNet", "CNN_simple", "CNN_multiple", "CNN_CBAM", "CNN"]
-model_list = ["CNN"]
+model_path = "C:/Users/baili/Documents/GitHub/Drone_project/bailiRes/wholeDataset3s_new_56px/modelRes3s"
+# model_list = ["CNN_previous", "ResNet", "CNN_simple", "CNN_multiple", "CNN_CBAM", "CNN_best", "CNN_refined", "ViT", "CNN_matrix_cbam"]
+model_list = ["CNN_no5x5_kern5"]
 model_res_path = os.path.join(root_path, "modelRes3s")
 os.makedirs(model_res_path, exist_ok=True)
 

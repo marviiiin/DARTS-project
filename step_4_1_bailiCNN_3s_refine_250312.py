@@ -40,7 +40,7 @@ fileFolder = os.path.abspath(os.path.dirname(__file__))
 datasetFolder = os.path.join(fileFolder, "bailiRes", "wholeDataset3s_new", "dataset3s")
 os.chdir(datasetFolder)
 print(f"current workspace: {os.getcwd()}")
-modelFolder = os.path.join(fileFolder, "bailiRes", "wholeDataset3s_new", "modelRes3s", "CNN") # os.getcwd() + '\\bailiRes\\CNNFigs\\'
+modelFolder = os.path.join(fileFolder, "bailiRes", "wholeDataset3s_new", "modelRes3s", "CNN_refined") # os.getcwd() + '\\bailiRes\\CNNFigs\\'
 os.makedirs(modelFolder, exist_ok=True)
 # imageTypes = ["gray", "RGB"]
 imageTypes = ["gray"]
@@ -52,124 +52,192 @@ durationDict = {'trajLen_3': 3, 'trajLen_5': 5,
                   'trajLen_10': 10, 'trajLen_15': 15,
                   'trajLen_20': 20}
 
-# 非对称多尺度卷积模块（水平方向敏感）
+# ---------------------------
+# CBAM 注意力模块（通道 + 空间）
+# ---------------------------
+class CBAM(nn.Module):
+    def __init__(self, in_channel, reduction=8, kernel_size=7):
+        super(CBAM, self).__init__()
+        # 通道注意力部分
+        self.avg_pool = nn.AdaptiveAvgPool2d(1)
+        self.max_pool = nn.AdaptiveMaxPool2d(1)
+        self.mlp = nn.Sequential(
+            nn.Linear(in_channel, in_channel // reduction, bias=False),
+            nn.ReLU(),
+            nn.Linear(in_channel // reduction, in_channel, bias=False)
+        )
+        self.sigmoid = nn.Sigmoid()
+        # 空间注意力部分
+        self.spatial_conv = nn.Conv2d(2, 1, kernel_size, padding=kernel_size//2, bias=False)
+
+    def forward(self, x):
+        b, c, h, w = x.size()
+        # 通道注意力
+        avg_out = self.mlp(self.avg_pool(x).view(b, c))
+        max_out = self.mlp(self.max_pool(x).view(b, c))
+        channel_attn = self.sigmoid(avg_out + max_out).view(b, c, 1, 1)
+        x_out = x * channel_attn
+        # 空间注意力
+        avg_pool_spatial = torch.mean(x_out, dim=1, keepdim=True)
+        max_pool_spatial, _ = torch.max(x_out, dim=1, keepdim=True)
+        spatial_attn = self.sigmoid(self.spatial_conv(torch.cat([avg_pool_spatial, max_pool_spatial], dim=1)))
+        out = x_out * spatial_attn
+        return out
+
+# ---------------------------
+# 多尺度多方向卷积模块，新增 5×5 分支
+# ---------------------------
 class MultiScaleConv(nn.Module):
     def __init__(self, in_channels, out_channels):
-        super().__init__()
-        # 分支数从4增加到5，需确保 out_channels 能被5整除
-        assert out_channels % 5 == 0, "out_channels must be divisible by 5"
-        
-        # ----------------------------
-        # 分支1：1x1卷积（通道调整）
-        # ----------------------------
-        self.branch1 = nn.Sequential(
-            nn.Conv2d(in_channels, out_channels//5, kernel_size=3, padding=1),  # 3x3卷积，保持空间尺寸不变
+        super(MultiScaleConv, self).__init__()
+        # 7个分支，确保 out_channels 能被7整除
+        assert out_channels % 7 == 0, "out_channels must be divisible by 7"
+        branch_channels = out_channels // 7
+
+        # 分支1：1×1 卷积
+        self.branch_1x1 = nn.Sequential(
+            nn.Conv2d(in_channels, branch_channels, kernel_size=1, padding=0),
             nn.ReLU(inplace=True)
         )
-        
-        # ----------------------------
-        # 分支2：水平1x3卷积（短线段）
-        # ----------------------------
+        # 分支2：水平 1×3 卷积
         self.branch_h3 = nn.Sequential(
-            nn.Conv2d(in_channels, out_channels//5, kernel_size=(3,5), padding=(1,2)),  # 保持宽度不变
+            nn.Conv2d(in_channels, branch_channels, kernel_size=(1,3), padding=(0,1)),
             nn.ReLU(inplace=True)
         )
-        
-        # ----------------------------
-        # 分支3：水平1x5卷积（中长线段）
-        # ----------------------------
+        # 分支3：垂直 3×1 卷积
+        self.branch_v3 = nn.Sequential(
+            nn.Conv2d(in_channels, branch_channels, kernel_size=(3,1), padding=(1,0)),
+            nn.ReLU(inplace=True)
+        )
+        # 分支4：水平 1×5 卷积
         self.branch_h5 = nn.Sequential(
-            nn.Conv2d(in_channels, out_channels//5, kernel_size=(3,9), padding=(1,4)),  # padding=(0,2)
+            nn.Conv2d(in_channels, branch_channels, kernel_size=(1,5), padding=(0,2)),
             nn.ReLU(inplace=True)
         )
-        
-        # ----------------------------
-        # 分支4：水平1x7卷积（长线段）
-        # ----------------------------
-        self.branch_h7 = nn.Sequential(
-            nn.Conv2d(in_channels, out_channels//5, kernel_size=(3,21), padding=(1,10)),  # 修正为 (0,3)
+        # 分支5：垂直 5×1 卷积
+        self.branch_v5 = nn.Sequential(
+            nn.Conv2d(in_channels, branch_channels, kernel_size=(5,1), padding=(2,0)),
             nn.ReLU(inplace=True)
         )
-        
-        # ----------------------------
-        # 分支5：池化 + 1x1卷积
-        # ----------------------------
-        self.branch_pool = nn.Sequential(
-            nn.MaxPool2d(kernel_size=3, stride=1, padding=1),
-            nn.Conv2d(in_channels, out_channels//5, kernel_size=1),
+        # 分支6：标准 3×3 卷积（综合/斜向特征）
+        self.branch_3x3 = nn.Sequential(
+            nn.Conv2d(in_channels, branch_channels, kernel_size=3, padding=1),
+            nn.ReLU(inplace=True)
+        )
+        # 分支7：标准 5×5 卷积
+        self.branch_5x5 = nn.Sequential(
+            nn.Conv2d(in_channels, branch_channels, kernel_size=5, padding=2),
             nn.ReLU(inplace=True)
         )
 
     def forward(self, x):
-        b1 = self.branch1(x)          # [batch, out//5, H, W]
-        bh3 = self.branch_h3(x)       # [batch, out//5, H, W]
-        bh5 = self.branch_h5(x)       # [batch, out//5, H, W]
-        bh7 = self.branch_h7(x)       # [batch, out//5, H, W]
-        bpool = self.branch_pool(x)   # [batch, out//5, H, W]
-        return torch.cat([b1, bh3, bh5, bh7, bpool], dim=1)  # 总通道数: out
+        out1 = self.branch_1x1(x)
+        out2 = self.branch_h3(x)
+        out3 = self.branch_v3(x)
+        out4 = self.branch_h5(x)
+        out5 = self.branch_v5(x)
+        out6 = self.branch_3x3(x)
+        out7 = self.branch_5x5(x)
+        return torch.cat([out1, out2, out3, out4, out5, out6, out7], dim=1)  # [B, out_channels, H, W]
+# ----------------------------
+# 空间金字塔池化（SPP）模块
+# ----------------------------
+class SpatialPyramidPooling(nn.Module):
+    def __init__(self, levels=[1, 2, 4]):
+        """
+        levels: 一个列表，表示输出尺寸的层级。对于每个 level，
+        SPP 使用自适应池化输出 (level x level) 的特征图。
+        """
+        super(SpatialPyramidPooling, self).__init__()
+        self.levels = levels
 
-class Net(torch.nn.Module):
+    def forward(self, x):
+        b, c, h, w = x.size()
+        pooled_outputs = []
+        for level in self.levels:
+            pooled = F.adaptive_max_pool2d(x, output_size=(level, level))
+            pooled_outputs.append(pooled.view(b, -1))
+        return torch.cat(pooled_outputs, dim=1)
+# ---------------------------
+# 主网络
+# ---------------------------
+class Net(nn.Module):
     def __init__(self):
         super(Net, self).__init__()
-        # ----------------------------------------
-        # 修改点1：调整 MultiScaleConv 输出通道数为5的倍数
-        # ----------------------------------------
-        self.conv1 = torch.nn.Sequential(
-            MultiScaleConv(3, 30),  # 30 = 5*6 → 每个分支输出6通道
-            torch.nn.MaxPool2d(2)   # 输出尺寸: 224→112
+        # 第一层：使用 MultiScaleConv 输出 35 通道（7分支×5通道），不下采样以保留细节
+        self.conv1 = nn.Sequential(
+            MultiScaleConv(3, 35),
+            CBAM(in_channel=35, reduction=8, kernel_size=7)  # 在 conv1 后加入 CBAM
         )
-        self.conv2 = torch.nn.Sequential(
-            MultiScaleConv(30, 60),  # 60 = 5*12 → 输入通道30，输出60
-            torch.nn.MaxPool2d(2)    # 输出尺寸: 112→56
+        # 第二层：使用 MultiScaleConv 输出 70 通道，然后下采样
+        self.conv2 = nn.Sequential(
+            MultiScaleConv(35, 70),
+            CBAM(in_channel=70, reduction=8, kernel_size=7)  # 在 conv2 后加入 CBAM
         )
-        # ----------------------------------------
-        # 修改点2：调整 conv3 的输入通道数为60（与conv2输出一致）
-        # ----------------------------------------
-        self.conv3 = torch.nn.Sequential(
-            torch.nn.Conv2d(60, 60, kernel_size=3, padding=1),  # 输入输出均为60
-            torch.nn.ReLU()
+        # self.pool2 = nn.AvgPool2d(2)  # 尺寸降一半
+        self.down2 = nn.Conv2d(70, 70, kernel_size=3, stride=2, padding=1)  # 224→112
+        
+        # 第三层：使用 MultiScaleConv 输出 140 通道，然后下采样
+        self.conv3 = nn.Sequential(
+            MultiScaleConv(70, 140),
+            CBAM(in_channel=140, reduction=8, kernel_size=7)  # 在 conv3 后加入 CBAM
         )
-        # ----------------------------------------
-        # 修改点3：调整跳跃连接的通道适配层（输入30→输出60）
-        # ----------------------------------------
-        self.skip_conv = nn.Conv2d(30, 60, kernel_size=1)  # 原为32→64
-        # ----------------------------------------
-        # 修改点4：调整全连接层输入维度为60*2=120
-        # ----------------------------------------
-        self.gap = nn.AdaptiveAvgPool2d(1)
-        self.gmp = nn.AdaptiveMaxPool2d(1)
-        self.dense = nn.Sequential(
-            nn.Linear(60*2, 256),  # 原为64*2=128 → 现为60*2=120
+        # self.pool3 = nn.AvgPool2d(2)  # 再降一半
+        self.down3 = nn.Conv2d(140, 140, kernel_size=3, stride=2, padding=1)  # 112→56
+        
+        # 对 conv3 的输出加入 CBAM 注意力模块（包含空间和通道注意力）
+        self.cbam = CBAM(in_channel=140, reduction=8, kernel_size=7)
+        
+        # # 结合全局池化与全连接层进行分类（假设输入图片尺寸为56×56时，下采样后尺寸合适）
+        # self.gap = nn.AdaptiveAvgPool2d(1)
+        # self.gmp = nn.AdaptiveMaxPool2d(1)
+        # self.fc = nn.Sequential(
+        #     nn.Linear(140*2, 256),
+        #     nn.ReLU(),
+        #     nn.Dropout(0.5),
+        #     nn.Linear(256, 3)
+        # )
+        self.spp = SpatialPyramidPooling(levels=[1, 2, 4])
+        self.fc = nn.Sequential(
+            nn.Linear(140 * (1 + 4 + 16), 1024),  # 添加一层降维到 1024
             nn.ReLU(),
-            nn.Dropout(0.5),
-            nn.Linear(256, 3)
-        )
-        self.channel_att = nn.Sequential(
-            nn.AdaptiveAvgPool2d(1),
-            nn.Conv2d(60, 60//4, kernel_size=1),
+            nn.Dropout(0.3),
+            nn.Linear(1024, 256),   # 再降维到 256
             nn.ReLU(),
-            nn.Conv2d(60//4, 60, kernel_size=1),
-            nn.Sigmoid()
+            nn.Dropout(0.3),
+            nn.Linear(256, 3)        # 最后分类
         )
 
     def forward(self, x):
-        # 前向传播逻辑保持不变，自动适配新通道数
-        conv1_out = self.conv1(x)          # [batch,30,112,112]
-        conv2_out = self.conv2(conv1_out)  # [batch,60,56,56]
-        conv3_out = self.conv3(conv2_out)  # [batch,60,56,56]
+        # 假设输入 x: [B,3,56,56]
+        x = self.conv1(x)      # 输出尺寸保持 56×56, 通道 35
+        x = self.conv2(x)      # 输出 70 通道, 56×56
+        x = self.down2(x)      # 下采样到 28×28, 通道 70
+        x = self.conv3(x)      # 输出 140 通道, 28×28
+        x = self.down3(x)      # 下采样到 14×14, 通道 140
         
-        # 跳跃连接（通道适配 + 下采样）
-        conv1_adapted = self.skip_conv(F.interpolate(conv1_out, scale_factor=0.5))  # [batch,60,56,56]
-        # fused = conv1_adapted + conv3_out  # [batch,60,56,56]
-        fused = conv1_adapted * self.channel_att(conv3_out) + conv3_out  # [batch,60,56,56]
+        # 加入 CBAM 注意力模块
+        # x = self.cbam(x)       # [B,140,14,14]
         
-        # 混合池化
-        gap = self.gap(fused)  # [batch,60,1,1]
-        gmp = self.gmp(fused)  # [batch,60,1,1]
-        pooled = torch.cat([gap, gmp], dim=1)  # [batch,120,1,1]
-        flattened = pooled.view(pooled.size(0), -1)  # [batch,120]
-        out = self.dense(flattened)  # [batch,3]
-        return out
+        # 全局池化融合
+        # gap = self.gap(x)      # [B,140,1,1]
+        # gmp = self.gmp(x)      # [B,140,1,1]
+        # x = torch.cat([gap, gmp], dim=1)  # [B,280,1,1]
+        # x = x.view(x.size(0), -1)         # [B,280]
+        x = self.spp(x)              # [B, 140*(1+4+16)] = [B, 2940]
+        x = self.fc(x)                   # [B,3]
+        return x
+
+# ---------------------------
+# 关于层数的讨论
+# ---------------------------
+# 对于56×56像素的输入图片，上述网络使用了三层多尺度卷积模块（其中第二、第三层后都有下采样），
+# 最终特征图尺寸为14×14，理论上这对于提取局部线段特征已经足够，
+# 因为多尺度模块能够捕捉到不同方向和不同长度的线段信息，
+# 同时加入了 CBAM 注意力机制以强化关键特征。
+#
+# 如果实验中发现性能不够好，可以尝试增加层数或调整下采样比例，但要注意
+# 输入分辨率较低时，过多的下采样可能导致细节丢失。
 
 def convert_to_rgb(image):
     return image.convert('RGB') if image.mode == 'RGBA' else image
