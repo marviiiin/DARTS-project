@@ -88,43 +88,42 @@ class CBAM(nn.Module):
 # 多尺度多方向卷积模块
 # ---------------------------
 class MultiScaleConv(nn.Module):
-    def __init__(self, in_channels, out_channels):
-        """
-        使用四个分支：
-          - 分支1：2×2 卷积
-          - 分支2：2×4 卷积
-          - 分支3：2×6 卷积
-          - 分支4：2×8 卷积
-        要求 out_channels 能被4整除。
-        """
-        super(MultiScaleConv, self).__init__()
-        assert out_channels % 4 == 0, "out_channels must be divisible by 4"
-        branch_channels = out_channels // 4
-
-        # 注意：如果 PyTorch 版本不支持 padding='same'，则需要手动计算 padding
-        self.branch_2x2 = nn.Sequential(
-            nn.Conv2d(in_channels, branch_channels, kernel_size=(2,2), padding='same'),
-            nn.ReLU(inplace=True)
+    def __init__(self, in_channels, branch_channels):
+        super().__init__()
+        # 分支1：3×3小卷积核（基础细节捕捉）
+        self.branch_3x3 = nn.Sequential(
+            nn.Conv2d(in_channels, branch_channels, 3, padding=1),
+            nn.ReLU(),
+            nn.Conv2d(branch_channels, branch_channels, 3, padding=1),  # 堆叠提升感受野
+            nn.ReLU()
         )
-        self.branch_2x4 = nn.Sequential(
-            nn.Conv2d(in_channels, branch_channels, kernel_size=(2,4), padding='same'),
-            nn.ReLU(inplace=True)
+        
+        # 分支2：5×5等效感受野（通过堆叠小卷积核）
+        self.branch_5x5_equiv = nn.Sequential(
+            nn.Conv2d(in_channels, branch_channels, 3, padding=1),
+            nn.ReLU(),
+            nn.Conv2d(branch_channels, branch_channels, 3, padding=1),
+            nn.ReLU()
         )
-        self.branch_2x6 = nn.Sequential(
-            nn.Conv2d(in_channels, branch_channels, kernel_size=(2,6), padding='same'),
-            nn.ReLU(inplace=True)
+        
+        # 分支3：扩张卷积（扩大感受野而不增加参数）
+        self.branch_dilated = nn.Sequential(
+            nn.Conv2d(in_channels, branch_channels, 3, padding=2, dilation=2),  # 等效5×5感受野
+            nn.ReLU()
         )
-        self.branch_2x8 = nn.Sequential(
-            nn.Conv2d(in_channels, branch_channels, kernel_size=(2,8), padding='same'),
-            nn.ReLU(inplace=True)
+        
+        # 分支4：1×1卷积（通道整合与降维）
+        self.branch_1x1 = nn.Sequential(
+            nn.Conv2d(in_channels, branch_channels, 1),
+            nn.ReLU()
         )
 
     def forward(self, x):
-        out1 = self.branch_2x2(x)
-        out2 = self.branch_2x4(x)
-        out3 = self.branch_2x6(x)
-        out4 = self.branch_2x8(x)
-        return torch.cat([out1, out2, out3, out4], dim=1)  # 输出 [B, out_channels, H, W]
+        out1 = self.branch_3x3(x)          # 精细细节
+        out2 = self.branch_5x5_equiv(x)    # 等效5×5感受野
+        out3 = self.branch_dilated(x)      # 扩张卷积捕捉中长线段
+        out4 = self.branch_1x1(x)          # 跨通道整合
+        return torch.cat([out1, out2, out3, out4], dim=1)
 
 # ----------------------------
 # 空间金字塔池化模块
@@ -151,39 +150,33 @@ class Net(nn.Module):
         # 第一层：使用 MultiScaleConv 输出 35 通道（7分支×5通道），不下采样以保留细节
         self.conv1 = nn.Sequential(
             MultiScaleConv(3, 32),
-            CBAM(in_channel=32, reduction=4, kernel_size=4)
+            CBAM(in_channel=32, reduction=4, kernel_size=3)
         )
         # 第二层：使用 MultiScaleConv 输出 70 通道，然后下采样
         self.conv2 = nn.Sequential(
             MultiScaleConv(32, 64),
-            CBAM(in_channel=64, reduction=4, kernel_size=4)
+            CBAM(in_channel=64, reduction=4, kernel_size=3)
         )
         # self.down2 = nn.Conv2d(70, 70, kernel_size=3, stride=2, padding=1)  # 224→112
         
         # 第三层：使用 MultiScaleConv 输出 120 通道，然后下采样
         self.conv3 = nn.Sequential(
             MultiScaleConv(64, 128),
-            CBAM(in_channel=128, reduction=4, kernel_size=4)
+            CBAM(in_channel=128, reduction=4, kernel_size=3)
         )
         # self.down3 = nn.Conv2d(140, 140, kernel_size=3, stride=2, padding=1)  # 112→56
         
         # 对 conv3 的输出加入 CBAM 注意力模块（包含空间和通道注意力）
-        self.cbam = CBAM(in_channel=120, reduction=4, kernel_size=4)
+        self.cbam = CBAM(in_channel=128, reduction=4, kernel_size=3)
 
         self.spp = SpatialPyramidPooling(levels=[1, 2, 4])
         self.fc = nn.Sequential(
-            # nn.Linear(128 * (1 + 4 + 16 + 64), 3072),
-            # nn.ReLU(),
-            # nn.Dropout(0.5),
-            # nn.Linear(3072, 1024),
-            # nn.ReLU(),
-            # nn.Dropout(0.3),
             nn.Linear(128 * (1 + 4 + 16), 1024),
             nn.ReLU(),
             nn.Dropout(0.3),
             nn.Linear(1024, 256),
             nn.ReLU(),
-            nn.Dropout(0.3),
+            # nn.Dropout(0.3),
             nn.Linear(256, 64),
             nn.ReLU(),
             nn.Linear(64, 3)
