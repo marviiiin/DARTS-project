@@ -88,8 +88,11 @@ class CBAM(nn.Module):
 # 多尺度多方向卷积模块
 # ---------------------------
 class MultiScaleConv(nn.Module):
-    def __init__(self, in_channels, branch_channels):
-        super().__init__()
+    def __init__(self, in_channels, out_channels):
+        super(MultiScaleConv, self).__init__()
+        # 4个分支，确保 out_channels 能被4整除
+        assert out_channels % 4 == 0, "out_channels must be divisible by 4"
+        branch_channels = out_channels // 4
         # 分支1：3×3小卷积核（基础细节捕捉）
         self.branch_3x3 = nn.Sequential(
             nn.Conv2d(in_channels, branch_channels, 3, padding=1),
