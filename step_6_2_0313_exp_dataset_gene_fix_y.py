@@ -397,7 +397,7 @@ if __name__ == '__main__':
     # 在这里创建并启动进程
     process_futures = []
     with concurrent.futures.ProcessPoolExecutor(max_workers=5) as executor_process:
-        for traj_len in [video_frame*20]:# trajectory_len_list:
+        for traj_len in trajectory_len_list:
             videoFolder = os.path.join(videoPath, f"trajLen_{int(traj_len/video_frame)}")
             darknetResFolder = os.path.join(rootPath, "darknetRes", f"trajLen_{int(traj_len/video_frame)}")
             print("Processing trajectory length with: %d" % traj_len)
