@@ -15,6 +15,7 @@ from matplotlib.ticker import MaxNLocator
 import matplotlib
 import numpy as np
 import pandas as pd
+from collections import Counter
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import precision_score, recall_score, f1_score, roc_auc_score
 device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
@@ -37,10 +38,10 @@ random_seed = 7
 setup_seed(random_seed)
 
 fileFolder = os.path.abspath(os.path.dirname(__file__))
-datasetFolder = os.path.join(fileFolder, "bailiRes", "wholeDataset3s_new_56px_fixy", "dataset3s")
+datasetFolder = os.path.join(fileFolder, "bailiRes", "wholeDataset3s_new_56px_framerate_fixy", "dataset3s")
 os.chdir(datasetFolder)
 print(f"current workspace: {os.getcwd()}")
-modelFolder = os.path.join(fileFolder, "bailiRes", "wholeDataset3s_new_56px_fixy", "modelRes3s", "CNN_no5x5") # os.getcwd() + '\\bailiRes\\CNNFigs\\'
+modelFolder = os.path.join(fileFolder, "bailiRes", "wholeDataset3s_new_56px_framerate_fixy", "modelRes3s", "CNN_add1x7_cbam") # os.getcwd() + '\\bailiRes\\CNNFigs\\'
 os.makedirs(modelFolder, exist_ok=True)
 # imageTypes = ["gray", "RGB"]
 imageTypes = ["gray"]
@@ -56,7 +57,7 @@ durationDict = {'trajLen_3': 3, 'trajLen_5': 5,
 # CBAM 注意力模块（通道 + 空间）
 # ---------------------------
 class CBAM(nn.Module):
-    def __init__(self, in_channel, reduction=8, kernel_size=5):
+    def __init__(self, in_channel, reduction=8, kernel_size=7):
         super(CBAM, self).__init__()
         # 通道注意力部分
         self.avg_pool = nn.AdaptiveAvgPool2d(1)
@@ -114,16 +115,21 @@ class MultiScaleConv(nn.Module):
             nn.Conv2d(in_channels, branch_channels, kernel_size=(1,5), padding=(0,2)),
             nn.ReLU(inplace=True)
         )
+        # 分支5：水平 1×7 卷积
+        self.branch_h7 = nn.Sequential(
+            nn.Conv2d(in_channels, branch_channels, kernel_size=(1,7), padding=(0,3)),
+            nn.ReLU(inplace=True)
+        )
         # # 分支5：垂直 5×1 卷积
         # self.branch_v5 = nn.Sequential(
         #     nn.Conv2d(in_channels, branch_channels, kernel_size=(5,1), padding=(2,0)),
         #     nn.ReLU(inplace=True)
         # )
-        # 分支6：标准 3×3 卷积（综合/斜向特征）
-        self.branch_3x3 = nn.Sequential(
-            nn.Conv2d(in_channels, branch_channels, kernel_size=3, padding=1),
-            nn.ReLU(inplace=True)
-        )
+        # # 分支6：标准 3×3 卷积（综合/斜向特征）
+        # self.branch_3x3 = nn.Sequential(
+        #     nn.Conv2d(in_channels, branch_channels, kernel_size=3, padding=1),
+        #     nn.ReLU(inplace=True)
+        # )
         # # 分支7：标准 5×5 卷积
         # self.branch_5x5 = nn.Sequential(
         #     nn.Conv2d(in_channels, branch_channels, kernel_size=5, padding=2),
@@ -135,11 +141,12 @@ class MultiScaleConv(nn.Module):
         out2 = self.branch_h3(x)
         # out3 = self.branch_v3(x)
         out4 = self.branch_h5(x)
+        out5 = self.branch_h7(x)
         # out5 = self.branch_v5(x)
-        out6 = self.branch_3x3(x)
+        # out6 = self.branch_3x3(x)
         # out7 = self.branch_5x5(x)
         # return torch.cat([out1, out2, out3, out4, out5, out6, out7], dim=1)  # [B, out_channels, H, W]
-        return torch.cat([out1, out2, out4, out6], dim=1)  # [B, out_channels, H, W]
+        return torch.cat([out1, out2, out4, out5], dim=1)  # [B, out_channels, H, W]
 
 # ----------------------------
 # 空间金字塔池化模块
@@ -166,27 +173,33 @@ class Net(nn.Module):
         # 第一层：使用 MultiScaleConv 输出 35 通道（7分支×5通道），不下采样以保留细节
         self.conv1 = nn.Sequential(
             MultiScaleConv(3, 32),
-            CBAM(in_channel=32, reduction=8, kernel_size=5)
+            CBAM(in_channel=32, reduction=4, kernel_size=3)
         )
         # 第二层：使用 MultiScaleConv 输出 70 通道，然后下采样
         self.conv2 = nn.Sequential(
             MultiScaleConv(32, 64),
-            CBAM(in_channel=64, reduction=8, kernel_size=5)
+            CBAM(in_channel=64, reduction=4, kernel_size=3)
         )
         # self.down2 = nn.Conv2d(70, 70, kernel_size=3, stride=2, padding=1)  # 224→112
         
         # 第三层：使用 MultiScaleConv 输出 120 通道，然后下采样
         self.conv3 = nn.Sequential(
             MultiScaleConv(64, 128),
-            CBAM(in_channel=128, reduction=8, kernel_size=5)
+            CBAM(in_channel=128, reduction=4, kernel_size=3)
         )
         # self.down3 = nn.Conv2d(140, 140, kernel_size=3, stride=2, padding=1)  # 112→56
         
         # 对 conv3 的输出加入 CBAM 注意力模块（包含空间和通道注意力）
-        self.cbam = CBAM(in_channel=120, reduction=8, kernel_size=5)
+        self.cbam = CBAM(in_channel=120, reduction=4, kernel_size=3)
 
         self.spp = SpatialPyramidPooling(levels=[1, 2, 4])
         self.fc = nn.Sequential(
+            # nn.Linear(128 * (1 + 4 + 16 + 64), 3072),
+            # nn.ReLU(),
+            # nn.Dropout(0.5),
+            # nn.Linear(3072, 1024),
+            # nn.ReLU(),
+            # nn.Dropout(0.3),
             nn.Linear(128 * (1 + 4 + 16), 1024),
             nn.ReLU(),
             nn.Dropout(0.3),
@@ -232,6 +245,18 @@ transform = transforms.Compose([
     transforms.ToTensor()
 ])
 
+# 定义函数统计并打印每个数据集中各类别的分布情况
+def print_distribution(subset, subset_name):
+    # 利用 subset.indices 获取对应的标签
+    labels = [subset.dataset.imgs[i][1] for i in subset.indices]
+    count = Counter(labels)
+    total = len(labels)
+    print(f"\n{subset_name} dataset distribution with length: {len(subset)}")
+    for label, cnt in count.items():
+        # 利用 dataset.classes 获取类别名称
+        class_name = subset.dataset.classes[label]
+        print(f"    {class_name}: {cnt} images, proportion: {cnt/total:.2%}")
+
 test_df = pd.DataFrame(columns=["Image_Type", "Trajectory_Duration", "Loss", "Accuracy", "Precision", "Recall", "F1-score", "AUC-ROC"])
 test_df_idx = 0
 for imageType in imageTypes:
@@ -261,9 +286,13 @@ for imageType in imageTypes:
         val_loader = DataLoader(val_dataset, batch_size=32, shuffle=False)
         test_loader = DataLoader(test_dataset, batch_size=32, shuffle=False)
         # 检查数据集的大小
-        print(f"Train dataset size: {len(train_dataset)}")
-        print(f"Val dataset size: {len(val_dataset)}")
-        print(f"Test dataset size: {len(test_dataset)}")
+        # print(f"Train dataset size: {len(train_dataset)}")
+        # print(f"Val dataset size: {len(val_dataset)}")
+        # print(f"Test dataset size: {len(test_dataset)}")
+        # 输出三个数据集中的类别分布
+        print_distribution(train_dataset, "Train")
+        print_distribution(val_dataset, "Val")
+        print_distribution(test_dataset, "Test")
 
         model = Net().to(device)
         best_model_weights = None
