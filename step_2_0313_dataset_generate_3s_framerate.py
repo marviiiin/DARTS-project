@@ -34,14 +34,14 @@ def setup_seed(seed):
 
 setup_seed(7)
 
-def video_folder_processing(videoFolder, rootPath, traj_len, darknetResFolder, speed_background_dict, detect_interval, video_frame, video_width, video_height, 
+def video_folder_processing(videoFolder, rootPath, frame_rate_25, traj_len_rate, darknetResFolder, speed_background_dict, detect_interval, video_width, video_height, 
                             incidentTimePeriodWITHDirection, congestionTimePeriodWITHDirection, videoStartSkip):
     # darknetResFolder = os.path.join(rootPath, "darknetRes")
-    middleFileFolder = os.path.join(rootPath, "middleFiles", f"trajLen_{int(traj_len/video_frame)}")
+    middleFileFolder = os.path.join(rootPath, "middleFiles", f"trajLen_{traj_len_rate}")
     datasetFolder = os.path.join(rootPath, "dataset3s")
-    datasetFolderDict = {"gray_0": os.path.join(datasetFolder, "gray", 'trajLen_' + str(int(traj_len/video_frame)), "0"), "gray_1": os.path.join(datasetFolder, "gray", 'trajLen_' + str(int(traj_len/video_frame)), "1"),
-                         "gray_2": os.path.join(datasetFolder, "gray", 'trajLen_' + str(int(traj_len/video_frame)), "2"), "RGB_0": os.path.join(datasetFolder, "RGB", 'trajLen_' + str(int(traj_len/video_frame)), "0"),
-                         "RGB_1": os.path.join(datasetFolder, "RGB", 'trajLen_' + str(int(traj_len/video_frame)), "1"),"RGB_2": os.path.join(datasetFolder, "RGB", 'trajLen_' + str(int(traj_len/video_frame)), "2"),}
+    datasetFolderDict = {"gray_0": os.path.join(datasetFolder, "gray", 'trajLen_' + str(traj_len_rate), "0"), "gray_1": os.path.join(datasetFolder, "gray", 'trajLen_' + str(traj_len_rate), "1"),
+                         "gray_2": os.path.join(datasetFolder, "gray", 'trajLen_' + str(traj_len_rate), "2"), "RGB_0": os.path.join(datasetFolder, "RGB", 'trajLen_' + str(traj_len_rate), "0"),
+                         "RGB_1": os.path.join(datasetFolder, "RGB", 'trajLen_' + str(traj_len_rate), "1"),"RGB_2": os.path.join(datasetFolder, "RGB", 'trajLen_' + str(traj_len_rate), "2"),}
     for key, value in datasetFolderDict.items():
         os.makedirs(value, exist_ok=True)
     os.makedirs(darknetResFolder, exist_ok=True)
@@ -56,6 +56,12 @@ def video_folder_processing(videoFolder, rootPath, traj_len, darknetResFolder, s
         print("Detected %d video(s)...Processing..." % len(videoFiles))
         # Process video in the folder one by one
         for original_filename in videoFiles:
+            if original_filename in frame_rate_25:
+                video_frame = 25
+            else:
+                video_frame = 30
+            slidingWindow_frame = video_frame    # 25 /25 = 1 second
+            traj_len = traj_len_rate * video_frame
             print('#'*20 + original_filename + '#'*20)
             video_date = original_filename.split('-')[0]
             background_direction = original_filename.split('-')[1]
@@ -358,18 +364,34 @@ def video_folder_processing(videoFolder, rootPath, traj_len, darknetResFolder, s
             # time.sleep(1)
 
 filePath = os.path.abspath(os.path.dirname(__file__)) + "/"
-rootPath = os.path.join(filePath, "bailiRes", "wholeDataset3s_new_56px")
+rootPath = os.path.join(filePath, "bailiRes", "wholeDataset3s_new_56px_framerate")
 os.makedirs(rootPath, exist_ok=True)
 # videoPath = 'C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/baili_new_dataset/'
 videoPath = 'C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/baili_new_dataset_new_added/'
 
-video_frame = 25
+# video_frame = 25
+# slidingWindow_frame = video_frame    # 25 /25 = 1 second
+# trajectory_len_list = [video_frame*3, video_frame*5, video_frame*10, video_frame*15, video_frame*20] # 25 Frames / second in the video
+trajectory_len_rate_list = [3, 5, 10, 15, 20]
 video_width = 640
 video_height = 512
 detect_interval = 3
-slidingWindow_frame = video_frame    # 25 /25 = 1 second
 speed_background_dict = {"10_27_22": 3.03, "09_19_22": 1.56, "09_10_21": 2.78, "05_31_22": 3.66} # pixels/frame
-trajectory_len_list = [video_frame*3, video_frame*5, video_frame*10, video_frame*15, video_frame*20] # 25 Frames / second in the video
+
+
+frame_rate_25 = set(['05_31_22-left-200ft_AA_Congested_IRX-I275-Hillsborough.MP4', '05_31_22-left-200ft_AA_Free_IRX3-I275-Hillsborough.MP4', 
+                 '05_31_22-right-200ft_TA_Congested_IRX2-I275-Hillsborough.MP4', '05_31_22-right-200ft_TA_Free_IRX-I275-Hillsborough.MP4',
+                '05_31_22-right-200ft_TA_Free_IRX-I75_SR56.MP4', '05_31_22-right-200ft_TA_Free_IRX2-I75_SR56.MP4', 
+                '09_10_21-left-200_90_IRX.MP4', '10_27_22-left-200ft_North_IRX(1).MP4', '10_27_22-left-200ft_North_IRX(3).MP4', 
+                '10_27_22-left-200ft_North_IRX(4).MP4', '10_27_22-left-200ft_North_IRX(5).MP4', '10_27_22-left-200ft_North_IRX(6).MP4', 
+                '10_27_22-left-200ft_North_IRX.MP4', '10_27_22-right-200ft_South_IRX(2).MP4', '10_27_22-right-200ft_South_IRX(3).MP4', 
+                '10_27_22-right-200ft_South_IRX(4).MP4', '10_27_22-right-200ft_South_IRX(5).MP4', '10_27_22-right-200ft_South_IRX(6).MP4'])
+
+frame_rate_30 = ['20240417_141527-Omission.mp4', '20240417_141607-Omission.mp4', '20240417_141648-Omission.mp4', 
+                 '20240417_141728-Omission.mp4', '20240417_141810-Omission.mp4', '20240417_142540-Omission.mp4', 
+                 '20240417_142620-Omission.mp4', '20240417_142701-Omission.mp4', '20240417_142741-Omission.mp4', 
+                 '20240417_142822-Omission.mp4', '20240417_142905-Omission.mp4', '20240417_142943-Omission.mp4', 
+                 '20240417_143024-Omission.mp4']
 
 # The detailed information of each video. Pointing out the time period representing the incident in the each video. The unit in the tunple is Second.
 incidentTimePeriodWITHDirection = {'10_27_22-right-200ft_South_IRX(6)': (0, 999), '10_27_22-right-200ft_South_IRX(5)': (0, 999), 
@@ -396,13 +418,15 @@ if __name__ == '__main__':
     # 在这里创建并启动进程
     process_futures = []
     with concurrent.futures.ProcessPoolExecutor(max_workers=5) as executor_process:
-        for traj_len in trajectory_len_list:
-            videoFolder = os.path.join(videoPath, f"trajLen_{int(traj_len/video_frame)}")
-            darknetResFolder = os.path.join(rootPath, "darknetRes", f"trajLen_{int(traj_len/video_frame)}")
-            print("Processing trajectory length with: %d" % traj_len)
-            process_future = executor_process.submit(video_folder_processing, videoFolder, rootPath, traj_len, darknetResFolder, speed_background_dict, detect_interval, video_frame, video_width, video_height, 
+        for traj_len_rate in trajectory_len_rate_list:
+            videoFolder = os.path.join(videoPath, f"trajLen_{traj_len_rate}")
+            darknetResFolder = os.path.join(rootPath, "darknetRes", f"trajLen_{traj_len_rate}")
+            print("Processing trajectory length with: %d" % traj_len_rate)
+            process_future = executor_process.submit(video_folder_processing, videoFolder, rootPath, frame_rate_25, traj_len_rate, darknetResFolder, speed_background_dict, detect_interval, video_width, video_height, 
                                                 incidentTimePeriodWITHDirection, congestionTimePeriodWITHDirection, videoStartSkip)
             process_futures.append(process_future)
+            # for future in process_futures:
+            #     print(future.result())
             
             
 

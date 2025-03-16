@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+import os, sys
 
 # tmp_df = pd.DataFrame(columns=['track_id']).set_index('track_id')
 
@@ -37,4 +38,20 @@ print(mylist)
 # res_y = myarray[:, 1]
 # print(res_x)
 # print(res_y)
+
+
+root_path = "C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/baili_new_dataset_new_added/trajLen_3"
+file_list = os.listdir(root_path)
+print(file_list)
+
+frame_rate_25 = set(['05_31_22-left-200ft_AA_Congested_IRX-I275-Hillsborough.MP4', '05_31_22-left-200ft_AA_Free_IRX3-I275-Hillsborough.MP4', 
+                 '05_31_22-right-200ft_TA_Congested_IRX2-I275-Hillsborough.MP4', '05_31_22-right-200ft_TA_Free_IRX-I275-Hillsborough.MP4',
+                '05_31_22-right-200ft_TA_Free_IRX-I75_SR56.MP4', '05_31_22-right-200ft_TA_Free_IRX2-I75_SR56.MP4', 
+                '09_10_21-left-200_90_IRX.MP4', '10_27_22-left-200ft_North_IRX(1).MP4', '10_27_22-left-200ft_North_IRX(3).MP4', 
+                '10_27_22-left-200ft_North_IRX(4).MP4', '10_27_22-left-200ft_North_IRX(5).MP4', '10_27_22-left-200ft_North_IRX(6).MP4', 
+                '10_27_22-left-200ft_North_IRX.MP4', '10_27_22-right-200ft_South_IRX(2).MP4', '10_27_22-right-200ft_South_IRX(3).MP4', 
+                '10_27_22-right-200ft_South_IRX(4).MP4', '10_27_22-right-200ft_South_IRX(5).MP4', '10_27_22-right-200ft_South_IRX(6).MP4'])
+print(f"len of set is: {len(frame_rate_25)}")
+
+
 
