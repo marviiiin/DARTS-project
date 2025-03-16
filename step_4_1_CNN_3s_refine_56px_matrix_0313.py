@@ -37,10 +37,10 @@ random_seed = 7
 setup_seed(random_seed)
 
 fileFolder = os.path.abspath(os.path.dirname(__file__))
-datasetFolder = os.path.join(fileFolder, "bailiRes", "wholeDataset3s_new_56px", "dataset3s")
+datasetFolder = os.path.join(fileFolder, "bailiRes", "wholeDataset3s_new_56px_fixy", "dataset3s")
 os.chdir(datasetFolder)
 print(f"current workspace: {os.getcwd()}")
-modelFolder = os.path.join(fileFolder, "bailiRes", "wholeDataset3s_new_56px", "modelRes3s", "CNN_matrix") # os.getcwd() + '\\bailiRes\\CNNFigs\\'
+modelFolder = os.path.join(fileFolder, "bailiRes", "wholeDataset3s_new_56px_fixy", "modelRes3s", "CNN_matrix") # os.getcwd() + '\\bailiRes\\CNNFigs\\'
 os.makedirs(modelFolder, exist_ok=True)
 # imageTypes = ["gray", "RGB"]
 imageTypes = ["gray"]
@@ -165,17 +165,20 @@ class Net(nn.Module):
         super(Net, self).__init__()
         # 第一层：使用 MultiScaleConv 输出 35 通道（7分支×5通道），不下采样以保留细节
         self.conv1 = nn.Sequential(
-            MultiScaleConv(3, 30)
+            MultiScaleConv(3, 30),
+            CBAM(in_channel=30, reduction=4, kernel_size=5)
         )
         # 第二层：使用 MultiScaleConv 输出 70 通道，然后下采样
         self.conv2 = nn.Sequential(
-            MultiScaleConv(30, 60)
+            MultiScaleConv(30, 60),
+            CBAM(in_channel=60, reduction=4, kernel_size=5)
         )
         # self.down2 = nn.Conv2d(70, 70, kernel_size=3, stride=2, padding=1)  # 224→112
         
         # 第三层：使用 MultiScaleConv 输出 120 通道，然后下采样
         self.conv3 = nn.Sequential(
-            MultiScaleConv(60, 120)
+            MultiScaleConv(60, 120),
+            CBAM(in_channel=120, reduction=4, kernel_size=5)
         )
         # self.down3 = nn.Conv2d(140, 140, kernel_size=3, stride=2, padding=1)  # 112→56
         
@@ -186,7 +189,7 @@ class Net(nn.Module):
         self.fc = nn.Sequential(
             nn.Linear(120 * (1 + 4 + 16), 1024),
             nn.ReLU(),
-            # nn.Dropout(0.5),
+            nn.Dropout(0.3),
             nn.Linear(1024, 256),
             nn.ReLU(),
             # nn.Dropout(0.3),
@@ -204,7 +207,7 @@ class Net(nn.Module):
         # x = self.pool3(x)      # 下采样到 14×14, 通道 140
         
         # 加入 CBAM 注意力模块
-        x = self.cbam(x)       # [B,140,14,14]
+        # x = self.cbam(x)       # [B,140,14,14]
         
         # # 全局池化融合
         # gap = self.gap(x)      # [B,140,1,1]
