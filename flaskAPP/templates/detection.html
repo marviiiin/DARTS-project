@@ -18,8 +18,8 @@
       border-radius: .25rem; /* 圆角边框 */
       overflow-y: auto; /* 允许垂直滚动 */
       height: auto; /* 高度自动，根据内容调整 */
-      min-height: 110px; /* 最小高度，可以根据需要调整 */
-      max-height: 110px;
+      min-height: 40px; /* 最小高度，可以根据需要调整 */
+      max-height: 40px;
       white-space: pre-wrap; /* 保持空白符的显示，类似于textarea的行为 */
       /* font-family: monospace; 使用等宽字体 */
   }
@@ -82,7 +82,7 @@
   <div class="row"> <!-- 行容器，包含两个列 -->
     <div class="col-md-4"> <!-- 第一个列，中等屏幕及以上设备占半宽 -->
       <div class="form-group">
-        <label for="highwayName">Highway Name:</label>
+        <label for="highwayName">Freeway Name:</label>
         <input type="text" class="form-control" id="highwayName" aria-describedby="basic-addon" value="FowlerAvenue">  <!--I75_Exit279-->
       </div>
     </div>
@@ -106,7 +106,7 @@
     </div>
     <div class="col-md-4"> <!-- 第二个列，中等屏幕及以上设备占半宽 -->
       <div class="form-group">
-        <label for="videoDuration">Expected Duration of Videos?</label>
+        <label for="videoDuration">Expected Duration of Video Segments?</label>
         <select class="form-control" id="videoDuration">
           <option>1 minute</option>
           <option selected>2 minutes</option>
@@ -142,6 +142,11 @@
         <label for="detectionResults">Detection Results:</label>
         <!-- <textarea class="form-control" id="detectionResults" rows="4"></textarea> -->
         <div class="form-control" id="detectionResults" contenteditable="true"></div>
+        <label for="incidentTime">The Incident Scene is Located in:</label>
+        <div style="display: flex; align-items: center; gap: 8px;">
+        <div class="form-control" id="incidentTime" contenteditable="true">N/A</div>
+        <!-- <label> seconds</label> -->
+        </div>
       </div>
     </div>
     <div class="col-md-2">
@@ -187,7 +192,7 @@
     </div>
   </div>
 
-  <hr class="border-success my-3">
+  <!-- <hr class="border-success my-3">
 
     <div class="row">
         <div class="col-12 col-md-6 d-flex flex-column justify-content-center align-items-center" style="height:300px;">
@@ -205,7 +210,7 @@
                     <p style="font-size: 24px; font-weight: bold; text-align: center;">If a potential incident is detected, the video segment and timestamp of its occurrence will be displayed here.</p>
                 </div>
             </div>
-        </div>
+        </div> -->
   
   <!-- <div class="row">
     <div class="col-6 text-left d-flex align-items-center">

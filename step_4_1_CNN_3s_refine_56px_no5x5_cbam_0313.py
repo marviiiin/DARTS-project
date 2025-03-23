@@ -38,13 +38,13 @@ random_seed = 7
 setup_seed(random_seed)
 
 fileFolder = os.path.abspath(os.path.dirname(__file__))
-datasetFolder = os.path.join(fileFolder, "bailiRes", "wholeDataset3s_new_56px_framerate_fixy", "dataset3s")
+datasetFolder = os.path.join(fileFolder, "bailiRes", "wholeDataset3s_new_56px_framerate", "dataset3s")
 os.chdir(datasetFolder)
 print(f"current workspace: {os.getcwd()}")
-modelFolder = os.path.join(fileFolder, "bailiRes", "wholeDataset3s_new_56px_framerate_fixy", "modelRes3s", "CNN_no5x5_cbam") # os.getcwd() + '\\bailiRes\\CNNFigs\\'
+modelFolder = os.path.join(fileFolder, "bailiRes", "wholeDataset3s_new_56px_framerate", "modelRes3s", "CNN_no5x5_cbam") # os.getcwd() + '\\bailiRes\\CNNFigs\\'
 os.makedirs(modelFolder, exist_ok=True)
 # imageTypes = ["gray", "RGB"]
-imageTypes = ["gray"]
+imageTypes = ["RGB"]
 datasetNames = ['trajLen_3', 'trajLen_5', 'trajLen_10', 'trajLen_15', 'trajLen_20']
 figureNames = {'trajLen_3': "3s trajectory duration", 'trajLen_5': "5s trajectory duration",
                   'trajLen_10': "10s trajectory duration", 'trajLen_15': "15s trajectory duration",
@@ -453,5 +453,5 @@ for imageType in imageTypes:
         print('============= Trained dataset: %s ===================' % datasetName)
         time.sleep(2)
 
-test_df.to_csv(os.path.join(modelFolder, "test_dataframe_CNN.csv"), index=False)
+test_df.to_csv(os.path.join(modelFolder, f"test_dataframe_{imageType}.csv"), index=False)
 print("Done CNN.")

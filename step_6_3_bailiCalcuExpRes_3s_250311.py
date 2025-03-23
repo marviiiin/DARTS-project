@@ -74,6 +74,7 @@ for model_type in model_list:
     res_df = pd.DataFrame(columns=['traj_len', 'videoName', 'num_0', 'ratio_0', 'num_1', 'ratio_1', 'num_2', 'ratio_2'])
     for trajLen in trajLenList:
         print(f"++ trajLen: {trajLen}")
+        trajLenNum = int(trajLen.split('_')[1])
         pre_model = torch.load(os.path.join(model_path, model_type, 'gray_'+trajLen+'_model.pth'), map_location=device)
         pre_model.eval()
         middleFilePathTraj = os.path.join(middleFilePath, trajLen)
@@ -109,7 +110,7 @@ for model_type in model_list:
                 writer = csv.writer(fp)
                 writer.writerow(['second of video', 'incidentType'])
                 for i, p in enumerate(preds):
-                    writer.writerow([i+15, p])
+                    writer.writerow([i+trajLenNum, p])
             # Calculate counts and ratios for each class
             num_0 = sum(preds == 0)
             num_1 = sum(preds == 1) 

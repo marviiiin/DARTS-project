@@ -17,8 +17,8 @@
       border-radius: .25rem; /* 圆角边框 */
       overflow-y: auto; /* 允许垂直滚动 */
       height: auto; /* 高度自动，根据内容调整 */
-      min-height: 110px; /* 最小高度，可以根据需要调整 */
-      max-height: 110px;
+      min-height: 40px; /* 最小高度，可以根据需要调整 */
+      max-height: 40px;
       white-space: pre-wrap; /* 保持空白符的显示，类似于textarea的行为 */
       /* font-family: monospace; 使用等宽字体 */
   }
@@ -92,6 +92,11 @@
             <label for="detectionResults">Detection Results:</label>
             <!-- <textarea class="form-control" id="detectionResults" rows="4"></textarea> -->
             <div class="form-control" id="detectionResults" contenteditable="true"></div>
+            <label for="incidentTime">The Incident Scene is Located in:</label>
+            <div style="display: flex; align-items: center; gap: 8px;">
+            <div class="form-control" id="incidentTime" contenteditable="true">N/A</div>
+            <!-- <label> seconds</label> -->
+          </div>
           </div>
         </div>
 
@@ -105,7 +110,7 @@
                 <label for="propagationSpeed">Propagation Speed:</label>
                 <div style="display: flex; align-items: center; gap: 8px;">
                 <div class="form-control" id="propagationSpeed" contenteditable="true">N/A</div>
-                <label> miles/min</label>
+                <label> feet/min</label>
                 </div>
             </div>
         </div>
@@ -125,7 +130,7 @@
             <div id="videoContainer" style="display: flex; flex-direction: column; justify-content: center; align-items: center; height:100%; width: 100%;">
             <!-- 文本容器 -->
             <div style="flex-grow: 0; z-index: 2; position: relative;">
-                <p style="font-size: 24px; font-weight: bold; text-align: center;">Click any dot on the map to show its related thermal video here.</p>
+                <p style="font-size: 24px; font-weight: bold; text-align: center;">Click any dot on the map to show its related thermal video segment here.</p>
             </div>
         </div>
         
@@ -140,7 +145,7 @@
         </div>
     </div>
 
-    <hr class="border-success my-3">
+    <!-- <hr class="border-success my-3">
 
     <div class="row">
         <div class="col-12 col-md-6 d-flex flex-column justify-content-center align-items-center" style="height:300px;">
@@ -159,7 +164,7 @@
                 </div>
             </div>
         </div>
-    </div>
+    </div> -->
       
       <!-- <div class="row">
         <div class="col-6 text-left d-flex align-items-center">
@@ -266,16 +271,24 @@
             lines.forEach(line => {
                 const columns = line.split(',');
                 if(columns.length >= 5) {
-                    const flag = columns[2].trim() === 'Incident Detected!';
+                    const flag_text = columns[2].trim();
+                    let flag = 0;
                     const lat = parseFloat(columns[3].trim());
                     const lng = parseFloat(columns[4].trim());
                     const videoName = columns[0].trim();
+                    if(flag_text === 'Incident Detected!') {
+                        flag = 2;
+                    } else if (flag_text === 'Congestion Detected!') {
+                        flag = 1;
+                    } else {
+                        flag = 0;
+                    }
 
                     latSum += lat;
                     lngSum += lng;
                     count++;
 
-                    if(flag) {
+                    if(flag>0) {
                         // uncomment this sentence to show alert when incident is detected
                         // alertIncidentFlag = true;
                     }
@@ -296,13 +309,20 @@
         }
 
         function addMarker(location) {
+
+            const colorMap = {
+                0: '#00ff00', // 绿色
+                1: '#ffa500', // 橙色
+                2: '#ff0000'  // 红色
+            };
+
             const marker = new google.maps.Marker({
                 position: {lat: location.lat, lng: location.lng},
                 map: map,
                 icon: {
                     path: google.maps.SymbolPath.CIRCLE,
                     scale: 6,
-                    fillColor: location.flag ? '#ff0000' : '#00ff00',
+                    fillColor: colorMap[location.flag] || '#00ff00', // default green
                     fillOpacity: 0.8,
                     strokeWeight: 2
                 },
@@ -406,8 +426,8 @@
                 initMap();
                 clearVideoPlayback();
                 updateValuesFromText(data.congestion);
-                if (data.images.length > 0) {showIncidentScene(data.images);}
-                else {clearIncidentScene();}
+                // if (data.images.length > 0) {showIncidentScene(data.images);}
+                // else {clearIncidentScene();}
                 showDetectionResults(data.results);
                 parseCSVAndAddMarkers(data.results);
                 
@@ -428,6 +448,7 @@
             // 初始化变量
             let lengthValue = "";
             let propagationValue = "";
+            let incidentTime = "";
 
             // 遍历行，查找 "length:" 和 "propagation:"
             lines.forEach(line => {
@@ -435,38 +456,41 @@
                     lengthValue = line.split(":")[1].trim(); // 获取冒号后数据
                 } else if (line.startsWith("propagation:")) {
                     propagationValue = line.split(":")[1].trim();
+                } else if (line.startsWith("incidentTime:")) {
+                    incidentTime = line.split(":")[1].trim();
                 }
             });
 
             // 将数据填充到 HTML 的 div
             document.getElementById("congestionLen").innerText = lengthValue;
             document.getElementById("propagationSpeed").innerText = propagationValue;
+            document.getElementById("incidentTime").innerText = incidentTime;
         }
 
-        function showIncidentScene(data) {
-            const sceneContainer = document.getElementById('sceneContainer');
-            sceneContainer.innerHTML = "";  // 清空旧图片
-            data.forEach(image => {
-                let img = document.createElement("img");
-                img.src = `/img/${selectedHighwayDatetime+image}`;  // 请确保 Flask 能正确提供这些图片
-                img.style.maxHeight = "95%";
-                sceneContainer.appendChild(img);
-            });
-            // Then, generate formatted text with line breaks
-            const formattedText = data.map(image => {
-                let match = image.match(/(\d{8}_\d{6})-(\d+)s/);
-                if (match) {
-                    return `Video segment: ${match[1]}, Timestamp: ${match[2]}s`;
-                }
-                return '';
-            }).filter(text => text).join('<br>');
-            // Update the text container with the formatted text
-            const sceneTextContainer = document.getElementById('sceneTextContainer');
-            sceneTextContainer.innerHTML = `
-                <div style="flex-grow: 0; z-index: 2; position: relative;">
-                    <p style="font-size: 20px; font-weight: bold; text-align: center;">${formattedText}</p>
-                </div>`;
-        }
+        // function showIncidentScene(data) {
+        //     const sceneContainer = document.getElementById('sceneContainer');
+        //     sceneContainer.innerHTML = "";  // 清空旧图片
+        //     data.forEach(image => {
+        //         let img = document.createElement("img");
+        //         img.src = `/img/${selectedHighwayDatetime+image}`;  // 请确保 Flask 能正确提供这些图片
+        //         img.style.maxHeight = "95%";
+        //         sceneContainer.appendChild(img);
+        //     });
+        //     // Then, generate formatted text with line breaks
+        //     const formattedText = data.map(image => {
+        //         let match = image.match(/(\d{8}_\d{6})-(\d+)s/);
+        //         if (match) {
+        //             return `Video segment: ${match[1]}, Timestamp: ${match[2]}s`;
+        //         }
+        //         return '';
+        //     }).filter(text => text).join('<br>');
+        //     // Update the text container with the formatted text
+        //     const sceneTextContainer = document.getElementById('sceneTextContainer');
+        //     sceneTextContainer.innerHTML = `
+        //         <div style="flex-grow: 0; z-index: 2; position: relative;">
+        //             <p style="font-size: 20px; font-weight: bold; text-align: center;">${formattedText}</p>
+        //         </div>`;
+        // }
 
         function clearIncidentScene() {
             const sceneContainer = document.getElementById('sceneContainer');

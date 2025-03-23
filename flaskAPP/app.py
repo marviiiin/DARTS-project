@@ -26,7 +26,8 @@ app.config['SECRET_KEY'] = 'secret!'
 socketio = SocketIO(app)
 
 # Variables set up
-rootFolder = "C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/realtimeProcessing/"
+# rootFolder = "C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/realtimeProcessing/"
+rootFolder = "C:/Users/baili/Documents/MEGA_Sync/IncidentDetectionProject/NICR_DroneProject_GoodResults/"
 experimentFolder = None
 subFolders = ['.cacheFiles/', 'recordsFolder/', 'processedFolder/', 'streamingFolder/', 'watchFolder1/', 'watchFolder2/', 'watchFolder3/']
 outputFiles = {}
@@ -516,15 +517,16 @@ def get_final_result():
             portalocker.lock(file, portalocker.LOCK_SH)
             fileContent = file.read()
             portalocker.unlock(file)
-        # 查找该文件夹下的 .png 图片
-        png_files = [f for f in os.listdir(imageFolder) if f.endswith('.png')]
+        # # 查找该文件夹下的 .png 图片
+        # png_files = [f for f in os.listdir(imageFolder) if f.endswith('.png')]
         # Search for congestion.txt file and get its content
         congestion_path = os.path.join(imageFolder, 'congestion.txt')
         congestion_content = ''
         if os.path.exists(congestion_path):
             with open(congestion_path, 'r') as f:
                 congestion_content = f.read()
-        return jsonify({'results': fileContent, 'images': png_files, 'congestion': congestion_content}), 200
+        # return jsonify({'results': fileContent, 'images': png_files, 'congestion': congestion_content}), 200
+        return jsonify({'results': fileContent, 'congestion': congestion_content}), 200
     else:
         return jsonify({'error': 'No detection results file found under this option'}), 404
     # 根据selectedItem查询并返回最终结果，示例为静态文本
@@ -670,7 +672,7 @@ def emitOutputFiles(outputFiles, threadShutdwonEvent):
 
 
 if __name__ == '__main__':
-    # app.run(debug=True, host='0.0.0.0', port=80)
-    socketio.run(app, debug=True, host='0.0.0.0', ssl_context=("C:/Users/baili/Documents/MEGA_Sync/IncidentDetectionProject/detection.duckdns.org/combined.crt", "C:/Users/baili/Documents/MEGA_Sync/IncidentDetectionProject/detection.duckdns.org/private.key"), port=443)
+    app.run(debug=True, host='0.0.0.0', port=4430)
+    # socketio.run(app, debug=True, host='0.0.0.0', ssl_context=("C:/Users/baili/Documents/MEGA_Sync/IncidentDetectionProject/detection.duckdns.org/combined.crt", "C:/Users/baili/Documents/MEGA_Sync/IncidentDetectionProject/detection.duckdns.org/private.key"), port=443)
 
 
