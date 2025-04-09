@@ -83,7 +83,7 @@
     <div class="col-md-4"> <!-- 第一个列，中等屏幕及以上设备占半宽 -->
       <div class="form-group">
         <label for="highwayName">Freeway Name:</label>
-        <input type="text" class="form-control" id="highwayName" aria-describedby="basic-addon" value="FowlerAvenue">  <!--I75_Exit279-->
+        <input type="text" class="form-control" id="highwayName" aria-describedby="basic-addon" value="EnterFreewayName">  <!--I75_Exit279-->
       </div>
     </div>
     <!-- <div class="col-md-3">
@@ -514,8 +514,8 @@
                 if(!videoPlayFlag) {
                   // embedYouTubeLive(data.youtubeUrl, 'liveStreamContainer');
                   // embedRTMPLive("http://131.247.15.242:8081/live_hls/drone01.m3u8", 'liveStreamContainer');
-                  // embedTwitchLive("lbdhr", 'liveStreamContainer');
-                  playLocalVideo('liveStreamContainer');
+                  embedTwitchLive("lbdhr", 'liveStreamContainer');
+                  // playLocalVideo('liveStreamContainer');
                   videoPlayFlag = true;
                 }
                 if(data.pauseStatus) {
