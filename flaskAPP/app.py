@@ -27,7 +27,7 @@ socketio = SocketIO(app)
 
 # Variables set up
 # rootFolder = "C:/yoloV4/thermal_90_degrees_phase1/darknet/test_videos/Test/videos/realtimeProcessing/"
-rootFolder = "C:/Users/baili/Documents/MEGA_Sync/IncidentDetectionProject/NICR_DroneProject_GoodResults/"
+rootFolder = "C:/Users/baili/Documents/MEGA_Sync/IncidentDetectionProject/NICR_DroneProject_Results/"
 experimentFolder = None
 subFolders = ['.cacheFiles/', 'recordsFolder/', 'processedFolder/', 'streamingFolder/', 'watchFolder1/', 'watchFolder2/', 'watchFolder3/']
 outputFiles = {}
