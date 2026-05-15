@@ -129,9 +129,14 @@ def autoProcessing(rootFolder, watchFolder, shutdown_event, outputFile, resFileN
     middleFilePathPre = middleFilePathPreProcessed
     datasetFilePathPre = datasetFilePathPreProcessed
 
-    # change current path to the path of the yolo model being used to detect coordinates
-    # os.chdir("C:/yoloV4/RGB_model_phase3_higher_resolution/darknet/")
+    # YOLOv4 model files for OpenCV DNN detection (replaces darknet.exe)
     darknetFileFolder = "C:/yoloV4/thermal_90_degrees_phase1/darknet/"
+    yolo_cfg = darknetFileFolder + "cfg/yolov4-custom.cfg"
+    yolo_weights = darknetFileFolder + "backup/yolov4-custom_final.weights"
+    yolo_net = cv.dnn.readNetFromDarknet(yolo_cfg, yolo_weights)
+    yolo_net.setPreferableBackend(cv.dnn.DNN_BACKEND_OPENCV)
+    yolo_net.setPreferableTarget(cv.dnn.DNN_TARGET_CPU)
+    yolo_output_layers = yolo_net.getUnconnectedOutLayersNames()
 
 
     # background_direction = 'left' #set as right or left
@@ -170,7 +175,7 @@ def autoProcessing(rootFolder, watchFolder, shutdown_event, outputFile, resFileN
     video_height = 512
     speed_background = 2  # 2.40*<recording_frame>/<live_frame>
 
-    trajectory_len = video_frame * 15
+    trajectory_len = video_frame * 3
     slidingWindow_frame = video_frame
     # Used to prevent unnecessary part of the beginning of the video
     videoStartSkip = {}
@@ -179,7 +184,7 @@ def autoProcessing(rootFolder, watchFolder, shutdown_event, outputFile, resFileN
 
     # CNNmodelFile = filePath + "bailiRes/dataset/slidingWin_" + str(slidingWindow_frame) + '_trajectoryLen_' + str(trajectory_len) + '.pt'
     # CNNmodelFile = "C:/Users/baili/Documents/GitHub/Drone_project/bailiRes/dataset/slidingWin_" + str(slidingWindow_frame) + '_trajectoryLen_' + str(trajectory_len) + '.pt'
-    CNNmodelFile = "C:/Users/baili/Documents/GitHub/Drone_project/bailiRes/dataset/slidingWin_25_trajectoryLen_375.pt"
+    CNNmodelFile = "C:/Users/moseikuffour/Downloads/Drone_project/bailiRes/wholeDataset3s_new_56px_fixy/modelRes3s/CNN_simple/gray_trajLen_3_model.pth"
     # Load model
     model = torch.jit.load(CNNmodelFile)
     # model = Net()
@@ -225,7 +230,12 @@ def autoProcessing(rootFolder, watchFolder, shutdown_event, outputFile, resFileN
                 # startTime = time.perf_counter()
                 # darknet processing
                 print('#'*20 + original_filename + '#'*20)
-                background_direction = original_filename.split('.')[0].split('-')[1]
+                # Direction is the first part for original videos (right-xxx) or last part for stream segments (timestamp-right)
+                name_parts = original_filename.split('.')[0].split('-')
+                if name_parts[0] in ('left', 'right', 'Omission'):
+                    background_direction = name_parts[0]
+                else:
+                    background_direction = name_parts[-1]
                 # background_direction = "left"
                 original_filename_split = original_filename.split('.')[0]
                 print(folderKeyWord + "Filename: %s with background direction of: %s\n\n" % (original_filename_split, background_direction))
@@ -238,76 +248,72 @@ def autoProcessing(rootFolder, watchFolder, shutdown_event, outputFile, resFileN
                 formatted_coordinates_filename = original_filename_split + '_formatted'
                 # speed_background = 2.40 # pixels/frame at 10mph
                 
-                # 1. get coordinates using yolov4 algorithm
-                command = darknetFileFolder + "darknet.exe detector demo data/obj.data cfg/yolov4-custom.cfg backup/yolov4-custom_final.weights "+ video_path + " -ext_output > " + darknetResPath + original_coordinates_filename + ".txt"
-                final_command = 'cmd /c ' + command
-                # print(file)
-                print(final_command)
-                with open(outputFile, 'a') as file:
-                    portalocker.lock(file, portalocker.LOCK_EX)
-                    file.write(final_command + '\n')
-                    portalocker.unlock(file)
-                os.chdir("C:/yoloV4/thermal_90_degrees_phase1/darknet/")
-                print(folderKeyWord + 'Now the folder direction is: %s' % os.getcwd())
-                os.system(str(final_command))
-                
-                # Give the command some time to finish
-                # time.sleep(3)
-                print(folderKeyWord + 'Darknet processing finished!')
-                with open(outputFile, 'a') as file:
-                    portalocker.lock(file, portalocker.LOCK_EX)
-                    file.write(folderKeyWord + 'Darknet processing finished!\n')
-                    portalocker.unlock(file)
-                os.chdir(watchFolder)
-                print(folderKeyWord + 'Now the folder direction is: %s' % os.getcwd())
-                
-                # 2. convert those original coordinates to the format we want
-                # inFile  = open(path + "original_cord/" + original_coordinates_filename + '.txt', 'r');
-                # outFile = open(path + "formatted_cord/" + formatted_coordinates_filename + '.txt', 'w');
-                print(folderKeyWord + 'Convert darknet file format...')
-                inFile  = open(darknetResPath + original_coordinates_filename + '.txt', 'r')
-                outFile = open(darknetResPath + formatted_coordinates_filename + '.txt', 'w')
-                
-                frame = 0
-                # counter = 0
-                nextLineFlag = False
-                outFile.write('frame,x,y,width,height' + "\n")
-                for line in inFile:
-                    if line[0] == 'F':
-                        frame += 1
-                    
-                    if line[0:8] == "vehicle:" or nextLineFlag:
-                        if not nextLineFlag:
-                            # print(line)
-                            # print('\n')
-                            tempStr = line.split('%')[0]
-                            tempNum = int(tempStr.split(' ')[1])
-                            # print("tempNum is: %d" % tempNum)
-                            # sys.exit(0)
-                        
-                        if "Stream" in line:
-                            nextLineFlag = True
+                # 1. Vehicle detection — use pre-computed results if available, else OpenCV DNN
+                precomputed_dir = "C:/Users/moseikuffour/Downloads/Drone_project/bailiRes/wholeDataset3s_new_56px_fixy/darknetRes/trajLen_3/"
+                precomputed_file = precomputed_dir + formatted_coordinates_filename + '.txt'
+                formatted_out_path = darknetResPath + formatted_coordinates_filename + '.txt'
+
+                if os.path.exists(precomputed_file):
+                    # Fast path: use pre-computed darknet results
+                    shutil.copy(precomputed_file, formatted_out_path)
+                    print(folderKeyWord + 'Using pre-computed darknet results!')
+                    with open(outputFile, 'a') as file:
+                        portalocker.lock(file, portalocker.LOCK_EX)
+                        file.write(folderKeyWord + 'Using pre-computed darknet results!\n')
+                        portalocker.unlock(file)
+                else:
+                    # Slow path: run YOLOv4 via OpenCV DNN on CPU
+                    print(folderKeyWord + 'Running YOLOv4 detection via OpenCV DNN...')
+                    with open(outputFile, 'a') as file:
+                        portalocker.lock(file, portalocker.LOCK_EX)
+                        file.write(folderKeyWord + 'Running YOLOv4 detection via OpenCV DNN...\n')
+                        portalocker.unlock(file)
+
+                    det_cap = cv.VideoCapture(video_path)
+                    det_w = int(det_cap.get(cv.CAP_PROP_FRAME_WIDTH))
+                    det_h = int(det_cap.get(cv.CAP_PROP_FRAME_HEIGHT))
+                    outFile = open(formatted_out_path, 'w')
+                    outFile.write('frame,x,y,width,height' + "\n")
+                    det_frame_num = 0
+                    while True:
+                        ret, det_frame = det_cap.read()
+                        if not ret:
+                            break
+                        det_frame_num += 1
+                        if det_frame_num % detect_interval != 0:
                             continue
-                        
-                        if(tempNum>=70):
-                            result1 = re.search('left_x:(.*?)top_y:', line)
-                            result2 = re.search('top_y:(.*?)width:', line)
-                            result3 = re.search('width:(.*?)height:', line)
-                            result4 = line[(line.index("height:")+7):len(line)-2]
-                        
-                            newLine =str(frame) + ", " + str(int(result1.group(1))) + ", " + str(int(result2.group(1))) + ", " + str(int(result3.group(1))) + ", " + str(int(result4)) + "\n"
-                            outFile.write(newLine)
-                            # counter += 1
-                            
-                            if nextLineFlag:
-                                nextLineFlag = False
-                
-                #close file
-                outFile.close()
-                inFile.close()
-                # print('Converted file format with vechile records of: %d' % counter)
-                print(folderKeyWord + 'Converted file format with vechile records')
-                # darknetTime = time.perf_counter()
+                        blob = cv.dnn.blobFromImage(det_frame, 1/255.0, (416, 416), swapRB=True, crop=False)
+                        yolo_net.setInput(blob)
+                        outputs = yolo_net.forward(yolo_output_layers)
+                        boxes = []
+                        confidences = []
+                        for output in outputs:
+                            for detection in output:
+                                scores = detection[5:]
+                                confidence = scores[0]
+                                if confidence >= 0.70:
+                                    cx = int(detection[0] * det_w)
+                                    cy = int(detection[1] * det_h)
+                                    bw = int(detection[2] * det_w)
+                                    bh = int(detection[3] * det_h)
+                                    bx = cx - bw // 2
+                                    by = cy - bh // 2
+                                    boxes.append([bx, by, bw, bh])
+                                    confidences.append(float(confidence))
+                        if len(boxes) > 0:
+                            indices = cv.dnn.NMSBoxes(boxes, confidences, 0.70, 0.4)
+                            for i in indices:
+                                idx = i if isinstance(i, int) else i[0]
+                                bx, by, bw, bh = boxes[idx]
+                                outFile.write(f"{det_frame_num}, {bx}, {by}, {bw}, {bh}\n")
+                    outFile.close()
+                    det_cap.release()
+
+                    print(folderKeyWord + 'YOLOv4 detection finished!')
+                    with open(outputFile, 'a') as file:
+                        portalocker.lock(file, portalocker.LOCK_EX)
+                        file.write(folderKeyWord + 'YOLOv4 detection finished!\n')
+                        portalocker.unlock(file)
                 
                 ######################################################################## Generate trajectories Figure ##############################################################################
                 # print('Making middle files folder...\n')
@@ -501,7 +507,8 @@ def autoProcessing(rootFolder, watchFolder, shutdown_event, outputFile, resFileN
                                     saveDatasetName = datasetFilePath + str(figIdx) + '.png'
                                     # txtResDf.loc[figIdx, 'path'] = saveDatasetName
                                     # txtResDf.loc[figIdx, 'incidentFlag'] = incidentFlag
-                                    fig, ax = plt.figure(figsize=(4, 4))
+                                    fig = plt.figure(figsize=(4, 4))
+                                    ax = fig.gca()
                                     for drawTrajectory in selectedTrajectories:
                                         plt.plot(drawTrajectory[0], drawTrajectory[1], color='black', linewidth=6)
                                         # plt.plot(drawTrajectory[0], drawTrajectory[1], linewidth=4)
@@ -584,7 +591,7 @@ def autoProcessing(rootFolder, watchFolder, shutdown_event, outputFile, resFileN
                 # datasetFilePath = "C:/Users/baili/Documents/GitHub/Drone_project/bailiRes/dataset/processedFolder/left-4_26_23_I_4_at_MLK10/"
                 # Load dataset
                 # testset = torchvision.datasets.ImageFolder(middleFilePathGRAY, transform=transforms.ToTensor(), loader=default_loader)
-                testset = MyDataset(txt=datasetFilePath, transform=transforms.ToTensor())
+                testset = MyDataset(txt=datasetFilePath, transform=transforms.Compose([transforms.Resize((56, 56)), transforms.ToTensor()]))
                 # img, label = testset.__getitem__(0)
                 # print(img, label)
                 # print(testset.__len__())
@@ -616,11 +623,14 @@ def autoProcessing(rootFolder, watchFolder, shutdown_event, outputFile, resFileN
                             writer.writerow([i+trajectory_len/video_frame, p])
                             # formatStr = formatStr + str(i+trajectory_len/video_frame) + "s, "
                     # Judge whether incidents occured in the video
-                    trueRatio = np.sum( preds == 1 ) / preds.size
-                    if(trueRatio<=0.3):
-                        tempWriteStr = original_filename_split + ',' + str(videoDuration) + ",No Incident."
-                    else:
+                    incidentRatio = np.sum(preds == 2) / preds.size
+                    congestionRatio = np.sum(preds == 1) / preds.size
+                    if incidentRatio >= 0.3:
                         tempWriteStr = original_filename_split + ',' + str(videoDuration) + ",Incident Detected!"
+                    elif congestionRatio >= 0.3:
+                        tempWriteStr = original_filename_split + ',' + str(videoDuration) + ",Congestion Detected."
+                    else:
+                        tempWriteStr = original_filename_split + ',' + str(videoDuration) + ",No Incident."
                 else:
                     tempWriteStr = original_filename_split + ',' + str(videoDuration) + ",No Incident."
                 with open(resFileName, 'a') as tempWriter:
